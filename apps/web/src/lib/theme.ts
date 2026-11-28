@@ -40,17 +40,11 @@ const switchNow = (pref: ThemePref) => {
 
 /**
  * Saves and applies a preference, then tells any subscribed screens. The
- * colours themselves ease to the new theme (backgrounds, text, lines and ink,
- * 600 ms; 200 ms with reduced motion), then the easing is taken off again.
+ * change animates in CSS (globals.css, "Theme change"): the theme's colours
+ * are registered and eased once at the root, so every element follows in step.
  */
-let easing: number | undefined;
 export function setTheme(pref: ThemePref): void {
-  if (typeof document === "undefined") return switchNow(pref);
-  const root = document.documentElement;
-  root.classList.add("theme-ease");
   switchNow(pref);
-  window.clearTimeout(easing);
-  easing = window.setTimeout(() => root.classList.remove("theme-ease"), 700);
 }
 
 export function subscribeTheme(listener: () => void): () => void {
