@@ -33,10 +33,24 @@ export const THEME_SCRIPT = `try{var t=localStorage.getItem(${JSON.stringify(THE
 
 const listeners = new Set<() => void>();
 
-/** Saves and applies a preference, then tells any subscribed screens. */
-export function setTheme(pref: ThemePref): void {
+const switchNow = (pref: ThemePref) => {
   applyTheme(pref);
   listeners.forEach((l) => l());
+};
+
+/**
+ * Saves and applies a preference, then tells any subscribed screens. The
+ * colours themselves ease to the new theme (backgrounds, text, lines and ink,
+ * 600 ms; 200 ms with reduced motion), then the easing is taken off again.
+ */
+let easing: number | undefined;
+export function setTheme(pref: ThemePref): void {
+  if (typeof document === "undefined") return switchNow(pref);
+  const root = document.documentElement;
+  root.classList.add("theme-ease");
+  switchNow(pref);
+  window.clearTimeout(easing);
+  easing = window.setTimeout(() => root.classList.remove("theme-ease"), 700);
 }
 
 export function subscribeTheme(listener: () => void): () => void {
