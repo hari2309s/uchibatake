@@ -43,53 +43,58 @@ on your phone; nothing needs an account to work.
 ## What works today
 
 - **Sign in or explore** — Google or an email link (Supabase), or explore without an account: start your own
-  field on this phone, or look around a demo family's field (Sam & Rosie in De Pijp, Amsterdam). A guest's field
-  moves into their account when they sign in.
+  field on this phone, or look around a demo family's field (Sam & Rosie in De Pijp, Amsterdam, with a cold
+  frame on the balcony, fleece in the garden and Ida's thermometer readings). A guest's field moves into their
+  account when they sign in.
 - **Onboarding** — where you'll grow, how much sun, where you are (town search or "use my location", named
   from your rough area, with the weather now and your climate from 30 years of history), who you grow for, how
   experienced you are, and a first-season plan of gentle plants that can start now.
 - **Home** — the local season ("Late autumn · first frosts") with Japan's microseason beneath, the weather and
-  what it means today, frost / heat / rain notices, today's small jobs, your spaces and what's ready soon.
-- **Spaces** — add a balcony, windowsill, rack, backyard or greenhouse (ensō compass, three-times sun check,
-  size); each space shows what grows there and what it's good for now, spring and summer.
-- **Plants** — search, grow guides (facts in everyday words, the month strip for your place, neighbours as
-  gardeners' tradition), how-to steps, start / where and when / first three steps, edit, timeline, log a
-  harvest (the 収 stamp), end of season, and when a plant doesn't make it.
-- **Journal** — pages with seals (済 収 種 芽), the seed box, and "Our year in the field" with a share card drawn
-  on the phone.
-- **Family** — add grown-ups and children (a leaf, bean or sprout mark), names, parts and roles, take someone
-  out; small jobs, who helped this week, and a kid view where children stamp their own 済.
-- **Photos** — on journal pages and harvests, in matted frames on the page and the plant; shrunk and kept on
-  the phone only (never uploaded, even when sharing), and in "Export my field".
-- **Weather & seasons** — a seven-day forecast, "This week's sky", and the growing-year ring (local seasons
-  outside, the 72 microseasons within).
-
-- **Rack, grow-light shelf, greenhouse** — tank and feeding, light hours, vents and the outside temperature.
-- **Something looks wrong?** — a photo and what you see; a free vision model picks only from each crop's curated
-  problems (symptom rules without a key). Fixes gentlest first.
+  what it means today, frost / heat / rain notices, today's small jobs, your spaces, what's ready soon,
+  something to pick every month, and a recipe for what's ready. The top bar has your place (long names
+  scroll), the date, the weather, a theme button (phone / light / dark) and your mark.
+- **Spaces** — a balcony, windowsill, rack, backyard or greenhouse (ensō compass, three-times sun check, size);
+  what grows there and what it's good for now, spring and summer; rack tank and feeding, grow-light hours,
+  greenhouse vents and the outside temperature.
 - **Plants for where you live** — 37 crops, from kale and courgettes to shiso, napa cabbage and komatsuna. In
   mild maritime places (UK, Netherlands, Pacific Northwest) dates are the RHS's; everywhere else they're worked
   out from your own frost dates and 30-year temperatures (UNH Extension frost weeks, Purdue minimum
   temperatures, Johnny's heat limits). Crops popular in your region (EU, Japan, Korea, USA) come first. Where
   no source covers your climate, the app says so instead of guessing.
-- **For the table** — 30 family recipes (Dutch, Japanese, Korean, American and more), so nearly every crop
-  reaches the table: what's ready now, what's ready soon, dishes from where you live first, what children can
-  help with, and notes for vegetarian, vegan and gluten-free families.
+- **Plants** — search, grow guides (facts in everyday words, the month strip for your place, neighbours as
+  gardeners' tradition), how-to steps, start / where and when / first three steps, edit, timeline, log a
+  harvest (the 収 stamp), end of season, and when a plant doesn't make it.
+- **Something looks wrong?** — a photo and what you see; a free vision model picks only from each crop's curated
+  problems (symptom rules without a key). Fixes gentlest first.
 - **Grow all year** — shelter for a space (cold frame, cloche, fleece, polytunnel…), each with its sourced effect
   (RHS: cloches about 3–4 weeks longer at each end; fleece about 2 weeks earlier and 2° of frost; winter salads
   under cover where winters are UK-mild) or an honest "we don't know yet"; typed min/max readings ("about 4°
   warmer than outside"); your year outside and sheltered; what you could eat each month; winter-salad sowings
   every three weeks; frost notices and daily jobs for the shelter (air it, close it, read the thermometer).
-- **Install and offline** — add it to your home screen; visited pages work offline; a quiet "new version" strip.
-- **Notes** — a daily note and frost warnings, only after you allow them, never in quiet hours.
-- **Settings** — units, season lead, notes, privacy, "Export my field" (a ZIP of field.json and photos) and delete.
-
+- **For the table** — 30 family recipes (Dutch, Japanese, Korean, American and more), so nearly every crop
+  reaches the table: what's ready now, what's ready soon, dishes from where you live first, what children can
+  help with, and notes for vegetarian, vegan and gluten-free families.
+- **Journal** — pages with photos and seals (済 収 種 芽), the seed box, and "Our year in the field" with a share
+  card drawn on the phone.
+- **Photos** — on journal pages and harvests, in matted frames on the page and the plant; shrunk and kept on
+  the phone only (never uploaded, even when sharing), and in "Export my field".
+- **Family** — add grown-ups and children (a leaf, bean or sprout mark), names, parts and roles, take someone
+  out; small jobs, who helped this week, and a kid view where children stamp their own 済.
+- **Weather & seasons** — a seven-day forecast, "This week's sky", and the growing-year ring (local seasons
+  outside, the 72 microseasons within), drawn in with a brush.
+- **Reminders** — add your own (once or every day), tick them off; with a time, a note comes then while the
+  app is open.
+- **Notes** — a daily note and frost warnings, only after you allow them, never in quiet hours. Signed in, the
+  daily note also comes while the app is closed (an empty Web Push wakes the phone, which writes the note from
+  its own field).
 - **Share between phones** (opt-in, signed in) — your field on your other phones and your family's; invites by
   link ("Send a link" → join), helpers or editors; the newest change wins. Photos and your street address stay
   on the phone.
+- **Install and offline** — add it to your home screen; visited pages work offline; a quiet "new version" strip.
+- **Settings** — units, season lead, notes, privacy, "Export my field" (a ZIP of field.json and photos) and delete.
 
-- **The daily note while closed** (signed in) — an empty Web Push wakes the phone at the chosen time; it writes the note
-  from its own field (jobs, and a frost line if tonight freezes).
+Still to come: sensors (temperature, humidity, soil, light and rack water readings through SwitchBot, Bluetooth
+or Home Assistant), on top of the same microclimate screens.
 
 ## Run it
 
@@ -116,9 +121,14 @@ Supabase (Authentication › URL Configuration): set the **Site URL** to your de
 back to localhost. Turn on the **Google** provider with an OAuth client whose redirect URI is
 `https://<project-ref>.supabase.co/auth/v1/callback`.
 
-For sharing between phones, run `supabase/migrations/20261126000000_uchi_sharing.sql` and
-`20261128000000_uchi_family.sql` (owner changes roles / takes someone out) once in the SQL editor (or
-`supabase db push`). They're safe to run again. Without it, everything works on one phone.
+For sharing between phones, run these once in the SQL editor (or `supabase db push`); each is safe to run
+again:
+
+- `supabase/migrations/20261126000000_uchi_sharing.sql` — the shared field, invites, account deletion
+- `20261128000000_uchi_family.sql` — the owner changes roles and takes someone out
+- `20261129000000_uchi_readings.sql` — thermometer readings shared with the field
+
+Without them, everything works on one phone.
 
 For the daily note while the app is closed (optional):
 
@@ -158,6 +168,7 @@ Vercel: set the root directory to `apps/web`, add the two `NEXT_PUBLIC_SUPABASE_
   keep it.
 - The daily note while closed: our server keeps the browser's push address and keys, linked to the account, with
   the time, time zone and last day sent; the push carries nothing from your field.
+- Thermometer readings you type are kept with your field: on the phone, and shared only if you share your field.
 - The share card is drawn on your phone; nothing is uploaded. Export gives you everything as a ZIP.
 
 ## Layout
@@ -168,9 +179,10 @@ apps/web/              Next.js app (App Router)
   src/components/ui/   Washi & Sumi primitives (ensō, seals, notices, sheet, step view…)
   src/components/      screens, onboarding, auth
   src/lib/             data layer (Dexie repo, hooks, provider), weather, seasons, plans, rules
-packages/content/      curated, sourced content: crops (RHS, UNH, Johnny's) and their timing engine, recipes,
-                       the 72 microseasons, local seasons
-supabase/migrations/   sharing between phones: tables, row level security, invites, account deletion
+packages/content/      curated, sourced content: crops (RHS, UNH, Johnny's) and their timing engine, shelter
+                       (RHS), recipes, the 72 microseasons, local seasons
+supabase/migrations/   sharing between phones (tables, row level security, invites, family roles, account
+                       deletion, readings) and the closed-app daily note
 ```
 
 Growing advice comes only from curated data with sources (each crop cites its pages); when we don't know, the
@@ -178,5 +190,6 @@ app says less. Companion pairs are marked as gardeners' tradition.
 
 ## Design
 
-The Washi & Sumi designs live in `design_export/washi-sumi/` (kept locally, never committed). `CLAUDE.md` has
+The Washi & Sumi designs live in `design_export/washi-sumi/`, and the microclimate and sensor designs
+(MC01–MC14, SN01–SN08) in `design_export/microclimate-2026-11-28/` (both kept locally, never committed). `CLAUDE.md` has
 the design system, the season rules and the project rules; `/dev/kit` shows every primitive in light and dark.
