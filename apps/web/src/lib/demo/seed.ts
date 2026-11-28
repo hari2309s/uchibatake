@@ -1,7 +1,7 @@
 import { addDays, isoDate } from "../dates";
 import type { FieldDB } from "../data/db";
 import { setMeta } from "../data/db";
-import { DEFAULT_SETTINGS, type Harvest, type Household, type JournalEntry, type Member, type Notice, type Planting, type Reminder, type Seed, type Space, type Task } from "../data/types";
+import { DEFAULT_SETTINGS, type Harvest, type Household, type JournalEntry, type Member, type Notice, type Planting, type Reading, type Reminder, type Seed, type Space, type Task } from "../data/types";
 
 /*
  * The demo: Sam & Rosie's family in De Pijp, Amsterdam (Ida; Mira, Jules,
@@ -96,7 +96,8 @@ export async function seedDemo(db: FieldDB, now: Date = new Date()): Promise<voi
 
   const space = (id: string, sort: number, s: Omit<Space, keyof typeof base | "id" | "sort" | "rack" | "greenhouse">): Space => ({ ...base, id, sort, rack: null, greenhouse: null, ...s });
   const spaces: Space[] = [
-    space(S.garden, 0, { name: "Back garden", type: "backyard", facing: "S", sun_checks: null, sun: "full", size: "l", size_note: null, containers: [], ground: "Open ground · clay soil", plan: [] }),
+    // Microclimates: fleece in the garden, a cold frame against the balcony's warm wall, a 14° windowsill.
+    { ...space(S.garden, 0, { name: "Back garden", type: "backyard", facing: "S", sun_checks: null, sun: "full", size: "l", size_note: null, containers: [], ground: "Open ground · clay soil", plan: [] }), shelter: { protections: ["fleece"], warm_wall: false } },
     space(S.balcony, 1, {
       name: "Back balcony",
       type: "balcony",
@@ -107,6 +108,7 @@ export async function seedDemo(db: FieldDB, now: Date = new Date()): Promise<voi
       size_note: "About 3 m by 1.2 m",
       containers: ["troughs", "pots"],
       ground: null,
+      shelter: { protections: ["cold-frame"], warm_wall: true },
       plan: [
         { planting_id: P.kale, x: 0.3, y: 0.18 },
         { planting_id: P.lambsLettuce, x: 0.8, y: 0.18 },
@@ -114,7 +116,7 @@ export async function seedDemo(db: FieldDB, now: Date = new Date()): Promise<voi
         { planting_id: P.strawberries, x: 0.78, y: 0.66 },
       ],
     }),
-    space(S.sill, 2, { name: "Kitchen windowsill", type: "windowsill", facing: "E", sun_checks: null, sun: "part", size: "s", size_note: null, containers: ["pots"], ground: null, plan: [] }),
+    { ...space(S.sill, 2, { name: "Kitchen windowsill", type: "windowsill", facing: "E", sun_checks: null, sun: "part", size: "s", size_note: null, containers: ["pots"], ground: null, plan: [] }), night_low: 14 },
     {
       ...space(S.rack, 3, { name: "Hallway rack", type: "rack", facing: null, sun_checks: null, sun: null, size: "s", size_note: null, containers: [], ground: null, plan: [] }),
       rack: { shelves: 4, medium: "water", light: "yes", light_on: "06:00", light_off: "20:00", tank: 0.66, fed_on: addDays(today, -5), feed_every: 7, ph: 6.1 },
@@ -281,6 +283,17 @@ export async function seedDemo(db: FieldDB, now: Date = new Date()): Promise<voi
   const morning = new Date(now);
   morning.setHours(7, 40, 0, 0);
   const tasks: Task[] = [
+    task("demo-task-thermometer", {
+      title: "Noor reads the back balcony thermometer",
+      detail: "Read the low number to a grown-up.",
+      why: "A reading now and then shows how much warmer the cold frame keeps.",
+      due_on: today,
+      source: "weather",
+      space_id: S.balcony,
+      planting_ids: [],
+      slot: "morning",
+      assignee_id: M.noor,
+    }),
     task("demo-task-fleece", {
       title: "Put the fleece by the balcony door",
       detail: "Ready for the spinach and the garden leeks when frost comes.",
@@ -358,9 +371,9 @@ export async function seedDemo(db: FieldDB, now: Date = new Date()): Promise<voi
       high: 5,
       remind_at: "16:00",
       checklist: [
-        { id: "fleece", text: "Fleece over the spinach and lamb's lettuce", done_at: morning.getTime(), done_by: M.rosie },
+        { id: "frame", text: "Close the cold frame lid", done_at: null, done_by: null },
+        { id: "fleece", text: "Lay fleece over the young broad beans in the garden", done_at: morning.getTime(), done_by: M.rosie },
         { id: "basil", text: "Slide the basil back from the window glass", done_at: null, done_by: null },
-        { id: "strawberries", text: "Move the strawberry pots against the wall", done_at: null, done_by: null },
       ],
     },
   ];
@@ -370,7 +383,17 @@ export async function seedDemo(db: FieldDB, now: Date = new Date()): Promise<voi
     { ...base, id: "demo-reminder-kale-photo", title: "A fresh photo of the kale", on: addDays(today, (4 - now.getDay() + 7) % 7 || 7), time: null, repeat: "none", task_id: null, planting_id: P.kale, done_at: null },
   ];
 
-  await db.transaction("rw", [db.households, db.members, db.spaces, db.plantings, db.harvests, db.journal_entries, db.seeds, db.tasks, db.reminders, db.notices, db.meta], async () => {
+  // The balcony cold frame's min/max thermometer, read over the past week (about 4° warmer than outside).
+  const readings: Reading[] = (
+    [
+      [1, 4, 11, 0, M.ida],
+      [3, 3, 10, -1, M.mira],
+      [5, 5, 12, 1, M.ida],
+      [7, 4, 9, 0, M.ida],
+    ] as const
+  ).map(([ago, low, high, outside, by]) => ({ ...base, id: `demo-reading-${ago}`, space_id: S.balcony, on: addDays(today, -ago), low, high, outside_low: outside, by, source: "typed" as const }));
+
+  await db.transaction("rw", [db.households, db.members, db.spaces, db.plantings, db.harvests, db.journal_entries, db.seeds, db.tasks, db.reminders, db.notices, db.readings, db.meta], async () => {
     await db.households.put(household);
     await db.members.bulkPut(members);
     await db.spaces.bulkPut(spaces);
@@ -381,6 +404,7 @@ export async function seedDemo(db: FieldDB, now: Date = new Date()): Promise<voi
     await db.tasks.bulkPut(tasks);
     await db.reminders.bulkPut(reminders);
     await db.notices.bulkPut(notices);
+    await db.readings.bulkPut(readings);
     await setMeta(db, "settings", DEFAULT_SETTINGS);
     await setMeta(db, "demoSeededOn", today);
   });
