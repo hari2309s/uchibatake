@@ -2,6 +2,7 @@ import { byRegion, CROPS, eatByMonth, isSourced, PROTECTIONS, protectionById, ty
 import type { Planting, Reading, Space } from "./data/types";
 import { fitFor } from "./fit";
 import { isIndoors } from "./space-words";
+import { addDays, isoDate } from "./dates";
 
 /*
  * Microclimates (MC01–MC14), without sensors: what a space's shelter does to
@@ -50,6 +51,17 @@ export function yearPlan(space: Space, plantings: Planting[], place: Place | nul
   };
 }
 
+/**
+ * Readings for nights that have ended. A sensor writes tonight's reading as
+ * the night goes (from 6 pm, dated the morning it ends), so until 9 am that
+ * morning it's only part of a night.
+ */
+export function finishedReadings(readings: Reading[], now: number): Reading[] {
+  const d = new Date(now);
+  const lastMorning = d.getHours() >= 9 ? isoDate(d) : addDays(isoDate(d), -1);
+  return readings.filter((r) => r.source !== "sensor" || r.on <= lastMorning);
+}
+
 /** How much warmer the space is than outside at night, from recent readings (about, rounded); null if unknown. */
 export function warmerBy(readings: Reading[]): number | null {
   const pairs = readings.filter((r) => r.low !== null && r.outside_low !== null).slice(0, 14);
@@ -58,12 +70,19 @@ export function warmerBy(readings: Reading[]): number | null {
 }
 
 /** MC02: spaces warmest first, from what they are, where they face, and readings; with the reason line. */
-export function rankForShelter(spaces: Space[], readings: Record<string, Reading[]>): { space: Space; reason: string; rank: number }[] {
+export function rankForShelter(spaces: Space[], readings: Record<string, Reading[]>, units: "C" | "F" = "C"): { space: Space; reason: string; rank: number }[] {
   return spaces
     .map((s) => {
-      const warm = warmerBy(readings[s.id] ?? []);
+      const rs = readings[s.id] ?? [];
+      const warm = warmerBy(rs);
       const southish = !!s.facing && ["S", "SE", "SW"].includes(s.facing);
-      if (s.type === "greenhouse") return { space: s, rank: 0, reason: warm !== null && warm > 0 ? `About ${warm}° warmer than outside at night, from your readings.` : "Already under glass. Ready for winter salads." };
+      // A temperature difference: °F steps are 9/5 of °C ones.
+      const by = warm === null ? 0 : units === "F" ? Math.round((warm * 9) / 5) : warm;
+      const nights = rs.filter((r) => r.low !== null && r.outside_low !== null).slice(0, 14);
+      const fromSensor = nights.length > 0 && nights.every((r) => r.source === "sensor");
+      const measured = warm !== null && warm > 0 ? `Measured: ${by}° warmer than outside at night. ${fromSensor ? `From the sensor, last ${nights.length === 1 ? "night" : `${nights.length} nights`}.` : "From your readings."}` : null;
+      if (s.type === "greenhouse") return { space: s, rank: 0, reason: measured ?? "Already under glass. Ready for winter salads." };
+      if (measured && !isIndoors(s)) return { space: s, rank: 1, reason: measured };
       if (isIndoors(s)) return { space: s, rank: 3, reason: "Already indoors. Good for herbs and small leaves." };
       if (s.type === "balcony" && southish) return { space: s, rank: 1, reason: `Your ${s.facing === "SW" ? "south-west" : s.facing === "SE" ? "south-east" : "south"} wall stays warmest. A good place for a cold frame.` };
       if (s.type === "backyard") return { space: s, rank: 2, reason: "Open to the wind in winter. Fleece or a cloche works well here." };

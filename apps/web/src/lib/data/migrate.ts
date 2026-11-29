@@ -49,6 +49,10 @@ export async function moveGuestIntoAccount(guest: FieldDB, account: FieldDB, gue
   const settings = target ? undefined : await guest.meta.get("settings");
   // Half-way through onboarding: the answers come along (unless the account's field is already set up).
   const draft = target?.onboarded_at ? undefined : await guest.meta.get("onboarding");
+  // This phone's sensor connections come along too: its home hubs (address and key) and Bluetooth devices.
+  const hub = await guest.meta.get("hub");
+  const hubs = await guest.meta.get("hubs");
+  const bluetooth = await guest.meta.get("bluetooth");
 
   let moved = 0;
   await account.transaction("rw", [...SYNCED_TABLES.map((t) => account[t]), account.meta], async () => {
@@ -62,7 +66,7 @@ export async function moveGuestIntoAccount(guest: FieldDB, account: FieldDB, gue
         const row: Record<string, unknown> = { ...r, household_id: target ? target.id : r.household_id, updated_at: nextStamp(r.updated_at), dirty: 1 };
         // People references follow the owner mapping.
         if ("picked_by" in row) row.picked_by = (row.picked_by as string[]).map((x) => mapId(x));
-        for (const k of ["writer_id", "assignee_id", "done_by", "saved_by"]) if (k in row) row[k] = mapId(row[k] as string | null);
+        for (const k of ["writer_id", "assignee_id", "done_by", "saved_by", "by"]) if (k in row) row[k] = mapId(row[k] as string | null);
         if ("space_id" in row) row.space_id = mapSpace(row.space_id as string | null);
         if ("space_ids" in row) row.space_ids = (row.space_ids as string[]).map((x) => mapSpace(x));
         out.push(row as unknown as Row);
@@ -73,6 +77,19 @@ export async function moveGuestIntoAccount(guest: FieldDB, account: FieldDB, gue
     }
     if (settings) await account.meta.put(settings);
     if (draft) await account.meta.put(draft);
+    if (hub && !(await account.meta.get("hub"))) await account.meta.put(hub);
+    // Maps merge (hubs by address, devices by sensor id), so the account's own connections stay too.
+    for (const m of [hubs, bluetooth]) {
+      if (!m) continue;
+      const mine = (await account.meta.get(m.key))?.value as Record<string, unknown> | undefined;
+      await account.meta.put({ key: m.key, value: { ...(m.value as Record<string, unknown>), ...(mine ?? {}) } });
+    }
+    // A guest sensor from before hubs were kept by address: it was read from the guest's last hub.
+    if (hub) {
+      const url = (hub.value as { url?: string } | null)?.url;
+      const known = ((await account.meta.get("hubs"))?.value as Record<string, unknown> | undefined) ?? {};
+      if (url) await account.meta.put({ key: "hubs", value: { [url]: hub.value, ...known } });
+    }
   });
   await forgetFieldDB(guestId);
   return { moved };

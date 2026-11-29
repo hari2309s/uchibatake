@@ -1,6 +1,7 @@
 "use client";
 
 import { MonthsCard } from "./grow";
+import { SensorNotices } from "./sensors";
 import { PageLoader } from "@/components/ui/page-loader";
 import { regionOf } from "@uchibatake/content";
 import { placeOf } from "@/lib/place-climate";
@@ -67,6 +68,8 @@ export function Home() {
           <NoticeRow kind={notice.kind} title={notice.kind === "frost" ? "Frost tonight" : notice.kind === "heat" ? "Hot today" : "Heavy rain"} detail={thingsLeft(notice.checklist.filter((c) => !c.done_at).length)} href={`/notice/${notice.id}`} />
         </div>
       ) : null}
+
+      <SensorNotices />
 
       {tasks?.length || growing.length ? (
         <Section title="Today" aside={open ? (open === 1 ? "One small thing" : open >= 6 ? `${capitalise(numberWord(open))} things, no rush` : "A few small things") : "All done"} i={2}>

@@ -18,15 +18,16 @@ import type { Role, Row } from "./types";
  */
 
 /** Tables that are shared. Photos never leave the phone. */
-export const SHARED_TABLES = ["households", "members", "spaces", "plantings", "tasks", "harvests", "journal_entries", "seeds", "reminders", "notices", "readings"] as const satisfies readonly SyncedTable[];
+export const SHARED_TABLES = ["households", "members", "spaces", "plantings", "tasks", "harvests", "journal_entries", "seeds", "reminders", "notices", "readings", "sensors", "sensor_hours"] as const satisfies readonly SyncedTable[];
 export type SharedTable = (typeof SHARED_TABLES)[number];
 
 /**
  * What helpers may change (the server enforces the same): the day's work, and
  * plants, because ticking "Sow peas" or logging the last picking moves a plant
- * on. Owners and editors: everything.
+ * on. A helper's phone can also be the one that reads a sensor (its hours,
+ * and the night's reading). Owners and editors: everything.
  */
-const HELPER_TABLES: readonly SharedTable[] = ["tasks", "harvests", "journal_entries", "notices", "reminders", "plantings", "readings"];
+const HELPER_TABLES: readonly SharedTable[] = ["tasks", "harvests", "journal_entries", "notices", "reminders", "plantings", "readings", "sensor_hours"];
 export const canWrite = (role: Role, t: SharedTable) => role !== "helper" || HELPER_TABLES.includes(t);
 
 /** This phone's share, kept in meta. */

@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { FullNotice } from "@/components/ui/notice";
 import { useMembers, useSettings } from "@/lib/data/hooks";
 import { deg, toUnits } from "@/lib/forecast";
-import { warmerBy } from "@/lib/microclimate";
+import { finishedReadings, warmerBy } from "@/lib/microclimate";
 import { protectionById } from "@uchibatake/content";
 import { meOf } from "@/lib/data/me";
 import { useData } from "@/lib/data/provider";
@@ -30,7 +30,7 @@ export function NoticeView({ id }: { id: string }) {
   // MC08a: the family's own readings refine the forecast ("Your cold frame keeps about 4° of that off").
   const shelterLine = useLiveQuery(async () => {
     const spaces = (await live(db.spaces)).filter((s) => s.shelter?.protections.length);
-    const readings = await live(db.readings);
+    const readings = finishedReadings(await live(db.readings), Date.now());
     for (const s of spaces) {
       const rs = readings.filter((r) => r.space_id === s.id).sort((a, b) => b.on.localeCompare(a.on));
       const warm = warmerBy(rs);

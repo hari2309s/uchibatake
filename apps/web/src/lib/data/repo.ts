@@ -1,6 +1,6 @@
 import type { Table } from "dexie";
 import { getMeta, setMeta, type FieldDB } from "./db";
-import { DEFAULT_SETTINGS, type Harvest, type JournalEntry, type New, type Notice, type Planting, type Reading, type Row, type Seed, type Settings, type Space, type Task } from "./types";
+import { DEFAULT_SETTINGS, type Harvest, type JournalEntry, type New, type Notice, type Planting, type Reading, type Row, type Seed, type Sensor, type Settings, type Space, type Task } from "./types";
 
 /**
  * Every local write goes through here, so each change is stamped
@@ -168,6 +168,16 @@ export async function addSeed(db: FieldDB, seed: New<Seed>) {
 /** A min/max reading for a space (MC04a, MC07a "Add a reading"). */
 export async function addReading(db: FieldDB, reading: New<Reading>) {
   return create(db.readings, reading, await householdId(db));
+}
+
+/** A sensor, read by this phone (SN05). */
+export async function addSensor(db: FieldDB, sensor: New<Sensor>) {
+  return create(db.sensors, sensor, await householdId(db));
+}
+
+/** SN07 "Remove": the sensor stops being read; its readings stay. */
+export function removeSensor(db: FieldDB, id: string, on: string) {
+  return update(db.sensors, id, { removed_on: on });
 }
 
 /** Ticks one job on a notice's checklist (or unticks it). */

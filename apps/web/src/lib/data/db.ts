@@ -1,5 +1,5 @@
 import Dexie, { type Table } from "dexie";
-import type { Harvest, Household, JournalEntry, Member, Notice, Photo, Planting, Reading, Reminder, Seed, Space, Task } from "./types";
+import type { Harvest, Household, JournalEntry, Member, Notice, Photo, Planting, Reading, Reminder, Seed, Sensor, SensorHour, Space, Task } from "./types";
 
 /** Device-only key/value rows (settings, caches, onboarding progress). Never synced. */
 export interface MetaRow {
@@ -20,6 +20,8 @@ export const SYNCED_TABLES = [
   "notices",
   "photos",
   "readings",
+  "sensors",
+  "sensor_hours",
 ] as const;
 export type SyncedTable = (typeof SYNCED_TABLES)[number];
 
@@ -36,6 +38,8 @@ export class FieldDB extends Dexie {
   notices!: Table<Notice, string>;
   photos!: Table<Photo, string>;
   readings!: Table<Reading, string>;
+  sensors!: Table<Sensor, string>;
+  sensor_hours!: Table<SensorHour, string>;
   meta!: Table<MetaRow, string>;
 
   constructor(name: string, options?: ConstructorParameters<typeof Dexie>[1]) {
@@ -57,6 +61,8 @@ export class FieldDB extends Dexie {
     });
     // v2: thermometer (and later sensor) readings per space (microclimates).
     this.version(2).stores({ readings: "id, space_id, on, dirty" });
+    // v3: sensors (SN01–SN07) and their readings, an hour per row.
+    this.version(3).stores({ sensors: "id, space_id, dirty", sensor_hours: "id, sensor_id, hour, dirty" });
   }
 }
 

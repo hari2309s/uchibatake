@@ -93,8 +93,14 @@ on your phone; nothing needs an account to work.
 - **Install and offline** — add it to your home screen; visited pages work offline; a quiet "new version" strip.
 - **Settings** — units, season lead, notes, privacy, "Export my field" (a ZIP of field.json and photos) and delete.
 
-Still to come: sensors (temperature, humidity, soil, light and rack water readings through SwitchBot, Bluetooth
-or Home Assistant), on top of the same microclimate screens.
+- **Sensors** (optional, Settings › Sensors) — temperature and humidity, soil moisture, light, and a rack's tank
+  (level, pH, EC), from your own Home Assistant (address and key stay on the phone; makers like SwitchBot join
+  through it) or a standard Bluetooth sensor nearby (Android/Chrome). Readings show in words on the space's page
+  with the last 24 hours, fill in "How cold does it get?", and add notices for damp air, heat, drying soil, a low
+  tank and sour water. A sensor that goes quiet falls back to the forecast. Nothing is ever switched by the app.
+
+Not yet: a maker's cloud (SwitchBot's API is for personal use only; asking them first), and switching a grow
+light on a smart plug.
 
 ## Run it
 
@@ -127,6 +133,7 @@ again:
 - `supabase/migrations/20261126000000_uchi_sharing.sql` — the shared field, invites, account deletion
 - `20261128000000_uchi_family.sql` — the owner changes roles and takes someone out
 - `20261129000000_uchi_readings.sql` — thermometer readings shared with the field
+- `20261130000000_uchi_sensors.sql` — sensors and their hourly readings shared with the field
 
 Without them, everything works on one phone.
 
@@ -168,7 +175,8 @@ Vercel: set the root directory to `apps/web`, add the two `NEXT_PUBLIC_SUPABASE_
   keep it.
 - The daily note while closed: our server keeps the browser's push address and keys, linked to the account, with
   the time, time zone and last day sent; the push carries nothing from your field.
-- Thermometer readings you type are kept with your field: on the phone, and shared only if you share your field.
+- Thermometer and sensor readings are kept with your field: on the phone, and shared only if you share your field.
+  A home hub's address and key stay on the phone that reads it.
 - The share card is drawn on your phone; nothing is uploaded. Export gives you everything as a ZIP.
 
 ## Layout

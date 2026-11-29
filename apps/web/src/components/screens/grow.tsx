@@ -22,11 +22,16 @@ import type { Reading, Space } from "@/lib/data/types";
 import { deg, toUnits } from "@/lib/forecast";
 import { useForecastState } from "@/lib/forecast-context";
 import { FACING_WORDS, isIndoors } from "@/lib/space-words";
-import { familyCrops, hasShelter, hotSummer, MONTHS, protectionsFor, rankForShelter, shelterOf, shelterWords, warmerBy, yearPlan, type YearPlan } from "@/lib/microclimate";
+import { familyCrops, finishedReadings, hasShelter, hotSummer, MONTHS, protectionsFor, rankForShelter, shelterOf, shelterWords, warmerBy, yearPlan, type YearPlan } from "@/lib/microclimate";
 import { placeOf } from "@/lib/place-climate";
 import { useToday } from "@/lib/use-today";
 import { listWords } from "@/lib/words";
-import { isoDate } from "@/lib/dates";
+import { addDays, isoDate } from "@/lib/dates";
+import { useAllReadings, useSensorHours, useSensors } from "@/lib/data/hooks";
+import { HistoryLine } from "./sensors";
+import { hourKey } from "@/lib/sensors/record";
+import { agoWords, clockWords, latestHours, stateOf } from "@/lib/sensors/words";
+import { useNow } from "@/lib/use-now";
 
 /*
  * Microclimates without sensors (MC01–MC07a, MC12–MC14). Words and numbers
@@ -192,6 +197,9 @@ export function GrowAllYear({ spaceId }: { spaceId?: string }) {
         <ButtonLink href={setupHref} variant={sheltered && space ? "outline" : "primary"}>
           {kind === "hot" ? "Find a cooler corner" : sheltered ? "Change the shelter" : "Set up a warm spot"}
         </ButtonLink>
+        <Link href={`/sensors/new${space ? `?space=${encodeURIComponent(space.id)}` : ""}`} className="tap inline-flex min-h-11 items-center text-[16px] text-ink-soft underline underline-offset-4">
+          Add a sensor
+        </Link>
       </div>
     </div>
   );
@@ -218,7 +226,17 @@ export function ShelterSetup() {
   const [nightLow, setNightLow] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const found = spaces?.find((s) => s.id === chosen);
-  const readingsBySpace: Record<string, Reading[]> = {}; // MC02's "measured" reasons arrive with sensors (Phase B)
+  const allReadings = useAllReadings();
+  const sensors = useSensors();
+  const now = useNow();
+  // Back to 6 pm the evening before last: the last whole night, whatever the time now.
+  const since = hourKey(new Date(now - 40 * 3_600_000));
+  const hours = useSensorHours(since);
+  const readingsBySpace = useMemo(() => {
+    const out: Record<string, Reading[]> = {};
+    for (const r of finishedReadings(allReadings ?? [], now)) (out[r.space_id] ??= []).push(r);
+    return out;
+  }, [allReadings, now]);
   if (!household || !spaces || !settings) return <PageLoader />;
   const units = settings.units;
   const place = placeOf(household);
@@ -271,7 +289,7 @@ export function ShelterSetup() {
   );
 
   if (step === "space") {
-    const ranked = rankForShelter(spaces, readingsBySpace);
+    const ranked = rankForShelter(spaces, readingsBySpace, units);
     return frame(
       "Which space should we shelter?",
       `Step 1 of ${total}`,
@@ -307,6 +325,17 @@ export function ShelterSetup() {
           {space.rack?.light === "yes" && space.rack.light_on ? `Grow light ${space.rack.light_on} to ${space.rack.light_off}. ` : ""}
           Already indoors, so most leafy crops and herbs can grow here all year.
         </p>
+        {(() => {
+          // MC05 with a sensor: what it measured, and when (the only line that differs between the modes).
+          const s = sensors?.find((x) => x.space_id === space.id && x.kind === "air" && !x.removed_on);
+          const last = s && hours ? latestHours(hours).get(s.id) : undefined;
+          if (!s || !last || stateOf(s, last, now) === "quiet") return null;
+          return (
+            <p className="text-[16px] leading-normal text-ink-soft">
+              Measured: {[last.temp !== null ? `room ${deg(last.temp, units)}` : null, last.humidity !== null ? `humidity ${Math.round(last.humidity)}%` : null].filter(Boolean).join(", ")}. Sensor · {agoWords(last.last_at, now)}
+            </p>
+          );
+        })()}
         <div className="flex flex-col gap-3">
           <span className="text-[17px]">How cold does the room get at night?</span>
           <Stepper label="Coldest at night" value={shown} display={`${shown}°`} onChange={setNightLow} min={units === "F" ? 32 : 0} max={units === "F" ? 86 : 30} />
@@ -362,7 +391,39 @@ export function ShelterSetup() {
     );
   }
 
-  // step === "cold" (MC04a, optional)
+  // step === "cold": with a sensor that read last night, MC04b (nothing to type); otherwise MC04a.
+  const airSensor = sensors?.find((x) => x.space_id === space.id && x.kind === "air" && !x.removed_on);
+  const lastNight = airSensor && hours ? lastNightOf(hours.filter((h) => h.sensor_id === airSensor.id), now) : null;
+  if (lastNight) {
+    const outsideLow = readingsBySpace[space.id]?.find((r) => r.source === "sensor" && r.on === lastNight.on)?.outside_low ?? null;
+    const warmer = outsideLow !== null ? Math.round(lastNight.low - outsideLow) : null;
+    const diff = warmer !== null ? Math.abs(toUnits(warmer, units) - toUnits(0, units)) : null;
+    return frame(
+      `Last night in the ${space.type === "greenhouse" ? "greenhouse" : space.name.toLowerCase()}`,
+      `Step 3 of ${total} · ${space.name}`,
+      <div className="flex flex-col gap-4 px-8 pt-3">
+        <p className="text-[17px] leading-[1.6] text-ink-body">Read by the sensor. Nothing to type.</p>
+        <p className="font-mincho text-[30px] leading-tight">
+          {deg(lastNight.low, units)} coldest, at {clockWords(lastNight.lowAt)}.
+        </p>
+        {outsideLow !== null ? <p className="text-[17px] text-ink-body">Outside it was {deg(outsideLow, units)}.</p> : null}
+        <HistoryLine points={lastNight.points} band={[5, 15]} from={lastNight.from} to={lastNight.to} label={`Last night's temperature, coldest ${deg(lastNight.low, units)}`} />
+        <div className="flex justify-between text-[15px] text-ink-soft">
+          <span>6 pm</span>
+          <span>midnight</span>
+          <span>9 am</span>
+        </div>
+        {warmer !== null && warmer !== 0 ? (
+          <p className="text-[17px] leading-[1.6] text-ink-body">
+            That&apos;s about {diff}° {warmer > 0 ? "warmer" : "colder"} than outside{warmer > 0 && outsideLow! <= 0 && lastNight.low > 0 ? ", which kept the frost off inside" : ""}.
+          </p>
+        ) : null}
+      </div>,
+      <Button disabled={busy} onClick={() => void finish(false)}>
+        Use this
+      </Button>
+    );
+  }
   const lo = low ?? toUnits(2, units);
   const hi = high ?? toUnits(9, units);
   return frame(
@@ -390,6 +451,19 @@ export function ShelterSetup() {
       </button>
     </>
   );
+}
+
+/** Last night (6 pm to 9 am) from a sensor's hours, if it read most of it. */
+function lastNightOf(hours: { hour: string; temp: number | null; temp_min: number | null }[], at: number): { on: string; low: number; lowAt: number; points: { t: number; v: number }[]; from: number; to: number } | null {
+  const now = new Date(at);
+  // The last whole night: the one that ended at 9 this morning, or (before 9) yesterday morning.
+  const on = now.getHours() >= 9 ? isoDate(now) : addDays(isoDate(now), -1);
+  const from = new Date(`${addDays(on, -1)}T18:00:00`).getTime();
+  const to = new Date(`${on}T09:00:00`).getTime();
+  const night = hours.filter((h) => h.temp_min !== null && h.temp !== null && h.hour >= `${addDays(on, -1)}T18` && h.hour <= `${on}T08`);
+  if (night.length < 6) return null;
+  const coldest = night.reduce((a, h) => (h.temp_min! < a.temp_min! ? h : a));
+  return { on, low: coldest.temp_min!, lowAt: new Date(`${coldest.hour}:00:00`).getTime(), points: night.map((h) => ({ t: new Date(`${h.hour}:30:00`).getTime(), v: h.temp! })), from, to };
 }
 
 /** MC04a dial: a half-ensō from −10° to 30°, the needle turning to the coldest reading. */
@@ -474,7 +548,9 @@ export function ShelteredYear({ spaceId }: { spaceId: string }) {
 
 /** MC07a on a space's page: its shelter, the last reading (who typed it, when), one plain comparison, and "Add a reading". */
 export function ShelterBlock({ space }: { space: Space }) {
-  const readings = useReadings(space.id);
+  const now = useNow();
+  const all = useReadings(space.id);
+  const readings = useMemo(() => (all ? finishedReadings(all, now) : undefined), [all, now]);
   const members = useMembers();
   const settings = useSettings();
   const [adding, setAdding] = useState(false);
@@ -496,7 +572,7 @@ export function ShelterBlock({ space }: { space: Space }) {
       {last ? (
         <div className="mt-4 border-t border-rule pt-3.5">
           <span className="text-[15px] text-ink-soft">
-            Last reading · {last.source === "typed" ? `typed by ${who(last) ?? "you"}, ${day(last.on)}` : day(last.on)}
+            Last reading · {last.source === "typed" ? `typed by ${who(last) ?? "you"}, ${day(last.on)}` : `from the sensor, ${day(addDays(last.on, -1))} night`}
           </span>
           <div className="flex gap-10 pt-2">
             {last.low !== null ? (

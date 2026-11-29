@@ -1,6 +1,7 @@
 import { addDays, isoDate } from "../dates";
 import type { FieldDB } from "../data/db";
 import { setMeta } from "../data/db";
+import { demoHours, demoSensors } from "./sensors";
 import { DEFAULT_SETTINGS, type Harvest, type Household, type JournalEntry, type Member, type Notice, type Planting, type Reading, type Reminder, type Seed, type Space, type Task } from "../data/types";
 
 /*
@@ -119,7 +120,7 @@ export async function seedDemo(db: FieldDB, now: Date = new Date()): Promise<voi
     { ...space(S.sill, 2, { name: "Kitchen windowsill", type: "windowsill", facing: "E", sun_checks: null, sun: "part", size: "s", size_note: null, containers: ["pots"], ground: null, plan: [] }), night_low: 14 },
     {
       ...space(S.rack, 3, { name: "Hallway rack", type: "rack", facing: null, sun_checks: null, sun: null, size: "s", size_note: null, containers: [], ground: null, plan: [] }),
-      rack: { shelves: 4, medium: "water", light: "yes", light_on: "06:00", light_off: "20:00", tank: 0.66, fed_on: addDays(today, -5), feed_every: 7, ph: 6.1 },
+      rack: { shelves: 4, medium: "water", light: "yes", light_on: "06:00", light_off: "20:00", tank: 0.66, fed_on: addDays(today, -5), feed_every: 7, ph: 5.4 },
     },
     {
       ...space(S.lightShelf, 4, { name: "Kitchen light shelf", type: "rack", facing: null, sun_checks: null, sun: null, size: "s", size_note: null, containers: ["pots"], ground: null, plan: [] }),
@@ -393,7 +394,11 @@ export async function seedDemo(db: FieldDB, now: Date = new Date()): Promise<voi
     ] as const
   ).map(([ago, low, high, outside, by]) => ({ ...base, id: `demo-reading-${ago}`, space_id: S.balcony, on: addDays(today, -ago), low, high, outside_low: outside, by, source: "typed" as const }));
 
-  await db.transaction("rw", [db.households, db.members, db.spaces, db.plantings, db.harvests, db.journal_entries, db.seeds, db.tasks, db.reminders, db.notices, db.readings, db.meta], async () => {
+  // The greenhouse and rack sensors, with a day of readings (lib/demo/sensors.ts).
+  const sensors = demoSensors(base, today);
+  const sensed = demoHours(sensors, now);
+
+  await db.transaction("rw", [db.households, db.members, db.spaces, db.plantings, db.harvests, db.journal_entries, db.seeds, db.tasks, db.reminders, db.notices, db.readings, db.sensors, db.sensor_hours, db.meta], async () => {
     await db.households.put(household);
     await db.members.bulkPut(members);
     await db.spaces.bulkPut(spaces);
@@ -404,7 +409,9 @@ export async function seedDemo(db: FieldDB, now: Date = new Date()): Promise<voi
     await db.tasks.bulkPut(tasks);
     await db.reminders.bulkPut(reminders);
     await db.notices.bulkPut(notices);
-    await db.readings.bulkPut(readings);
+    await db.readings.bulkPut([...readings, ...sensed.readings]);
+    await db.sensors.bulkPut(sensors);
+    await db.sensor_hours.bulkPut(sensed.hours);
     await setMeta(db, "settings", DEFAULT_SETTINGS);
     await setMeta(db, "demoSeededOn", today);
   });

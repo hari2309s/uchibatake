@@ -149,6 +149,13 @@ export function SettingsView() {
         </Row>
       </div>
 
+      <h2 className={head}>Sensors</h2>
+      <div className="px-8">
+        <Link href="/sensors" className="rise tap flex min-h-14 items-center justify-between border-b border-rule text-[17px]" style={{ "--i": 8 } as React.CSSProperties}>
+          Sensors <span className="text-[16px] text-ink-soft">Optional ›</span>
+        </Link>
+      </div>
+
       <h2 className={head}>Share between phones</h2>
       <SharingSection />
 
@@ -164,7 +171,7 @@ export function SettingsView() {
           style={{ "--i": 9 } as React.CSSProperties}
           onClick={doExport}
         >
-          Export my field <span className="text-[16px] text-ink-soft">{busy ? "Putting it together…" : "Journal, harvests, photos ›"}</span>
+          Export my field <span className="text-[16px] text-ink-soft">{busy ? "Putting it together…" : "Journal, harvests, readings, photos ›"}</span>
         </button>
         <button type="button" className="rise tap flex min-h-14 w-full items-center text-left text-[17px] text-ink-soft" style={{ "--i": 10 } as React.CSSProperties} onClick={() => setDeleting(true)}>
           {session.kind === "account" ? "Delete account…" : session.kind === "demo" ? "Leave the demo…" : "Delete this field…"}

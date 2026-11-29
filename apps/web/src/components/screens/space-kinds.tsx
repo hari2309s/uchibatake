@@ -130,7 +130,7 @@ export function RackPanel({ space, plants }: { space: Space; plants: Planting[] 
           {typeof rack.ph === "number" ? (
             <Row k="Water taste" i={4}>
               {/* 5.5–6.5 is the range hydroponic growers aim for with leafy greens and herbs. */}
-              <span>{rack.ph < 5.5 ? "A little sour" : rack.ph > 6.5 ? "A little hard" : "Just right"}</span>
+              <span>{rack.ph < 5.5 ? "A little sour" : rack.ph > 6.5 ? "Not sour enough" : "Just right"}</span>
               <span className="text-[15px] text-ink-soft">pH {rack.ph.toFixed(1)}</span>
             </Row>
           ) : null}

@@ -250,3 +250,58 @@ export interface Reading extends Row {
   by: string | null;
   source: "typed" | "sensor";
 }
+
+/** What a sensor tells you (SN01). */
+export type SensorKind = "air" | "soil" | "light" | "tank";
+/** How it reaches the app (SN02): the family's home hub (Home Assistant), or Bluetooth on one phone. */
+export type SensorVia = "hub" | "bluetooth";
+
+/**
+ * A sensor in a space (SN05–SN07). The row is the family's (shared like the
+ * rest of the field); the connection that reads it lives on one phone only
+ * (`reader`: that phone's id), with its address and key kept on that phone.
+ */
+export interface Sensor extends Row {
+  space_id: string;
+  kind: SensorKind;
+  via: SensorVia;
+  /** "by the tomatoes" (SN05): shows as "Greenhouse · by the tomatoes". */
+  spot: string | null;
+  /** Home Assistant entities, by what they measure. */
+  entities: Partial<Record<SensorValue | "battery", string>>;
+  /** The home hub's address it's read from (its key stays on the reading phone). */
+  hub?: string | null;
+  /** The phone that reads it (a device id kept on that phone). */
+  reader: string;
+  /** SN06: added to its temperature readings (°C), from the family's own thermometer. */
+  offset_c: number;
+  /** "YYYY-MM-DD" it was removed; its readings stay. */
+  removed_on: string | null;
+}
+
+export type SensorValue = "temp" | "humidity" | "soil" | "lux" | "ph" | "ec" | "level";
+
+/**
+ * One hour of a sensor's readings (the mini history line, "last 24 hours",
+ * notices). Id: `<sensor id>|<YYYY-MM-DDTHH>`, so every phone writes the same row.
+ */
+export interface SensorHour extends Row {
+  sensor_id: string;
+  space_id: string;
+  /** Local "YYYY-MM-DDTHH". */
+  hour: string;
+  /** When the latest reading in this hour came (ms). */
+  last_at: number;
+  temp_min: number | null;
+  temp_max: number | null;
+  /** The latest value of each (°C, %, %, lux, pH, mS/cm, %). */
+  temp: number | null;
+  humidity: number | null;
+  soil: number | null;
+  lux: number | null;
+  ph: number | null;
+  ec: number | null;
+  level: number | null;
+  /** Battery, % (if the sensor says). */
+  battery: number | null;
+}

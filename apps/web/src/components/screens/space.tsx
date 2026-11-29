@@ -1,6 +1,7 @@
 "use client";
 
 import { ShelterBlock } from "./grow";
+import { SensorBlock } from "./sensors";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageLoader } from "@/components/ui/page-loader";
 import { byRegion, regionOf, type Place, type Region } from "@uchibatake/content";
@@ -114,6 +115,7 @@ export function SpaceDetail({ id }: { id: string }) {
           ))}
         </div>
       ) : null}
+      <SensorBlock space={space} />
       <ShelterBlock space={space} />
       <InkPlan space={space} />
       {growing.length ? (

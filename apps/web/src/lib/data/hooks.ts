@@ -5,7 +5,7 @@ import { getSettings, live } from "./repo";
 import { tasksForDay } from "./queries";
 import { useData } from "./provider";
 import type { FieldDB } from "./db";
-import type { Harvest, Household, JournalEntry, Member, Planting, Reading, Reminder, Seed, Settings, Space, Task } from "./types";
+import type { Harvest, Household, JournalEntry, Member, Planting, Reading, Reminder, Seed, Sensor, SensorHour, Settings, Space, Task } from "./types";
 
 /**
  * useLiveQuery that starts from the last result for the same query on this
@@ -110,6 +110,35 @@ export function useSeeds(): Seed[] | undefined {
 export function useReadings(spaceId: string): Reading[] | undefined {
   const { db } = useData();
   return useCached(db, `readings:${spaceId}`, async () => (await db.readings.where("space_id").equals(spaceId).toArray()).filter((r) => !r.deleted_at).sort((a, b) => b.on.localeCompare(a.on) || b.updated_at - a.updated_at), [db, spaceId]);
+}
+
+/** All readings, by space (MC02's "measured" reasons). */
+export function useAllReadings(): Reading[] | undefined {
+  const { db } = useData();
+  return useCached(db, "readings:*", async () => (await live(db.readings)).sort((a, b) => b.on.localeCompare(a.on) || b.updated_at - a.updated_at), [db]);
+}
+
+/** Sensors (removed ones too: they show as removed, and their readings stay), optionally in one space. */
+export function useSensors(spaceId?: string): Sensor[] | undefined {
+  const { db } = useData();
+  return useCached(db, `sensors:${spaceId ?? "*"}`, async () => {
+    const rows = spaceId ? await db.sensors.where("space_id").equals(spaceId).toArray() : await db.sensors.toArray();
+    return rows.filter((s) => !s.deleted_at).sort((a, b) => Number(!!a.removed_on) - Number(!!b.removed_on) || a.created_at - b.created_at);
+  }, [db, spaceId]);
+}
+
+export function useSensor(id: string): Sensor | null | undefined {
+  const { db } = useData();
+  return useCached(db, `sensor:${id}`, async () => {
+    const s = await db.sensors.get(id);
+    return s && !s.deleted_at ? s : null;
+  }, [db, id]);
+}
+
+/** Sensor hours from `since` ("YYYY-MM-DDTHH") on, oldest first. */
+export function useSensorHours(since: string): SensorHour[] | undefined {
+  const { db } = useData();
+  return useCached(db, `sensor_hours:${since}`, async () => (await db.sensor_hours.where("hour").aboveOrEqual(since).toArray()).filter((h) => !h.deleted_at).sort((a, b) => a.hour.localeCompare(b.hour)), [db, since]);
 }
 
 export function useReminders(): Reminder[] | undefined {
