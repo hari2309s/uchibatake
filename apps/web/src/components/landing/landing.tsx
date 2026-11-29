@@ -174,13 +174,23 @@ function DemoLink({ className }: { className?: string }) {
   );
 }
 
-function Logo({ size = 40, draw = false }: { size?: number; draw?: boolean }) {
+/**
+ * The ensō and the 畑 seal. The ensō draws, then the seal presses in with the
+ * app's ink-press (and its bleed): in the header as the page opens, in the
+ * footer when it scrolls into view.
+ */
+function Logo({ size = 40 }: { size?: number }) {
+  const [ref, seen] = useSeen<HTMLSpanElement>();
   return (
-    <span aria-hidden className="relative flex-none" style={{ width: size, height: size }}>
+    <span ref={ref} aria-hidden className="relative flex-none" style={{ width: size, height: size }}>
       <svg width={size} height={size} viewBox="0 0 104 104" className="block">
-        <path {...(draw ? { "data-draw": "", style: { "--delay": "200ms" } as React.CSSProperties } : {})} pathLength={1} d="M70 15 A42 42 0 1 1 24 22" fill="none" stroke="var(--ink)" strokeWidth="7" strokeLinecap="round" />
+        <path data-draw="" style={{ "--delay": "200ms" } as React.CSSProperties} pathLength={1} d="M70 15 A42 42 0 1 1 24 22" fill="none" stroke="var(--ink)" strokeWidth="7" strokeLinecap="round" />
       </svg>
-      <span className="absolute -right-[5px] bottom-0 flex items-center justify-center rounded-[2px] bg-shu font-mincho leading-none text-on-ink" style={{ width: size * 0.5, height: size * 0.5, fontSize: Math.max(15, size * 0.38), transform: "rotate(-4deg)" }}>
+      <span
+        className={cn("absolute -right-[5px] bottom-0 flex items-center justify-center rounded-[2px] bg-shu font-mincho leading-none text-on-ink", seen ? "ink-press" : "opacity-0")}
+        // After the ensō has mostly drawn (200 ms + 1200 ms); the bleed follows 280 ms into the press.
+        style={{ width: size * 0.5, height: size * 0.5, fontSize: Math.max(15, size * 0.38), animationDelay: "900ms, 1180ms" }}
+      >
         畑
       </span>
     </span>
@@ -213,7 +223,7 @@ export function Landing() {
     <div ref={root} className="relative min-h-dvh overflow-x-clip">
       <header className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-x-7 gap-y-3 border-b border-rule px-[clamp(20px,4vw,48px)] py-[18px]">
         <a href="#top" aria-label="Uchibatake, home" className="flex min-h-11 items-center gap-3 no-underline">
-          <Logo draw />
+          <Logo />
           <span className="flex flex-col leading-[1.15]">
             <span className="font-mincho text-[20px] font-bold" lang="ja">
               うちばたけ
