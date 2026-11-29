@@ -250,7 +250,7 @@ export function Landing() {
         <section className="mx-auto flex max-w-[1280px] flex-wrap items-center gap-x-[72px] gap-y-14 px-[clamp(20px,4vw,48px)] pb-[clamp(56px,8vw,120px)] pt-[clamp(48px,8vw,112px)]">
           <div className="flex min-w-0 flex-[1_1_440px] flex-col gap-7">
             <h1 {...rise(0)} className="font-mincho text-[clamp(40px,5.6vw,72px)] font-medium leading-[1.12] tracking-[-.01em] text-balance">
-              Grow a little food with your family, wherever you live.
+              Grow a little food for the people you love.
             </h1>
             <p {...rise(1)} className="max-w-[34em] text-[clamp(18px,1.6vw,21px)] leading-[1.6] text-ink-soft text-pretty">
               A balcony, a windowsill or a back garden is enough. Uchibatake tells you what can start now where you are, and the few small things to do today.

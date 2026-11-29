@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Landing } from "@/components/landing/landing";
 
 export const metadata: Metadata = {
-  title: "Uchibatake · Grow a little food with your family",
+  title: "Uchibatake · Grow a little food for the people you love",
   description: "A balcony, a windowsill or a back garden is enough. Uchibatake tells you what can start now where you are, and the few small things to do today.",
 };
 
