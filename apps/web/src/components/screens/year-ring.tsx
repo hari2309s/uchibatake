@@ -2,7 +2,7 @@
 
 import { PageLoader } from "@/components/ui/page-loader";
 import { placeOf } from "@/lib/place-climate";
-import { almanacDay, cropById, MICROSEASONS, microseasonEnd, microseasonFor, SEASON_TABLES, SOLAR_TERMS, windowMicroseasons, windowsFor, type SeasonTable } from "@uchibatake/content";
+import { almanacDay, cropById, MICROSEASONS, microseasonEnd, microseasonFor, SEASON_TABLES, SOLAR_TERMS, windowMicroseasons, windowsFor, type Place, type SeasonTable } from "@uchibatake/content";
 import { useId, useRef, useState } from "react";
 import { useHousehold, usePlantings } from "@/lib/data/hooks";
 import { parseIsoDate } from "@/lib/dates";
@@ -34,14 +34,48 @@ export function GrowingYear() {
   const household = useHousehold();
   const plantings = usePlantings();
   const today = useToday();
+  if (!household || !today || !plantings) return <PageLoader />;
+  const now = microseasonFor(today.slice(5)).index;
+  const table: SeasonTable | undefined = (household.season_table ? SEASON_TABLES[household.season_table] : undefined) ?? household.seasons ?? undefined;
+  const place = placeOf(household);
+  const { sow, pick } = sowAndPick(plantings.filter((p) => p.crop_id && p.status === "growing").map((p) => p.crop_id!), place);
+  return (
+    <div className="pb-9">
+      <div className="rise flex flex-col gap-2 px-8 pt-[30px]">
+        <h1 className="font-mincho text-[34px] font-normal">The growing year</h1>
+        <p className="text-[16px] text-ink-soft">Every microseason, and what your family does in each.</p>
+      </div>
+      <YearRing now={now} table={table} sow={sow} pick={pick} />
+    </div>
+  );
+}
+
+/** Sow and harvest names per microseason, for these crops in this place. */
+export function sowAndPick(cropIds: string[], place: Place | null): { sow: string[][]; pick: string[][] } {
+  const crops = [...new Set(cropIds)].map((id) => cropById(id)!).filter(Boolean);
+  const sow: string[][] = Array.from({ length: 72 }, () => []);
+  const pick: string[][] = Array.from({ length: 72 }, () => []);
+  if (place)
+    for (const c of crops) {
+      const w = windowsFor(c, place);
+      for (const k of windowMicroseasons([...(w?.sow ?? []), ...(w?.sowIndoors ?? []), ...(w?.plantOut ?? [])])) sow[k].push(c.name);
+      for (const k of windowMicroseasons(w?.harvest)) pick[k].push(c.name);
+    }
+  return { sow, pick };
+}
+
+/**
+ * The ring itself (08 / C05), with its legend, the arrows and the details: the
+ * app's Growing year, and the landing page's (from the demo's field). Its
+ * opening animation plays when it mounts.
+ */
+export function YearRing({ now, table, sow, pick, inset = "mx-8" }: { now: number; table: SeasonTable | undefined; sow: string[][]; pick: string[][]; inset?: string }) {
   const [sel, setSel] = useState<number | null>(null);
   // Where the hand points, in degrees, counted on (not wrapped), so it always takes the short way round.
   const [turn, setTurn] = useState<number | null>(null);
   const [dir, setDir] = useState<"next" | "prev">("next");
   const swipe = useRef<{ x: number; y: number } | null>(null);
   const brushId = `yr-brush-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
-  if (!household || !today || !plantings) return <PageLoader />;
-  const now = microseasonFor(today.slice(5)).index;
   const i = sel ?? now;
   // Following today (nothing chosen): the hand points at today, the nearest way from where it was,
   // so it also moves on by itself when the page stays open into a new microseason.
@@ -56,20 +90,6 @@ export function GrowingYear() {
     setTurn(angle + steps * 5);
     setSel(k);
   };
-  const table: SeasonTable | undefined = (household.season_table ? SEASON_TABLES[household.season_table] : undefined) ?? household.seasons ?? undefined;
-  const place = placeOf(household);
-
-  // Sow and harvest dots from what this family grows (and grew this year).
-  const crops = [...new Set(plantings.filter((p) => p.crop_id && p.status === "growing").map((p) => p.crop_id!))].map((id) => cropById(id)!).filter(Boolean);
-  const sow: string[][] = Array.from({ length: 72 }, () => []);
-  const pick: string[][] = Array.from({ length: 72 }, () => []);
-  if (place)
-    for (const c of crops) {
-      const w = windowsFor(c, place);
-      for (const k of windowMicroseasons([...(w?.sow ?? []), ...(w?.sowIndoors ?? []), ...(w?.plantOut ?? [])])) sow[k].push(c.name);
-      for (const k of windowMicroseasons(w?.harvest)) pick[k].push(c.name);
-    }
-
   const seasons = table ? [...table.seasons].sort((a, b) => almanacDay(a.start) - almanacDay(b.start)) : [];
   const startIdx = (s: string) => MICROSEASONS.findIndex((m) => m.start === s);
   const ms = MICROSEASONS[i];
@@ -78,13 +98,9 @@ export function GrowingYear() {
   const note = table?.termNotes?.[ms.term] ?? (seasonAt ? `${seasonAt.name} · ${seasonAt.poem}.` : null);
 
   return (
-    <div className="pb-9">
-      <div className="rise flex flex-col gap-2 px-8 pt-[30px]">
-        <h1 className="font-mincho text-[34px] font-normal">The growing year</h1>
-        <p className="text-[16px] text-ink-soft">Every microseason, and what your family does in each.</p>
-      </div>
+    <>
       <div className="rise flex justify-center pt-4" style={{ "--i": 1 } as React.CSSProperties}>
-        <svg width="340" height="340" viewBox="0 0 340 340" className="block max-w-full" role="group" aria-label="The year as a ring">
+        <svg width="340" height="340" viewBox="0 0 340 340" className="block h-auto max-w-full" role="group" aria-label="The year as a ring">
           <defs>
             {/* The brush: one stroke sweeping the year round, clockwise from the top, revealing the band. */}
             <mask id={brushId} maskUnits="userSpaceOnUse" x="0" y="0" width="340" height="340">
@@ -177,7 +193,7 @@ export function GrowingYear() {
       <section
         key={i}
         aria-live="polite"
-        className={`${sel === null && turn === null ? "rise" : dir === "next" ? "yr-next" : "yr-prev"} mx-8 mt-4 flex touch-pan-y flex-col gap-3 border-t border-rule pt-5`}
+        className={`${sel === null && turn === null ? "rise" : dir === "next" ? "yr-next" : "yr-prev"} ${inset} mt-4 flex touch-pan-y flex-col gap-3 border-t border-rule pt-5`}
         style={{ "--i": 3 } as React.CSSProperties}
         onPointerDown={(e) => {
           swipe.current = e.pointerType === "mouse" ? null : { x: e.clientX, y: e.clientY };
@@ -219,6 +235,6 @@ export function GrowingYear() {
           ))}
         </div>
       </section>
-    </div>
+    </>
   );
 }

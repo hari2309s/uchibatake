@@ -259,6 +259,68 @@ html.theme-vt::view-transition-new(root) {
   animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+/* ── Landing (/welcome) ────────────────────────────────────────────────── */
+/*
+ * The marketing page's motion (Uchibatake-Landing, L22): text rises 700 ms
+ * with an 80 ms stagger, ensō strokes draw 1200 ms, the frost kanji spreads,
+ * each once, when 20% in view. Hidden only once the page's script has said
+ * it can play them (.lp-js), so without it everything simply shows.
+ * Seals, the growing-year ring and the month band use the app's own motion.
+ */
+.lp-js [data-rise]:not(.in),
+.lp-js [data-spread]:not(.in) {
+  opacity: 0;
+}
+[data-rise].in {
+  animation: rise 700ms cubic-bezier(0.16, 0.84, 0.3, 1) both;
+  animation-delay: calc(var(--d, 0) * 80ms);
+}
+.lp-js [data-draw]:not(.in) {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+[data-draw].in {
+  stroke-dasharray: 1;
+  animation: strokedraw 1200ms cubic-bezier(0.16, 0.84, 0.3, 1) both;
+  animation-delay: var(--delay, 0ms);
+}
+@keyframes lp-spread {
+  from { opacity: 0; filter: blur(3px); }
+  to { opacity: 1; filter: none; }
+}
+[data-spread].in {
+  animation: lp-spread 900ms cubic-bezier(0.16, 0.84, 0.3, 1) both;
+}
+/* Prices crossfade on a region or billing change (no count-up). */
+.lp-fade {
+  animation: fade-in 360ms cubic-bezier(0.16, 0.84, 0.3, 1) both;
+}
+@keyframes lp-answer {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+.lp-answer {
+  animation: lp-answer 480ms cubic-bezier(0.16, 0.84, 0.3, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-rise].in,
+  [data-spread].in {
+    animation: fade-in 300ms ease-out both;
+    animation-delay: 0ms;
+  }
+  [data-draw].in,
+  .lp-js [data-draw]:not(.in) {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .lp-fade {
+    animation: none;
+  }
+  .lp-answer {
+    animation: fade-in 200ms ease-out both;
+  }
+}
+
 /* ── Header ──────────────────────────────────────────────────────────────── */
 /* The theme icon turns in when it changes. */
 @keyframes theme-turn {

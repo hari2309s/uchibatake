@@ -15,7 +15,7 @@ const SEAL_FONT: Record<number, number> = { 24: 16, 28: 16, 30: 17, 34: 18, 36: 
  * (≈0.6 s, with the bleed); reduced motion shows the final state.
  * Decorative by default: pass `label` when the seal is the only signal.
  */
-export function Seal({ kind, size = 30, outline = false, press = false, tilt = true, label, className }: { kind: SealKind; size?: number; outline?: boolean; press?: boolean; tilt?: boolean; label?: string; className?: string }) {
+export function Seal({ kind, size = 30, outline = false, press = false, tilt = true, label, className, delayMs }: { kind: SealKind; size?: number; outline?: boolean; press?: boolean; tilt?: boolean; label?: string; className?: string; delayMs?: number }) {
   const radius = size >= 80 ? 6 : size >= 44 ? 4 : 3;
   return (
     <span
@@ -29,6 +29,8 @@ export function Seal({ kind, size = 30, outline = false, press = false, tilt = t
         borderRadius: radius,
         fontSize: SEAL_FONT[size] ?? Math.round(size * 0.55),
         transform: !press && tilt && !outline ? `rotate(${size >= 36 ? -6 : -5}deg)` : undefined,
+        // The press (and its bleed, 280 ms in) can wait for its moment.
+        animationDelay: press && delayMs ? `${delayMs}ms, ${delayMs + 280}ms` : undefined,
       }}
     >
       {kind}
