@@ -249,112 +249,14 @@ dialog[open] {
 
 /* ── Theme change ─────────────────────────────────────────────────────────── */
 /*
- * The theme's colours are registered as real colours, so they can be animated
- * once, at the root, and every element follows in step. Paper (page, cards,
- * washes) glides over 600 ms; ink (text, lines, ink buttons, the seal colour)
- * changes once, halfway, exactly when the paper is mid-grey (a symmetric
- * curve puts its halfway point at 300 ms), so neither the main nor the soft
- * grey ink ever fades into the page. Nothing else moves; the first paint isn't animated.
+ * The old screen dissolves into the new one (a whole-screen view transition,
+ * started in lib/theme.ts), so every pixel blends at once and text never
+ * fades into the page. Scoped to .theme-vt so the ensō morph keeps its own timing.
  */
-@property --washi {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #f4f0e6;
-}
-@property --card {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #faf7f0;
-}
-@property --wash {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #e6e0d3;
-}
-@property --hatch-a {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #ece6d9;
-}
-@property --hatch-b {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #e4ddce;
-}
-@property --scrim {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: rgba(31, 28, 25, 0.38);
-}
-@property --bleed {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: rgba(184, 58, 38, 0.35);
-}
-@property --ink {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #1f1c19;
-}
-@property --ink-body {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #3d3832;
-}
-@property --ink-soft {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #5a544c;
-}
-@property --ink-faint {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #6f685e;
-}
-@property --rule {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #d9d2c3;
-}
-@property --rule-strong {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #cfc7b7;
-}
-@property --rule-dash {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #9a9286;
-}
-@property --shu {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #b83a26;
-}
-@property --on-ink {
-  syntax: "<color>";
-  inherits: true;
-  initial-value: #f4f0e6;
-}
-
-html {
-  transition:
-    --washi 600ms cubic-bezier(0.42, 0, 0.58, 1),
-    --card 600ms cubic-bezier(0.42, 0, 0.58, 1),
-    --wash 600ms cubic-bezier(0.42, 0, 0.58, 1),
-    --hatch-a 600ms cubic-bezier(0.42, 0, 0.58, 1),
-    --hatch-b 600ms cubic-bezier(0.42, 0, 0.58, 1),
-    --scrim 600ms cubic-bezier(0.42, 0, 0.58, 1),
-    --bleed 600ms cubic-bezier(0.42, 0, 0.58, 1),
-    --ink 1ms steps(1, end) 300ms,
-    --ink-body 1ms steps(1, end) 300ms,
-    --ink-soft 1ms steps(1, end) 300ms,
-    --ink-faint 1ms steps(1, end) 300ms,
-    --rule 1ms steps(1, end) 300ms,
-    --rule-strong 1ms steps(1, end) 300ms,
-    --rule-dash 1ms steps(1, end) 300ms,
-    --shu 1ms steps(1, end) 300ms,
-    --on-ink 1ms steps(1, end) 300ms;
+html.theme-vt::view-transition-old(root),
+html.theme-vt::view-transition-new(root) {
+  animation-duration: 600ms;
+  animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 /* ── Header ──────────────────────────────────────────────────────────────── */
@@ -527,25 +429,6 @@ html {
   @keyframes navink {
     from { transform: scaleX(0.6); opacity: 0.4; }
     to { transform: scaleX(0.6); opacity: 1; }
-  }
-  html {
-    transition:
-      --washi 200ms ease,
-      --card 200ms ease,
-      --wash 200ms ease,
-      --hatch-a 200ms ease,
-      --hatch-b 200ms ease,
-      --scrim 200ms ease,
-      --bleed 200ms ease,
-      --ink 1ms steps(1, end) 100ms,
-      --ink-body 1ms steps(1, end) 100ms,
-      --ink-soft 1ms steps(1, end) 100ms,
-      --ink-faint 1ms steps(1, end) 100ms,
-      --rule 1ms steps(1, end) 100ms,
-      --rule-strong 1ms steps(1, end) 100ms,
-      --rule-dash 1ms steps(1, end) 100ms,
-      --shu 1ms steps(1, end) 100ms,
-      --on-ink 1ms steps(1, end) 100ms;
   }
   @keyframes theme-turn {
     from { opacity: 0; }

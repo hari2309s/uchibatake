@@ -38,13 +38,33 @@ const switchNow = (pref: ThemePref) => {
   listeners.forEach((l) => l());
 };
 
+/** Dissolves still running (see setTheme). */
+let pending = 0;
+
 /**
- * Saves and applies a preference, then tells any subscribed screens. The
- * change animates in CSS (globals.css, "Theme change"): the theme's colours
- * are registered and eased once at the root, so every element follows in step.
+ * Saves and applies a preference, then tells any subscribed screens. Where the
+ * browser can, the old screen dissolves into the new one (a whole-screen view
+ * transition; timing in globals.css, "Theme change"). Elsewhere it switches at once.
  */
 export function setTheme(pref: ThemePref): void {
-  switchNow(pref);
+  const root = document.documentElement;
+  if (typeof document.startViewTransition !== "function") {
+    switchNow(pref);
+    return;
+  }
+  // A quick second tap skips the first dissolve; only the last one clears the class.
+  const done = () => {
+    if (--pending === 0) root.classList.remove("theme-vt");
+  };
+  pending++;
+  root.classList.add("theme-vt");
+  try {
+    document.startViewTransition(() => switchNow(pref)).finished.then(done, done);
+  } catch {
+    // The browser refused the transition: switch at once.
+    done();
+    switchNow(pref);
+  }
 }
 
 export function subscribeTheme(listener: () => void): () => void {
