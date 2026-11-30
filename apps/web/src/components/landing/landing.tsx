@@ -29,8 +29,6 @@ import { ConsentNote } from "@/components/app/consent-note";
 const PRICES = {
   eu: { label: "EU €", field: ["€4.99", "€39"], plus: ["€8.99", "€69"], off: "€79", save: ["about €20", "about €38"], vat: "incl. VAT" },
   us: { label: "US $", field: ["$4.99", "$39"], plus: ["$8.99", "$69"], off: "$79", save: ["about $20", "about $38"], vat: "" },
-  jp: { label: "Japan ¥", field: ["¥800", "¥5,900"], plus: ["¥1,400", "¥9,800"], off: "¥11,800", save: ["¥3,700", "¥7,000"], vat: "incl. tax" },
-  kr: { label: "Korea ₩", field: ["₩6,900", "₩49,000"], plus: ["₩12,000", "₩89,000"], off: "₩99,000", save: ["₩33,800", "₩55,000"], vat: "incl. VAT" },
 } as const;
 type Region = keyof typeof PRICES;
 
@@ -40,8 +38,8 @@ const FAQ: [string, string][] = [
   ['What does "offline" mean exactly?', "Offline is a one-time purchase with no account and no subscription. Everything that runs on the phone is included. Phone-to-phone family sharing is coming: phones will pair once by scanning a code, then catch up over home Wi-Fi when they're together. It doesn't include the plant photo check, notes while the app is closed, or sharing away from home."],
   ["Can my family share one field?", "Yes. With Field+, between phones anywhere. With Offline, phone to phone at home (coming). Everyone gets a mark and their own small jobs, and children have a simple view."],
   ["Is my data sold?", "No. There are no ads and nothing is sold. Your field lives on your phone, sharing is your choice, and you can export everything as a ZIP."],
-  ["Which countries is the advice for?", "Europe, the US, Japan and South Korea. Seasons and planting dates are worked out from 30 years of local temperatures. Where there's no source for your climate, the app says so instead of guessing."],
-  ["Can I cancel any time?", "Yes. When payments open, you'll cancel from settings, any time, and your field stays on your phone. The EU 14-day right of withdrawal and Korea's refund terms will be on the Refunds page, which opens with payments."],
+  ["Which countries is the advice for?", "Europe and the US, for now. Seasons and planting dates are worked out from 30 years of local temperatures. Where there's no source for your climate, the app says so instead of guessing."],
+  ["Can I cancel any time?", "Yes. When payments open, you'll cancel from settings, any time, and your field stays on your phone. The EU 14-day right of withdrawal will be on the Refunds page, which opens with payments."],
   ["What's the difference between Field+ and Offline?", "Field+ is a subscription: sharing anywhere, the plant photo check, and notes while the app is closed. Offline is paid once, with no account: sharing only at home (coming), and no photo check or notes while closed."],
 ];
 
@@ -413,23 +411,14 @@ export function Landing() {
               Privacy
             </Link>
             {/* These pages come with payments; until then they're named, not linked. */}
-            {["Terms", "Imprint (EU)", "特定商取引法に基づく表記", "Refunds", "Contact"].map((t) => (
-              <span key={t} lang={t.startsWith("特") ? "ja" : undefined} className="flex min-h-11 items-center text-ink-soft">
+            {["Terms", "Imprint (EU)", "Refunds", "Contact"].map((t) => (
+              <span key={t} className="flex min-h-11 items-center text-ink-soft">
                 {t}
               </span>
             ))}
           </nav>
-          <div role="group" aria-label="Language" className="flex flex-wrap items-center gap-x-[18px] text-[16px]">
-            <span className="flex min-h-11 items-center border-b-[1.5px] border-ink">English</span>
-            <span lang="ja" className="flex min-h-11 items-center text-ink-soft">
-              日本語 · coming
-            </span>
-            <span lang="ko" className="flex min-h-11 items-center text-ink-soft">
-              한국어 · coming
-            </span>
-          </div>
         </div>
-        <p className="mx-auto max-w-[1280px] px-[clamp(20px,4vw,48px)] pb-10 text-[15px] text-ink-soft">Terms, the imprint, refunds (the EU 14-day right of withdrawal and Korea&apos;s refund terms) and contact open with payments.</p>
+        <p className="mx-auto max-w-[1280px] px-[clamp(20px,4vw,48px)] pb-10 text-[15px] text-ink-soft">Terms, the imprint, refunds (the EU 14-day right of withdrawal) and contact open with payments.</p>
       </footer>
     </div>
   );

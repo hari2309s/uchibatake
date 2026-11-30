@@ -92,7 +92,7 @@ on your phone; nothing needs an account to work.
   on the phone.
 - **Install and offline** — add it to your home screen; visited pages work offline; a quiet "new version" strip.
 - **Landing page** (`/welcome`, for marketing) — its own page; every way in leads to the app at `/`. Plans and
-  prices for the EU, US, Japan and Korea; buying stays disabled until payments are integrated.
+  prices for the EU and US; buying stays disabled until payments are integrated.
 - **Settings** — units, season lead, notes, privacy, "Export my field" (a ZIP of field.json and photos) and delete.
 
 - **Sensors** (optional, Settings › Sensors) — temperature and humidity, soil moisture, light, and a rack's tank
