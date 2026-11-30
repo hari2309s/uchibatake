@@ -1,0 +1,36 @@
+"use client";
+
+import { ANALYTICS_ON, setConsent } from "@/lib/analytics";
+import { useConsent } from "@/lib/use-analytics";
+import { cn } from "@/components/ui/cn";
+
+/**
+ * Asks once, calmly, before any analytics (EU: consent first). Nothing is
+ * recorded until "Yes"; "No thanks" is just as easy. Changeable in Settings.
+ */
+export function ConsentNote({ className, floating = false }: { className?: string; floating?: boolean }) {
+  const consent = useConsent();
+  if (!ANALYTICS_ON || consent !== null) return null;
+  return (
+    <>
+    {/* Floating over a page: room at the end, so nothing stays hidden under it until it's answered. */}
+    {floating ? <div aria-hidden className="h-44" /> : null}
+    <aside aria-label="Help improve Uchibatake" className={cn("rise flex flex-col gap-3 border-t border-rule bg-washi px-8 py-4", className)}>
+      <p className="text-[16px] leading-normal text-ink-body">
+        Help improve Uchibatake? We&apos;d count which screens and features are used. Never your plants, notes, photos or places.{" "}
+        <a href="/privacy" className="underline underline-offset-4">
+          More
+        </a>
+      </p>
+      <div className="flex gap-3">
+        <button type="button" onClick={() => setConsent("no")} className="tap min-h-11 flex-1 rounded-[3px] border border-rule px-4 text-[16px]">
+          No thanks
+        </button>
+        <button type="button" onClick={() => setConsent("yes")} className="tap min-h-11 flex-1 rounded-[3px] border border-ink px-4 text-[16px]">
+          Yes, count
+        </button>
+      </div>
+    </aside>
+    </>
+  );
+}

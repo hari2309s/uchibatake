@@ -14,6 +14,8 @@ import { DEMO_AREA, DEMO_GROW } from "@/lib/demo/place";
 import { placeOf } from "@/lib/place-climate";
 import { setTheme } from "@/lib/theme";
 import { useThemePref } from "@/lib/use-theme";
+import { setMode, track } from "@/lib/analytics";
+import { ConsentNote } from "@/components/app/consent-note";
 
 /*
  * The marketing page (Uchibatake-Landing, L00–L12). Its own page: the app
@@ -163,6 +165,8 @@ function DemoLink({ className }: { className?: string }) {
         setBusy(true);
         try {
           await startDemo();
+          setMode("demo");
+          track("demo_opened", { from: "landing" });
           router.push("/");
         } catch {
           setBusy(false);
@@ -219,6 +223,7 @@ export function Landing() {
   useReveal(root);
   const dark = useDark();
   const [heroRef, heroSeen] = useSeen<HTMLSpanElement>();
+  useEffect(() => setMode("site"), []);
   return (
     <div ref={root} className="relative min-h-dvh overflow-x-clip">
       <header className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-x-7 gap-y-3 border-b border-rule px-[clamp(20px,4vw,48px)] py-[18px]">
@@ -249,7 +254,7 @@ export function Landing() {
             <span aria-hidden className="h-3.5 w-3.5 rounded-full border-[1.5px] border-ink" style={{ background: "linear-gradient(90deg,var(--ink) 50%,transparent 50%)" }} />
             {dark ? "Washi" : "Night washi"}
           </button>
-          <Link href="/" className="tap flex min-h-11 items-center rounded-[3px] border border-ink px-4 text-[16px] no-underline">
+          <Link href="/" onClick={() => track("landing_cta", { cta: "header" })} className="tap flex min-h-11 items-center rounded-[3px] border border-ink px-4 text-[16px] no-underline">
             Try it free
           </Link>
         </div>
@@ -266,7 +271,7 @@ export function Landing() {
               A balcony, a windowsill or a back garden is enough. Uchibatake tells you what can start now where you are, and the few small things to do today.
             </p>
             <div {...rise(2)} className="flex flex-wrap items-center gap-x-[26px] gap-y-3.5">
-              <Link href="/" className="tap flex min-h-[52px] items-center rounded-[3px] bg-shu px-[26px] text-[18px] font-medium text-on-ink no-underline">
+              <Link href="/" onClick={() => track("landing_cta", { cta: "hero" })} className="tap flex min-h-[52px] items-center rounded-[3px] bg-shu px-[26px] text-[18px] font-medium text-on-ink no-underline">
                 Try it free for 14 days
               </Link>
               <DemoLink />
@@ -381,13 +386,15 @@ export function Landing() {
             Start with one pot this week, and see what it becomes.
           </h2>
           <div {...rise(1)} className="flex flex-wrap items-center justify-center gap-x-[26px] gap-y-3.5">
-            <Link href="/" className="tap flex min-h-[52px] items-center rounded-[3px] bg-shu px-[26px] text-[18px] font-medium text-on-ink no-underline">
+            <Link href="/" onClick={() => track("landing_cta", { cta: "final" })} className="tap flex min-h-[52px] items-center rounded-[3px] bg-shu px-[26px] text-[18px] font-medium text-on-ink no-underline">
               Try it free for 14 days
             </Link>
             <DemoLink />
           </div>
         </section>
       </main>
+
+      <ConsentNote floating className="fixed inset-x-0 bottom-0 z-20 mx-auto max-w-[720px] border-x shadow-[0_-20px_40px_-30px_rgba(31,28,25,.5)]" />
 
       {/* L12 Footer */}
       <footer className="border-t border-rule">
@@ -721,14 +728,20 @@ function Pricing() {
       <div {...rise(2)} className="flex flex-wrap items-center gap-x-8 gap-y-4">
         <div role="radiogroup" aria-label="Region" className="flex flex-wrap rounded-[3px] border border-rule">
           {(Object.keys(PRICES) as Region[]).map((r) => (
-            <button key={r} type="button" role="radio" aria-checked={region === r} onClick={() => setRegion(r)} className={switchCls}>
+            <button key={r} type="button" role="radio" aria-checked={region === r} onClick={() => {
+                setRegion(r);
+                track("pricing_changed", { region: r, billing: yearly ? "yearly" : "monthly" });
+              }} className={switchCls}>
               <span className={region === r ? "border-b-2 border-ink pb-0.5 font-medium" : "pb-1 text-ink-soft"}>{PRICES[r].label}</span>
             </button>
           ))}
         </div>
         <div role="radiogroup" aria-label="Billing" className="flex rounded-[3px] border border-rule">
           {[false, true].map((y) => (
-            <button key={String(y)} type="button" role="radio" aria-checked={yearly === y} onClick={() => setYearly(y)} className={switchCls}>
+            <button key={String(y)} type="button" role="radio" aria-checked={yearly === y} onClick={() => {
+                setYearly(y);
+                track("pricing_changed", { region, billing: y ? "yearly" : "monthly" });
+              }} className={switchCls}>
               <span className={yearly === y ? "border-b-2 border-ink pb-0.5 font-medium" : "pb-1 text-ink-soft"}>{y ? "Yearly" : "Monthly"}</span>
             </button>
           ))}
@@ -772,7 +785,7 @@ function Pricing() {
             </Row>
           </ul>
           {/* The trial needs no card, so this one is open: it leads into the app. */}
-          <Link href="/" className="tap flex min-h-[52px] items-center justify-center rounded-[3px] bg-shu px-4 text-center text-[17px] font-medium text-on-ink no-underline">
+          <Link href="/" onClick={() => track("landing_cta", { cta: "field_plus_trial" })} className="tap flex min-h-[52px] items-center justify-center rounded-[3px] bg-shu px-4 text-center text-[17px] font-medium text-on-ink no-underline">
             Try Field+ free for 14 days
           </Link>
         </article>
@@ -817,7 +830,10 @@ function Faq() {
         {FAQ.map(([q, a], i) => (
           <div key={q} {...rise(i)} className="border-b border-rule">
             <h3 className="text-[length:inherit] font-normal">
-              <button type="button" aria-expanded={open === i} aria-controls={`faq-a-${i}`} onClick={() => setOpen(open === i ? -1 : i)} className="flex min-h-[60px] w-full items-center justify-between gap-5 py-3.5 text-left">
+              <button type="button" aria-expanded={open === i} aria-controls={`faq-a-${i}`} onClick={() => {
+                  if (open !== i) track("faq_opened", { question: i });
+                  setOpen(open === i ? -1 : i);
+                }} className="flex min-h-[60px] w-full items-center justify-between gap-5 py-3.5 text-left">
                 <span className="font-mincho text-[20px] leading-[1.4]">{q}</span>
                 <span aria-hidden className="flex-none text-[24px] font-light leading-none text-ink-soft" style={{ transform: open === i ? "rotate(45deg)" : "none", transition: `transform 360ms ${E}` }}>
                   +

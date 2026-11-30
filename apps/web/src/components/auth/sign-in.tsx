@@ -9,6 +9,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { startDemo, startGuest } from "@/lib/data/session";
 import { parseIsoDate } from "@/lib/dates";
 import { AUTH_CONFIGURED } from "@/lib/supabase";
+import { setMode, track } from "@/lib/analytics";
 import { useToday } from "@/lib/use-today";
 import { BrandMark, VerticalWordmark } from "./brand";
 import { EmailSheet, GoogleButton } from "./sign-in-actions";
@@ -75,6 +76,8 @@ export function SignIn({ openEmail = false }: { openEmail?: boolean }) {
             variant="outline"
             onClick={async () => {
               await startDemo();
+              setMode("demo");
+              track("demo_opened", { from: "app" });
               router.push("/");
             }}
           >

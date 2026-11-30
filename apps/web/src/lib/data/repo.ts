@@ -1,5 +1,6 @@
 import type { Table } from "dexie";
 import { getMeta, setMeta, type FieldDB } from "./db";
+import { track } from "../analytics";
 import { DEFAULT_SETTINGS, type Harvest, type JournalEntry, type New, type Notice, type Planting, type Reading, type Row, type Seed, type Sensor, type Settings, type Space, type Task } from "./types";
 
 /**
@@ -73,6 +74,7 @@ export async function householdId(db: FieldDB): Promise<string> {
  */
 export async function completeTask(db: FieldDB, id: string, by: string | null) {
   const t = await update(db.tasks, id, { done_at: Date.now(), done_by: by, skipped_at: null });
+  if (t) track("job_done", { source: t.source });
   if (t?.rule_key?.startsWith("start:")) {
     const p = await db.plantings.get(t.rule_key.slice("start:".length));
     if (p && !p.deleted_at && p.status === "planned") {
@@ -119,11 +121,15 @@ export async function addTask(db: FieldDB, task: New<Task>): Promise<Task> {
 // ── Spaces, plantings, harvests, journal, seeds ─────────────────────────────
 
 export async function addSpace(db: FieldDB, space: New<Space>) {
-  return create(db.spaces, space, await householdId(db));
+  const row = await create(db.spaces, space, await householdId(db));
+  track("space_added", { type: space.type });
+  return row;
 }
 
 export async function addPlanting(db: FieldDB, planting: New<Planting>) {
-  return create(db.plantings, planting, await householdId(db));
+  const row = await create(db.plantings, planting, await householdId(db));
+  track("plant_added", { start_method: planting.start_method, own_plant: planting.crop_id === null });
+  return row;
 }
 
 /** Open jobs that were only about this plant go; shared ones just stop naming it. */
@@ -154,11 +160,15 @@ export async function endPlanting(db: FieldDB, id: string, on: string, lost?: Pl
 
 export async function logHarvest(db: FieldDB, harvest: New<Harvest>) {
   if (!(harvest.amount > 0)) throw new Error("A harvest needs an amount above zero");
-  return create(db.harvests, harvest, await householdId(db));
+  const row = await create(db.harvests, harvest, await householdId(db));
+  track("harvest_logged", { unit: harvest.unit });
+  return row;
 }
 
 export async function addJournalEntry(db: FieldDB, entry: New<JournalEntry>) {
-  return create(db.journal_entries, entry, await householdId(db));
+  const row = await create(db.journal_entries, entry, await householdId(db));
+  track("journal_written", { kind: entry.kind, with_photos: entry.photo_ids.length > 0 });
+  return row;
 }
 
 export async function addSeed(db: FieldDB, seed: New<Seed>) {
@@ -167,12 +177,16 @@ export async function addSeed(db: FieldDB, seed: New<Seed>) {
 
 /** A min/max reading for a space (MC04a, MC07a "Add a reading"). */
 export async function addReading(db: FieldDB, reading: New<Reading>) {
-  return create(db.readings, reading, await householdId(db));
+  const row = await create(db.readings, reading, await householdId(db));
+  track("reading_added", { source: reading.source });
+  return row;
 }
 
 /** A sensor, read by this phone (SN05). */
 export async function addSensor(db: FieldDB, sensor: New<Sensor>) {
-  return create(db.sensors, sensor, await householdId(db));
+  const row = await create(db.sensors, sensor, await householdId(db));
+  track("sensor_added", { kind: sensor.kind, via: sensor.via });
+  return row;
 }
 
 /** SN07 "Remove": the sensor stops being read; its readings stay. */

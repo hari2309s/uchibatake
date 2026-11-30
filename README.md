@@ -139,6 +139,13 @@ again:
 
 Without them, everything works on one phone.
 
+For analytics and feature flags (optional): PostHog, EU cloud. Set `NEXT_PUBLIC_POSTHOG_KEY` (the project's
+public key, `phc_…`). Requests go through `/ingest` on our own domain. Nothing is recorded until someone says
+yes (asked once; Settings › Help improve Uchibatake), only named events with kinds and counts, no autocapture
+or replays, and addresses are sent without query strings and with ids blanked. Flags: `useFlag("key")`
+(lib/use-analytics.ts) is `undefined` until known, so pick a safe default. In PostHog, also turn on
+Project settings › "Discard client IP data". Without the key, nothing is asked and nothing is sent.
+
 For the daily note while the app is closed (optional):
 
 1. Pushes are checked every 15 minutes. `npx web-push generate-vapid-keys`; set `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`,

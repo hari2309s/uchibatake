@@ -1,3 +1,4 @@
+import { track } from "../analytics";
 import { supabase } from "../supabase";
 import { getMeta, setMeta, type FieldDB } from "./db";
 import { createInvite, deleteAccount, joinWith, myField, share, type Membership } from "./remote";
@@ -77,6 +78,7 @@ export async function turnOnSharing(db: FieldDB, session: Extract<Session, { kin
   await markAllDirty(db);
   await setMeta(db, SHARING_KEY, { household: m.household, role: m.role } satisfies Sharing);
   await engineFor(db)?.sync();
+  track("sharing_turned_on");
   return { ok: true };
 }
 

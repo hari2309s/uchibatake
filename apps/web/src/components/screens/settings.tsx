@@ -26,6 +26,8 @@ import { AUTH_CONFIGURED } from "@/lib/supabase";
 import { SharingSection } from "./sharing-section";
 import { PUSH_ON_KEY } from "@/lib/push";
 import { useLiveQuery } from "dexie-react-hooks";
+import { ANALYTICS_ON, setConsent, track } from "@/lib/analytics";
+import { useConsent } from "@/lib/use-analytics";
 import { getMeta } from "@/lib/data/db";
 
 const head = "px-8 pt-7 text-[15px] font-normal uppercase tracking-[.16em] text-ink-soft";
@@ -45,6 +47,7 @@ export function SettingsView() {
   const router = useRouter();
   const household = useHousehold();
   const settings = useSettings();
+  const consent = useConsent();
   const pushClaim = useLiveQuery(() => getMeta<string | null>(db, PUSH_ON_KEY), [db]);
   const [asking, setAsking] = useState<null | (() => void)>(null);
   const [deleting, setDeleting] = useState(false);
@@ -61,6 +64,7 @@ export function SettingsView() {
     setNote(null);
     try {
       download(await exportField(db), `uchibatake-field-${isoDate()}.zip`);
+      track("field_exported");
     } catch {
       setNote("The export didn't work just now. Nothing has changed; try again.");
     } finally {
@@ -164,6 +168,14 @@ export function SettingsView() {
         <Link href="/privacy" className="rise tap flex min-h-14 items-center justify-between border-b border-rule text-[17px]" style={{ "--i": 8 } as React.CSSProperties}>
           Privacy <span aria-hidden>›</span>
         </Link>
+        {ANALYTICS_ON ? (
+          <>
+            <Row label="Help improve Uchibatake" i={9}>
+              <Switch label="Help improve Uchibatake" checked={consent === "yes"} onChange={(on) => setConsent(on ? "yes" : "no")} />
+            </Row>
+            <p className="pb-1 pt-2 text-[15px] leading-normal text-ink-soft">Counts which screens and features are used, never your plants, notes, photos or places. Off until you turn it on.</p>
+          </>
+        ) : null}
         <button
           type="button"
           disabled={busy}

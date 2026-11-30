@@ -1,3 +1,4 @@
+import { track } from "./analytics";
 import type { FieldDB } from "./data/db";
 import { addTask, create, householdId, live, update } from "./data/repo";
 import type { Household, Space, SpaceType } from "./data/types";
@@ -122,4 +123,5 @@ export async function finishOnboarding(db: FieldDB, a: Answers, plan: FirstSeaso
 
   // Last, so an interrupted finish is simply run again.
   await update(db.households, hid, { onboarded_at: now });
+  track("onboarding_finished");
 }

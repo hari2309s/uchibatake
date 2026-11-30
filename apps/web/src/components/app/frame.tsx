@@ -16,6 +16,8 @@ import { NavProgress } from "./nav-progress";
 import { Sharer } from "./sharer";
 import { ClimateBackfill } from "./climate-backfill";
 import { SensorReader } from "./sensor-reader";
+import { ConsentNote } from "./consent-note";
+import { setMode } from "@/lib/analytics";
 import { Redirect } from "./redirect";
 
 function useRemembered(): RememberedAccount | null {
@@ -68,6 +70,9 @@ function useOnboardingGuard(onboarded: boolean | undefined) {
 
 function Field({ path, children }: { path: string; children: React.ReactNode }) {
   const household = useHousehold();
+  const { session } = useData();
+  // Analytics (after consent) knows only the kind of user: demo, guest or account.
+  useEffect(() => setMode(session.kind), [session.kind]);
   useOnboardingGuard(household ? !!household.onboarded_at : undefined);
   if (!household?.onboarded_at) return null;
   // Full-screen notices (13b) have no nav.
@@ -84,7 +89,12 @@ function Field({ path, children }: { path: string; children: React.ReactNode }) 
       <main className={full ? "flex flex-1 flex-col" : "flex flex-1 flex-col pb-11"}>
         {children}
       </main>
-      {full ? null : <BottomNav />}
+      {full ? null : (
+        <div className="sticky bottom-0 z-10">
+          <ConsentNote />
+          <BottomNav />
+        </div>
+      )}
       <SaveFieldSheet />
       <Notifier />
       <NavProgress />

@@ -18,6 +18,15 @@ const nextConfig: NextConfig = {
   // The curated content package ships TypeScript source.
   transpilePackages: ["@uchibatake/content"],
   partialPrefetching: true,
+  // PostHog (EU), through our own address so its requests aren't mistaken for ad trackers (lib/analytics.ts).
+  async rewrites() {
+    return [
+      { source: "/ingest/static/:path*", destination: "https://eu-assets.i.posthog.com/static/:path*" },
+      { source: "/ingest/:path*", destination: "https://eu.i.posthog.com/:path*" },
+    ];
+  },
+  // PostHog's API paths end in a slash; don't redirect them.
+  skipTrailingSlashRedirect: true,
   turbopack: {
     rules: {
       "*.css": {

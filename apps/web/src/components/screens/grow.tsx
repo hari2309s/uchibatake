@@ -32,6 +32,7 @@ import { HistoryLine } from "./sensors";
 import { hourKey } from "@/lib/sensors/record";
 import { agoWords, clockWords, latestHours, stateOf } from "@/lib/sensors/words";
 import { useNow } from "@/lib/use-now";
+import { track } from "@/lib/analytics";
 
 /*
  * Microclimates without sensors (MC01–MC07a, MC12–MC14). Words and numbers
@@ -265,6 +266,7 @@ export function ShelterSetup() {
         const hi = Math.max(lo, high ?? toUnits(9, units));
         await addReading(db, { space_id: space.id, on: isoDate(), low: fToC(lo, units), high: fToC(hi, units), outside_low: forecast?.days[0]?.lo ?? null, by: me?.id ?? null, source: "typed" });
       }
+      track("shelter_saved", { protections: indoors ? 0 : chosenProtections.length, indoors });
       router.replace(`/spaces/${space.id}/sheltered`);
     } finally {
       setBusy(false);
