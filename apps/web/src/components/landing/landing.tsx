@@ -53,8 +53,8 @@ const JOBS: [string, string][] = [
 const OUT = [0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0].map(Boolean);
 const WITH_FRAME = [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1].map(Boolean);
 
-// The demo's day: 27 November, "North wind blows the leaves from the trees".
-const DEMO_DAY = "11-27";
+// The page's day: 2 January, "Wheat sprouts under snow" (the Home preview shows the same).
+const DEMO_DAY = "01-02";
 const DEMO_CROPS = ["garlic", "broad-beans", "kale", "leeks", "lambs-lettuce", "spinach", "strawberries", "rhubarb", "basil", "parsley"];
 
 const E = "cubic-bezier(.16,.84,.3,1)";
@@ -556,7 +556,7 @@ function Season() {
         </p>
         <div {...rise(2)} className="flex flex-col gap-1.5 border-y border-rule py-[22px]">
           <span className="text-[15px] text-ink-soft">Amsterdam, this week</span>
-          <span className="font-mincho text-[clamp(26px,2.6vw,32px)] leading-[1.25]">Late autumn · first frosts</span>
+          <span className="font-mincho text-[clamp(26px,2.6vw,32px)] leading-[1.25]">Deep winter · still, cold air</span>
           <span className="font-mincho text-[17px] text-ink-soft">In Japan: {MICROSEASONS[ring.now].english.replace(/^./, (c) => c.toLowerCase())}</span>
         </div>
         <div {...rise(3)} className="flex items-start gap-[22px]">
@@ -565,12 +565,12 @@ function Season() {
           </span>
           <div className="flex min-w-0 flex-col gap-1.5 pt-1.5">
             <span className="font-mincho text-[22px] leading-[1.3]">Frost tonight, about −1° by 5 am</span>
-            <span className="text-[16px] leading-[1.55] text-ink-soft">Fleece over the lamb&apos;s lettuce before dark. Bring the basil pot inside. The kale will be fine, and sweeter for it.</span>
+            <span className="text-[16px] leading-[1.55] text-ink-soft">Fleece over the lamb&apos;s lettuce before dark. The kale will be fine, and sweeter for it.</span>
             <span className="text-[15px] text-ink-soft">From the live forecast for De Pijp</span>
           </div>
         </div>
       </div>
-      <Phone group label="The growing year, as in the app: Amsterdam's seasons around the outside, Japan's 72 microseasons as fine ticks within, today marked in late autumn. Tap a microseason or use the arrows." className="gap-1 px-4">
+      <Phone group label="The growing year, as in the app: Amsterdam's seasons around the outside, Japan's 72 microseasons as fine ticks within, today marked in deep winter. Tap a microseason or use the arrows." className="gap-1 px-4">
         <div className="flex justify-between px-1 text-[15px] text-ink-soft">
           <span>The growing year</span>
           <span>9:41</span>
