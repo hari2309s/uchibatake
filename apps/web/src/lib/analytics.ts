@@ -1,4 +1,4 @@
-import posthog from "posthog-js";
+import type { PostHog } from "posthog-js";
 
 /*
  * Analytics and feature flags (PostHog, EU cloud, through our own /ingest
@@ -15,6 +15,11 @@ import posthog from "posthog-js";
  * - Addresses are cleaned before sending: no query strings or fragments
  *   (invite codes, sign-in links), and ids in paths become ":id".
  * - Without NEXT_PUBLIC_POSTHOG_KEY, all of this is off and nothing is asked.
+ *
+ * Offline-first: posthog-js isn't part of the app's pages. It's fetched only
+ * once it's needed (after a yes, or when a screen reads a flag), so a phone
+ * that said no, or is offline, never loads it. Flag values (only the values,
+ * no id) are kept on the device, so flags still apply with no connection.
  */
 
 export const ANALYTICS_KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY ?? "";
@@ -91,52 +96,85 @@ const cleanAll = (o: Record<string, unknown> | undefined) => {
   if (o) for (const k of Object.keys(o)) if (URL_PROP.test(k)) o[k] = cleanUrl(o[k]);
 };
 
-let started = false;
+type Mode = "demo" | "guest" | "account" | "site";
+let mode: Mode | null = null;
+let loading: Promise<PostHog | null> | null = null;
+let ph: PostHog | null = null;
 
-/** Starts PostHog (from instrumentation-client), in the mode the family chose. */
+/** Fetches and starts PostHog once, in the mode the family chose. Null without a key, or if it can't load (offline). */
+function load(): Promise<PostHog | null> {
+  if (!ANALYTICS_ON || typeof window === "undefined") return Promise.resolve(null);
+  loading ??= import("posthog-js")
+    .then(({ default: posthog }) => {
+      const yes = readConsent() === "yes";
+      posthog.init(ANALYTICS_KEY, {
+        api_host: "/ingest",
+        ui_host: "https://eu.posthog.com",
+        capture_pageview: "history_change",
+        capture_pageleave: false,
+        autocapture: false,
+        capture_dead_clicks: false,
+        capture_exceptions: false,
+        disable_session_recording: true,
+        disable_surveys: true,
+        enable_heatmaps: false,
+        person_profiles: "identified_only",
+        respect_dnt: true,
+        persistence: yes ? "localStorage+cookie" : "memory",
+        opt_out_capturing_by_default: !yes,
+        before_send: (event) => {
+          if (!event) return event;
+          cleanAll(event.properties);
+          cleanAll(event.$set_once);
+          cleanAll(event.$set);
+          return event;
+        },
+      });
+      if (mode) posthog.register({ mode });
+      // Keep each answer about flags on the device, for next time (and offline).
+      posthog.onFeatureFlags((_keys, variants, context) => {
+        // A failed fetch (offline) says nothing new: keep what's known.
+        if (context?.errorsLoading) return;
+        saveFlags(variants as Record<string, string | boolean>);
+      });
+      ph = posthog;
+      // Events from while it was loading (or couldn't).
+      for (const [name, props] of queue.splice(0)) if (readConsent() === "yes") posthog.capture(name, props);
+      return posthog;
+    })
+    .catch(() => {
+      // Offline, or blocked: try again next time something needs it.
+      loading = null;
+      return null;
+    });
+  return loading;
+}
+
+/** From instrumentation-client: loads PostHog at start only for someone who already said yes. */
 export function startAnalytics(): void {
-  if (!ANALYTICS_ON || started || typeof window === "undefined") return;
-  started = true;
-  const yes = readConsent() === "yes";
-  posthog.init(ANALYTICS_KEY, {
-    api_host: "/ingest",
-    ui_host: "https://eu.posthog.com",
-    capture_pageview: "history_change",
-    capture_pageleave: false,
-    autocapture: false,
-    capture_dead_clicks: false,
-    capture_exceptions: false,
-    disable_session_recording: true,
-    disable_surveys: true,
-    enable_heatmaps: false,
-    person_profiles: "identified_only",
-    respect_dnt: true,
-    persistence: yes ? "localStorage+cookie" : "memory",
-    opt_out_capturing_by_default: !yes,
-    before_send: (event) => {
-      if (!event) return event;
-      cleanAll(event.properties);
-      cleanAll(event.$set_once);
-      cleanAll(event.$set);
-      return event;
-    },
-  });
+  if (readConsent() === "yes") void load();
 }
 
 /** The family's answer: yes starts recording (and keeps a random id here); no stops it and forgets the id. */
 function applyConsent(c: Exclude<Consent, null>): void {
-  if (ANALYTICS_ON && started) {
-    if (c === "yes") {
-      posthog.set_config({ persistence: "localStorage+cookie" });
-      posthog.opt_in_capturing();
-    } else {
-      posthog.opt_out_capturing();
-      posthog.set_config({ persistence: "memory" });
-      // Forget the id (and what was registered with it); flags come back for the new random one.
-      posthog.reset();
-      posthog.reloadFeatureFlags();
-    }
-    if (mode) posthog.register({ mode });
+  if (c === "yes") {
+    void load().then((p) => {
+      // The answer may have changed to no while it loaded.
+      if (!p || readConsent() !== "yes") return;
+      p.set_config({ persistence: "localStorage+cookie" });
+      p.opt_in_capturing();
+      if (mode) p.register({ mode });
+    });
+  } else if (!ph && loading) {
+    // Still loading: apply the no once it's there.
+    void loading.then((p) => p && readConsent() === "no" && applyConsent("no"));
+  } else if (ph) {
+    ph.opt_out_capturing();
+    ph.set_config({ persistence: "memory" });
+    // Forget the id (and what was registered with it); flags come back for the new random one.
+    ph.reset();
+    ph.reloadFeatureFlags();
+    if (mode) ph.register({ mode });
   }
 }
 
@@ -151,28 +189,72 @@ export function setConsent(c: Exclude<Consent, null>): void {
   listeners.forEach((l) => l());
 }
 
-/** Records a named event (only after yes; otherwise nothing happens). */
+/** Events waiting for PostHog to load (offline, or the first moments); a few, in memory only. */
+const queue: [string, Record<string, unknown> | undefined][] = [];
+
+/** Records a named event (only after yes; otherwise nothing is loaded or sent). */
 export function track<E extends keyof Events>(name: E, props?: Events[E]): void {
-  if (!ANALYTICS_ON || !started || readConsent() !== "yes") return;
-  posthog.capture(name, props as Record<string, unknown> | undefined);
+  if (!ANALYTICS_ON || readConsent() !== "yes") return;
+  if (ph) return void ph.capture(name, props as Record<string, unknown> | undefined);
+  if (queue.length < 50) queue.push([name, props as Record<string, unknown> | undefined]);
+  void load();
 }
 
 /** Who is using it, in kind only ("demo", "guest", "account", "site"): sent with every event. */
-let mode: "demo" | "guest" | "account" | "site" | null = null;
-export function setMode(m: "demo" | "guest" | "account" | "site"): void {
+export function setMode(m: Mode): void {
   mode = m;
-  if (!ANALYTICS_ON || !started) return;
-  posthog.register({ mode: m });
+  ph?.register({ mode: m });
 }
 
-/** A feature flag: true / false once PostHog has said, undefined before (and without a key). */
+// ── Feature flags ───────────────────────────────────────────────────────────
+
+const FLAGS_KEY = "uchibatake-flags";
+const flagListeners = new Set<() => void>();
+let flags: Record<string, string | boolean> | null = null;
+
+function cachedFlags(): Record<string, string | boolean> {
+  if (flags) return flags;
+  try {
+    flags = JSON.parse(localStorage.getItem(FLAGS_KEY) ?? "{}") ?? {};
+  } catch {
+    flags = {};
+  }
+  return flags!;
+}
+
+function saveFlags(next: Record<string, string | boolean>) {
+  // A flag known before and missing now was turned off (or removed): known false, not unknown.
+  const off = Object.fromEntries(Object.keys(cachedFlags()).filter((k) => !(k in next)).map((k) => [k, false]));
+  flags = { ...off, ...next };
+  try {
+    localStorage.setItem(FLAGS_KEY, JSON.stringify(flags));
+  } catch {
+    // Storage blocked: they hold for this visit.
+  }
+  flagListeners.forEach((l) => l());
+}
+
+/** A feature flag: its last known value (kept on the device, so offline too), or undefined if never known. */
 export function flagEnabled(key: string): boolean | undefined {
-  if (!ANALYTICS_ON || !started) return undefined;
-  // Reading a flag records nothing (no $feature_flag_called event).
-  return posthog.isFeatureEnabled(key, { send_event: false });
+  if (!ANALYTICS_ON) return undefined;
+  const v = cachedFlags()[key];
+  return v === undefined ? undefined : !!v;
 }
 
+/** Subscribing (a screen reading a flag) fetches PostHog if needed, so the flags get refreshed. */
 export function subscribeFlags(l: () => void): () => void {
-  if (!ANALYTICS_ON || !started) return () => undefined;
-  return posthog.onFeatureFlags(() => l());
+  if (!ANALYTICS_ON) return () => undefined;
+  flagListeners.add(l);
+  // Another tab (or the installed app) fetched newer values.
+  const onStorage = (e: StorageEvent) => {
+    if (e.key !== FLAGS_KEY) return;
+    flags = null;
+    l();
+  };
+  window.addEventListener("storage", onStorage);
+  void load();
+  return () => {
+    flagListeners.delete(l);
+    window.removeEventListener("storage", onStorage);
+  };
 }
