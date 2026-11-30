@@ -34,3 +34,5 @@ overrides:
 ignoredBuiltDependencies:
   - sharp
   - unrs-resolver
+  # posthog-js → core-js: its postinstall only prints a funding message.
+  - core-js
