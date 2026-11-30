@@ -279,17 +279,17 @@ export function Landing() {
             </p>
           </div>
           <div className="contents">
-            <Phone label="The app's Home screen for Sam and Rosie's field in De Pijp: autumn, storms from the sea; three small jobs today; kale ready to pick." className="gap-4 pb-3.5">
+            <Phone label="The app's Home screen for Sam and Rosie's field in De Pijp: deep winter, still, cold air; three small jobs today; kale ready to pick." className="gap-4 pb-3.5">
               <div className="flex justify-between text-[15px] text-ink-soft">
                 <span>9:41</span>
                 <span>De Pijp</span>
               </div>
               <div className="flex flex-col gap-1 pt-1.5">
                 <span className="text-[15px] text-ink-soft">Good morning, Sam and Rosie</span>
-                <span className="font-mincho text-[25px] leading-[1.25]">Autumn · storms from the sea</span>
-                <span className="font-mincho text-[15px] leading-[1.45] text-ink-soft">In Japan: farmers drain the fields</span>
+                <span className="font-mincho text-[25px] leading-[1.25]">Deep winter · still, cold air</span>
+                <span className="font-mincho text-[15px] leading-[1.45] text-ink-soft">In Japan: wheat sprouts under snow</span>
               </div>
-              <div className="border-t border-rule pt-3 text-[15px] leading-normal">11° and breezy. Rain blows in from the sea this evening.</div>
+              <div className="border-t border-rule pt-3 text-[15px] leading-normal">1° and still. A clear night ahead, so frost is likely by morning.</div>
               <div className="flex flex-col border-t border-rule">
                 <span className="pb-1 pt-2.5 text-[15px] text-ink-soft">Today</span>
                 <div className="flex min-h-11 items-center gap-3 border-b border-rule text-[16px]">
@@ -298,7 +298,7 @@ export function Landing() {
                 </div>
                 <div className="flex min-h-11 items-center gap-3 border-b border-rule text-[16px]">
                   <Ring />
-                  Sow lamb&apos;s lettuce
+                  Fleece over the lamb&apos;s lettuce
                 </div>
                 <div className="flex min-h-11 items-center gap-3 text-[16px]">
                   <Ring />
