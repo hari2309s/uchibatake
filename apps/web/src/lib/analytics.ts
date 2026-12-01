@@ -90,10 +90,15 @@ export function cleanUrl(raw: unknown): unknown {
   }
 }
 
-/** Every address-like property PostHog adds ($current_url, $session_entry_url, $initial_referrer…). */
+/** Every address-like property PostHog adds ($current_url, $session_entry_url, $initial_referrer…), at any depth. */
 const URL_PROP = /(url|referrer|pathname)$/i;
-const cleanAll = (o: Record<string, unknown> | undefined) => {
-  if (o) for (const k of Object.keys(o)) if (URL_PROP.test(k)) o[k] = cleanUrl(o[k]);
+const cleanAll = (o: unknown, depth = 0): void => {
+  if (!o || typeof o !== "object" || depth > 6) return;
+  const rec = o as Record<string, unknown>;
+  for (const k of Object.keys(rec)) {
+    if (URL_PROP.test(k) && typeof rec[k] === "string") rec[k] = cleanUrl(rec[k]);
+    else cleanAll(rec[k], depth + 1);
+  }
 };
 
 type Mode = "demo" | "guest" | "account" | "site";
@@ -115,6 +120,8 @@ function load(): Promise<PostHog | null> {
         autocapture: false,
         capture_dead_clicks: false,
         capture_exceptions: false,
+        // No page-speed or network timings: named events only (and their payloads carry full addresses).
+        capture_performance: false,
         disable_session_recording: true,
         disable_surveys: true,
         enable_heatmaps: false,
