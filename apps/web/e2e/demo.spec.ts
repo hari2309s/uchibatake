@@ -1,16 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-
-async function openDemo(page: Page) {
-  await page.clock.setFixedTime(new Date(2026, 10, 23, 9, 0));
-  await page.goto("/");
-  await page.getByRole("button", { name: "Explore without an account" }).click();
-  await page.getByRole("button", { name: "Look around a family's field" }).click();
-  await expect(page.getByRole("heading", { name: "Late autumn · first frosts" })).toBeVisible();
-}
-
-async function noSideScroll(page: Page) {
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
-}
+import { expect, test } from "@playwright/test";
+import { noSideScroll, openDemo, tap } from "./helpers";
 
 test("the demo is Sam & Rosie's field, with the season leading and Japan beneath", async ({ page }) => {
   await openDemo(page);
@@ -37,7 +26,7 @@ test("browse: spaces → balcony → kale → log a harvest, and the 収 seal st
   await expect(page.getByText("Its story so far")).toBeVisible();
   await page.getByRole("button", { name: "Log a harvest" }).click();
   const sheet = page.getByRole("dialog", { name: "Log a harvest" });
-  await sheet.getByRole("checkbox", { name: "Rosie" }).click({ force: true });
+  await tap(sheet.getByRole("checkbox", { name: "Rosie" }));
   await sheet.getByRole("button", { name: "Save harvest" }).click();
   await expect(page.getByRole("dialog", { name: "Harvest logged" })).toBeVisible();
   await expect(page.getByRole("img", { name: "Harvest logged" })).toBeVisible();
@@ -67,7 +56,7 @@ test("the frost notice: tick a job, it stamps 済; 'All done' finishes it", asyn
   await expect(page.getByRole("heading", { name: /Frost tonight/ })).toBeVisible();
   await expect(page.getByText("Down to −2° in the night.")).toBeVisible();
   const basil = page.getByRole("checkbox", { name: "Slide the basil back from the window glass" });
-  await basil.click({ force: true });
+  await tap(basil);
   await expect(basil).toBeChecked();
   await page.getByRole("button", { name: "All done" }).click();
   await expect(page.getByRole("heading", { name: "Late autumn · first frosts" })).toBeVisible();

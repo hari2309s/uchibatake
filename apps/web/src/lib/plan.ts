@@ -1,6 +1,6 @@
 import { almanacDay, CROPS, inWindows, windowsFor, type Place, type Region, type Crop, type Window } from "@uchibatake/content";
 import type { SpaceType } from "./data/types";
-import { capitalise, dateWords, listWords } from "./words";
+import { capitalise, dateWords, listWords, pluralName } from "./words";
 
 /*
  * "Your first season" (A 07): up to three gentle plants that can start today,
@@ -139,7 +139,7 @@ export function firstSeason(opts: { spaces: PlanSpace[]; today: string; place: P
     const crops = waiting.filter((x) => daysUntil(x.from) - daysUntil(first.from) <= 21).slice(0, 2).map((x) => x.c);
     const names = listWords(crops.map((c) => c.name.toLowerCase()));
     // "Tomatoes come", "Basil comes".
-    const plural = crops.length > 1 || crops[0].name.endsWith("s");
+    const plural = crops.length > 1 || pluralName(crops[0].name);
     later = { crops, from: first.from, line: `${capitalise(names)} ${plural ? "come" : "comes"} later. Here that's from ${dateWords(first.from)}, and we'll remind you.` };
   }
   return { items, later };

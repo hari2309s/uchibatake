@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { tap } from "./helpers";
 
 test("the demo household opens from nothing, with the designs' family and field", async ({ page }) => {
   await page.goto("/dev/data");
@@ -15,11 +16,14 @@ test("ticking a job stamps 済 and survives a reload (stored on the device)", as
   await page.getByRole("button", { name: "Explore the demo" }).click();
   const job = page.getByRole("checkbox", { name: /Water the windowsill pots/ });
   await expect(job).not.toBeChecked();
-  // The box follows the database: click, then wait for the stored state.
-  await job.click({ force: true });
-  await expect(job).toBeChecked();
+  // The list follows the database: once stored, the done job folds into one quiet line under the list.
+  await tap(job);
+  const done = page.getByRole("button", { name: /2 done today · .*water the windowsill pots/ });
+  await expect(done).toBeVisible();
+  await expect(job).toHaveCount(0);
   await page.reload();
-  await expect(page.getByRole("checkbox", { name: /Water the windowsill pots/ })).toBeChecked();
+  await expect(done).toBeVisible();
+  await expect(page.getByRole("checkbox", { name: /Water the windowsill pots/ })).toHaveCount(0);
 });
 
 test("a guest starts with an empty field of their own, and can leave", async ({ page }) => {

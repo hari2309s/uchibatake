@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { tap } from "./helpers";
 
 /** The design's day, so the first-season plan is the same whenever the tests run. */
 async function onTheDesignsDay(page: Page) {
@@ -50,11 +51,11 @@ test("onboarding as a guest → first plan → Home with the plan's jobs", async
   await page.getByRole("button", { name: "Start my own field" }).click();
 
   await expect(page.getByRole("heading", { name: "Where will you grow?" })).toBeVisible();
-  for (const name of [/^Balcony/, /^Indoors, on a windowsill/, /^Backyard/]) await page.getByRole("checkbox", { name }).click({ force: true });
+  for (const name of [/^Balcony/, /^Indoors, on a windowsill/, /^Backyard/]) await tap(page.getByRole("checkbox", { name }));
   await page.getByRole("button", { name: "Continue" }).click();
 
   await expect(page.getByRole("heading", { name: "How much sun does the spot get?" })).toBeVisible();
-  await page.getByRole("radio", { name: /^Full sun/ }).click({ force: true });
+  await tap(page.getByRole("radio", { name: /^Full sun/ }));
   await page.getByRole("button", { name: "Continue" }).click();
 
   await expect(page.getByRole("heading", { name: "Where are you?" })).toBeVisible();
@@ -72,7 +73,7 @@ test("onboarding as a guest → first plan → Home with the plan's jobs", async
   await page.getByRole("button", { name: "Continue" }).click();
 
   await expect(page.getByRole("heading", { name: "Have you grown things before?" })).toBeVisible();
-  await page.getByRole("radio", { name: /^Never grown anything/ }).click({ force: true });
+  await tap(page.getByRole("radio", { name: /^Never grown anything/ }));
   await page.getByRole("button", { name: "Continue" }).click();
 
   await expect(page.getByRole("heading", { name: "Your first season" })).toBeVisible();
@@ -174,7 +175,7 @@ test("use my current location: asks first, names the area, fills the card, and k
   await page.goto("/");
   await page.getByRole("button", { name: "Explore without an account" }).click();
   await page.getByRole("button", { name: "Start my own field" }).click();
-  await page.getByRole("checkbox", { name: /^Balcony/ }).click({ force: true });
+  await tap(page.getByRole("checkbox", { name: /^Balcony/ }));
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("heading", { name: "How much sun does the spot get?" })).toBeVisible();
   await page.getByRole("button", { name: "Continue" }).click();

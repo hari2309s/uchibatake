@@ -78,3 +78,26 @@ export function Sheet({ open, onClose, title, eyebrow, children, hideClose, back
     </dialog>
   );
 }
+
+/**
+ * Close a drawer, then move to another page. Closing steps back over the drawer's history
+ * entry, and that step lands after an immediate push, undoing it, so the move waits for it.
+ */
+export function closeThen(close: () => void, go: () => void): void {
+  if (typeof window === "undefined" || !window.history.state?.uchiSheet) {
+    close();
+    go();
+    return;
+  }
+  let done = false;
+  const finish = () => {
+    if (done) return;
+    done = true;
+    window.removeEventListener("popstate", finish);
+    go();
+  };
+  window.addEventListener("popstate", finish);
+  // If the step back never comes (the drawer was already gone), go anyway.
+  setTimeout(finish, 600);
+  close();
+}

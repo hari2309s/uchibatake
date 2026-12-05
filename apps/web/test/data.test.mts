@@ -84,10 +84,10 @@ test("demo: first of each (初物) in date order, as on 14 Year in the field", a
   assert.ok(firsts.every((h, i) => i === 0 || firsts[i - 1].picked_on <= h.picked_on));
 });
 
-test("demo: today's four small things, one already done", async () => {
+test("demo: today's five small things, one already done", async () => {
   const db = await demoDb();
   const today = tasksForDay(await db.tasks.toArray(), "2026-11-23");
-  assert.equal(today.length, 4);
+  assert.equal(today.length, 5);
   assert.equal(today.filter((t) => t.done_at).length, 1);
   assert.equal(today.at(-1)!.title, "Snip green onions for Ida's omelette", "done jobs sort last");
 });

@@ -1,5 +1,6 @@
 import { clashes, cropById } from "@uchibatake/content";
 import type { Planting, Space } from "./data/types";
+import { pluralName } from "./words";
 
 /**
  * The companion ひとこと (03b, 04): a growing plant in the chosen space that
@@ -11,5 +12,6 @@ export function companionNote(cropId: string, space: Space | undefined, planting
   const neighbour = plantings.find((p) => p.status === "growing" && p.space_id === space.id && p.crop_id && clashes(cropId, p.crop_id));
   if (!crop || !neighbour) return null;
   const other = cropById(neighbour.crop_id!)!.name.toLowerCase();
-  return `Your ${other} grows in the ${space.name.toLowerCase()} too, and gardeners have long said ${crop.name.toLowerCase()} and ${other} don't get on. Plant at the far end, a good stride away, or in another space.`;
+  // "Your kale grows", "Your broad beans grow".
+  return `Your ${other} ${pluralName(other) ? "grow" : "grows"} in the ${space.name.toLowerCase()} too, and gardeners have long said ${crop.name.toLowerCase()} and ${other} don't get on. Plant at the far end, a good stride away, or in another space.`;
 }

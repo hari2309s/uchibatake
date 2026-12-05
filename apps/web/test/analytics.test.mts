@@ -1,0 +1,24 @@
+import { assert, test } from "./t.mts";
+import { cleanUrl } from "../src/lib/analytics.ts";
+
+test("analytics: addresses lose their query and fragment", () => {
+  assert.equal(cleanUrl("https://uchibatake.app/welcome?utm_source=x&secret=abc#frag"), "https://uchibatake.app/welcome");
+  assert.equal(cleanUrl("/welcome?x=1"), "/welcome");
+});
+
+test("analytics: ids and invite codes become :id", () => {
+  assert.equal(cleanUrl("https://u.app/plants/3f2a9c1e-1111-4222-8333-444455556666"), "https://u.app/plants/:id");
+  assert.equal(cleanUrl("https://u.app/spaces/demo-space-balcony/sheltered"), "https://u.app/spaces/:id/sheltered");
+  assert.equal(cleanUrl("https://u.app/today/rule:water:balcony:2026-11-25"), "https://u.app/today/:id");
+  assert.equal(cleanUrl("https://u.app/join/SECRETCODE123"), "https://u.app/join/:id");
+  assert.equal(cleanUrl("https://u.app/join/abc/def"), "https://u.app/join/:id/:id", "everything after /join/");
+  assert.equal(cleanUrl("https://u.app/x/0123456789abcdef0123"), "https://u.app/x/:id", "long hex");
+});
+
+test("analytics: ordinary pages and non-addresses stay as they are", () => {
+  assert.equal(cleanUrl("https://u.app/journal/seeds"), "https://u.app/journal/seeds");
+  assert.equal(cleanUrl("$direct"), "$direct");
+  assert.equal(cleanUrl(""), "");
+  assert.equal(cleanUrl(42), 42);
+  assert.equal(cleanUrl(null), null);
+});

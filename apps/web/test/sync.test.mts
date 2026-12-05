@@ -1,0 +1,118 @@
+import "fake-indexeddb/auto";
+import { assert, test } from "./t.mts";
+import { FieldDB, setMeta } from "../src/lib/data/db.ts";
+import { create, live, update } from "../src/lib/data/repo.ts";
+import type { Household, New, Space } from "../src/lib/data/types.ts";
+import { canWrite, fromRemote, RemoteError, SyncEngine, toRemote, type PullCursor, type Remote, type RemoteRow, type Sharing } from "../src/lib/data/sync.ts";
+import { space } from "./make.mts";
+
+/** An in-memory share that behaves like the server: newest updated_at wins; pulls in server order. */
+class FakeServer implements Remote {
+  rows = new Map<string, RemoteRow>();
+  private clock = 0;
+  offline = false;
+  async push(_household: string, rows: Omit<RemoteRow, "server_updated_at">[]) {
+    if (this.offline) throw new RemoteError("offline", "offline");
+    for (const r of rows) {
+      const key = `${r.tbl}|${r.id}`;
+      const prev = this.rows.get(key);
+      if (prev && prev.updated_at >= r.updated_at) continue;
+      this.rows.set(key, { ...r, server_updated_at: new Date(Date.UTC(2026, 0, 1) + ++this.clock * 1000).toISOString() });
+    }
+  }
+  async pull(_household: string, after: PullCursor | null, limit: number) {
+    if (this.offline) throw new RemoteError("offline", "offline");
+    return [...this.rows.values()]
+      .sort((a, b) => a.server_updated_at.localeCompare(b.server_updated_at) || a.id.localeCompare(b.id))
+      .filter((r) => !after || r.server_updated_at > after.ts || (r.server_updated_at === after.ts && r.id > after.id))
+      .slice(0, limit);
+  }
+}
+
+let n = 0;
+async function phone(server: FakeServer, role: Sharing["role"] = "owner") {
+  const db = new FieldDB(`sync-${++n}`);
+  const sharing: Sharing = { household: "h", role };
+  await setMeta(db, "sharing", sharing);
+  return { db, engine: new SyncEngine(db, server, async () => sharing) };
+}
+
+test("sync: one phone's new space reaches the other, and comes back clean", async () => {
+  const server = new FakeServer();
+  const a = await phone(server);
+  const b = await phone(server);
+  await create(a.db.spaces, space("balc", { name: "Balcony" }) as unknown as New<Space>, "h");
+  await a.engine.sync();
+  await b.engine.sync();
+  const got = await b.db.spaces.get("balc");
+  assert.equal(got!.name, "Balcony");
+  assert.equal(got!.dirty, 0);
+  assert.equal((await a.db.spaces.get("balc"))!.dirty, 0, "pushed rows are marked clean");
+  assert.equal(a.engine.getStatus().state, "idle");
+});
+
+test("sync: the newest edit wins, whichever phone syncs last", async () => {
+  const server = new FakeServer();
+  const a = await phone(server);
+  const b = await phone(server);
+  await create(a.db.spaces, space("balc", { name: "Balcony" }) as unknown as New<Space>, "h");
+  await a.engine.sync();
+  await b.engine.sync();
+  await update(a.db.spaces, "balc", { name: "Older name" });
+  await new Promise((r) => setTimeout(r, 5));
+  await update(b.db.spaces, "balc", { name: "Newer name" });
+  await b.engine.sync();
+  await a.engine.sync();
+  await b.engine.sync();
+  assert.equal((await a.db.spaces.get("balc"))!.name, "Newer name");
+  assert.equal((await b.db.spaces.get("balc"))!.name, "Newer name");
+});
+
+test("sync: a deletion is shared, and the row stays as a tombstone", async () => {
+  const server = new FakeServer();
+  const a = await phone(server);
+  const b = await phone(server);
+  await create(a.db.spaces, space("balc") as unknown as New<Space>, "h");
+  await a.engine.sync();
+  await b.engine.sync();
+  await update(a.db.spaces, "balc", { deleted_at: Date.now() });
+  await a.engine.sync();
+  await b.engine.sync();
+  assert.equal((await live(b.db.spaces)).length, 0);
+  assert.ok((await b.db.spaces.get("balc"))!.deleted_at);
+});
+
+test("sync: a helper's phone keeps changes to spaces to itself, but shares the day's jobs", async () => {
+  assert.equal(canWrite("helper", "spaces"), false);
+  assert.equal(canWrite("helper", "tasks"), true);
+  assert.equal(canWrite("editor", "spaces"), true);
+  const server = new FakeServer();
+  const helper = await phone(server, "helper");
+  await create(helper.db.spaces, space("mine") as unknown as New<Space>, "h");
+  await helper.engine.sync();
+  assert.equal(server.rows.size, 0);
+  assert.equal((await helper.db.spaces.get("mine"))!.dirty, 1, "kept, still waiting");
+});
+
+test("sync: offline is a calm note, and nothing is lost", async () => {
+  const server = new FakeServer();
+  server.offline = true;
+  const a = await phone(server);
+  await create(a.db.spaces, space("balc") as unknown as New<Space>, "h");
+  await a.engine.sync();
+  assert.deepEqual(a.engine.getStatus(), { state: "offline", note: "Offline. Changes will be shared when you're back online." });
+  assert.equal((await a.db.spaces.get("balc"))!.dirty, 1);
+  server.offline = false;
+  await a.engine.sync();
+  assert.equal(server.rows.size, 1);
+});
+
+test("sync: the street address never leaves the phone", () => {
+  const h = { id: "h", household_id: "h", created_at: 0, updated_at: 5, deleted_at: null, dirty: 1, name: "Our field", address: "1 Long Street" } as unknown as Household;
+  const out = toRemote("households", h);
+  assert.equal(out.data.address, null);
+  assert.equal("dirty" in out.data, false);
+  const back = fromRemote({ ...out, server_updated_at: "x" }, { ...h, address: "1 Long Street" } as unknown as Household) as unknown as Household & { address: string };
+  assert.equal(back.address, "1 Long Street", "this phone keeps its own");
+  assert.equal(back.dirty, 0);
+});

@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
-import { Sheet } from "@/components/ui/sheet";
+import { Sheet, closeThen } from "@/components/ui/sheet";
 import { sendSignInLink, signInWithGoogle } from "@/lib/auth";
 
 /** "Continue with Google" — the sumi primary on A 01 (Apple is not offered). */
@@ -43,8 +43,7 @@ export function EmailSheet({ open, onClose }: { open: boolean; onClose: () => vo
           const err = await sendSignInLink(email.trim());
           setBusy(false);
           if (err) return setError(err);
-          onClose();
-          router.push("/sign-in/sent");
+          closeThen(onClose, () => router.push("/sign-in/sent"));
         }}
       >
         <p className="text-[17px] leading-[1.6] text-ink-body">We&apos;ll email you a link. Open it on this phone and you&apos;re in. No password.</p>

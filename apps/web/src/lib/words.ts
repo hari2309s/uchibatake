@@ -23,3 +23,6 @@ export function listWords(items: string[]): string {
   if (items.length <= 1) return items[0] ?? "";
   return `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 }
+
+/** A crop name that takes a plural verb: "broad beans", "pumpkins and squash" (the catalogue's names ending in s are plurals). */
+export const pluralName = (name: string) => name.endsWith("s") || / and /.test(name);
