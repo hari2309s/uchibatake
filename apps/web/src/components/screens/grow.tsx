@@ -28,7 +28,7 @@ import { useToday } from "@/lib/use-today";
 import { listWords } from "@/lib/words";
 import { addDays, isoDate } from "@/lib/dates";
 import { useAllReadings, useSensorHours, useSensors } from "@/lib/data/hooks";
-import { HistoryLine } from "./sensors";
+import { HistoryLine } from "./sensor-views";
 import { hourKey } from "@/lib/sensors/record";
 import { agoWords, clockWords, latestHours, stateOf } from "@/lib/sensors/words";
 import { useNow } from "@/lib/use-now";

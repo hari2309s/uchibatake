@@ -1,7 +1,7 @@
 "use client";
 
 import { MonthsCard } from "./grow";
-import { SensorNotices } from "./sensors";
+import { SensorNotices } from "./sensor-views";
 import { PageLoader } from "@/components/ui/page-loader";
 import { regionOf } from "@uchibatake/content";
 import { placeOf } from "@/lib/place-climate";

@@ -15,7 +15,7 @@ import { Notifier } from "./notifier";
 import { NavProgress } from "./nav-progress";
 import { Sharer } from "./sharer";
 import { ClimateBackfill } from "./climate-backfill";
-import { SensorReader } from "./sensor-reader";
+import { SensorReaderGate } from "./sensor-reader-gate";
 import { ConsentNote } from "./consent-note";
 import { setMode } from "@/lib/analytics";
 import { Redirect } from "./redirect";
@@ -100,7 +100,7 @@ function Field({ path, children }: { path: string; children: React.ReactNode }) 
       <NavProgress />
       <Sharer />
       <ClimateBackfill />
-      <SensorReader />
+      <SensorReaderGate />
     </Column>
     </ForecastProvider>
   );
