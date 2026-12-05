@@ -1,0 +1,810 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Uchibatake · Architecture</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;600&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" />
+<style>
+  :root {
+    --washi: #F4F0E6; --card: #FAF7F0; --ink: #1F1C19; --soft: #5A544C; --rule: #D9D2C3; --shu: #B83A26;
+    --zone-phone: rgba(31,28,25,.035); --zone-server: rgba(90,84,76,.07); --zone-ext: rgba(184,58,38,.045);
+    --glow: rgba(184,58,38,.16);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --washi: #161412; --card: #1E1B18; --ink: #EAE4D6; --soft: #A69E91; --rule: #36312B; --shu: #E2694F;
+      --zone-phone: rgba(234,228,214,.03); --zone-server: rgba(166,158,145,.07); --zone-ext: rgba(226,105,79,.06);
+      --glow: rgba(226,105,79,.2);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--washi); color: var(--ink);
+    font: 17px/1.6 "Zen Kaku Gothic New", system-ui, sans-serif;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.45 0 0 0 0 0.4 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  h1, h2, h3, .mincho { font-family: "Shippori Mincho", Georgia, serif; font-weight: 400; }
+  a { color: inherit; }
+  code, .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: .86em; }
+  code { background: var(--card); border: 1px solid var(--rule); border-radius: 4px; padding: 0 .3em; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 0 28px; }
+  header.hero { padding: 72px 0 36px; border-bottom: 1px solid var(--rule); }
+  .eyebrow { color: var(--soft); font-size: 15px; letter-spacing: .08em; text-transform: uppercase; }
+  .hero h1 { font-size: clamp(36px, 5vw, 56px); margin: 6px 0 10px; line-height: 1.15; }
+  .hero p.lead { font-size: 19px; max-width: 760px; color: var(--soft); margin: 0; }
+  .pills { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+  .pill { border: 1px solid var(--rule); border-radius: 999px; padding: 4px 12px; font-size: 15px; color: var(--soft); background: var(--card); }
+  nav.toc { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--washi) 92%, transparent); backdrop-filter: blur(6px); border-bottom: 1px solid var(--rule); }
+  nav.toc .wrap { display: flex; gap: 22px; overflow-x: auto; padding-top: 10px; padding-bottom: 10px; scrollbar-width: none; }
+  nav.toc a { white-space: nowrap; text-decoration: none; font-size: 15px; color: var(--soft); padding: 6px 0; }
+  nav.toc a:hover { color: var(--ink); }
+  section { padding: 64px 0 24px; }
+  section > .wrap > h2 { font-size: 34px; margin: 0 0 6px; }
+  section > .wrap > p.sub { color: var(--soft); max-width: 820px; margin: 0 0 28px; }
+  .rule { border: 0; border-top: 1px solid var(--rule); margin: 0; }
+
+  /* ── The live diagram ───────────────────────────────────── */
+  .stage { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 24px; align-items: start; }
+  @media (max-width: 1000px) { .stage { grid-template-columns: 1fr; } }
+  .diagram { background: var(--card); border: 1px solid var(--rule); border-radius: 14px; padding: 10px; }
+  svg#arch { width: 100%; height: auto; display: block; }
+  .zone-label { font: 600 13px "Zen Kaku Gothic New", sans-serif; letter-spacing: .12em; text-transform: uppercase; fill: var(--soft); }
+  .node rect { fill: var(--washi); stroke: var(--rule); stroke-width: 1.2; transition: stroke .35s, fill .35s; }
+  .node .t { font: 500 16.5px "Zen Kaku Gothic New", sans-serif; fill: var(--ink); }
+  .node .s { font: 13px "Zen Kaku Gothic New", sans-serif; fill: var(--soft); }
+  .node.lit rect { stroke: var(--shu); stroke-width: 2; fill: var(--card); filter: drop-shadow(0 0 10px var(--glow)); }
+  .node.dim { opacity: .45; transition: opacity .4s; }
+  .node { transition: opacity .4s; cursor: default; }
+  .edge { fill: none; stroke: var(--rule); stroke-width: 1; stroke-dasharray: 3 5; }
+  .flow { fill: none; stroke: var(--shu); stroke-width: 2; stroke-linecap: round; }
+  .flow.trail { opacity: .28; stroke-width: 1.5; }
+  .packet { fill: var(--shu); }
+  .packet-halo { fill: var(--shu); opacity: .18; }
+
+  .side { position: sticky; top: 64px; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .tab { font: 500 15px "Zen Kaku Gothic New", sans-serif; min-height: 44px; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--rule); background: var(--card); color: var(--ink); cursor: pointer; }
+  .tab[aria-selected="true"] { background: var(--ink); color: var(--washi); border-color: var(--ink); }
+  .controls { display: flex; gap: 6px; align-items: center; margin: 4px 0 14px; }
+  .btn { min-width: 44px; min-height: 44px; border-radius: 10px; border: 1px solid var(--rule); background: var(--card); color: var(--ink); font-size: 16px; cursor: pointer; }
+  .btn.primary { background: var(--shu); color: #fff; border-color: var(--shu); min-width: 84px; }
+  .speed { margin-left: auto; font-size: 15px; color: var(--soft); }
+  .speed select { font: inherit; background: var(--card); color: var(--ink); border: 1px solid var(--rule); border-radius: 8px; min-height: 36px; }
+  .scenario-intro { font-size: 16px; color: var(--soft); margin: 0 0 12px; }
+  ol.steps { list-style: none; margin: 0; padding: 0; counter-reset: s; }
+  ol.steps li { counter-increment: s; position: relative; padding: 9px 10px 9px 40px; border-radius: 10px; font-size: 15.5px; line-height: 1.45; color: var(--soft); cursor: pointer; transition: background .3s, color .3s; }
+  ol.steps li::before { content: counter(s); position: absolute; left: 10px; top: 9px; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--rule); font: 13px/20px "Shippori Mincho", serif; text-align: center; }
+  ol.steps li.done { color: var(--ink); }
+  ol.steps li.now { background: var(--card); color: var(--ink); box-shadow: inset 2px 0 0 var(--shu); }
+  ol.steps li.now::before { background: var(--shu); border-color: var(--shu); color: #fff; }
+  ol.steps li b { font-weight: 500; }
+
+  /* ── Cards & grids ─────────────────────────────────────── */
+  .grid { display: grid; gap: 18px; }
+  .g2 { grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
+  .g3 { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+  .card { background: var(--card); border: 1px solid var(--rule); border-radius: 14px; padding: 22px 24px; }
+  .card h3 { font-size: 22px; margin: 0 0 4px; }
+  .card .k { color: var(--soft); font-size: 15px; }
+  .card ul { margin: 10px 0 0; padding-left: 18px; }
+  .card li { margin: 4px 0; font-size: 16px; }
+  .seal { display: inline-grid; place-items: center; width: 34px; height: 34px; border: 1.5px solid var(--shu); color: var(--shu); border-radius: 6px; font: 18px "Shippori Mincho", serif; transform: rotate(-4deg); margin-right: 10px; vertical-align: middle; }
+  table { width: 100%; border-collapse: collapse; font-size: 16px; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  th { font: 600 14px "Zen Kaku Gothic New", sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--soft); }
+  td.where { white-space: nowrap; }
+  .tag { display: inline-block; font-size: 13.5px; border-radius: 6px; padding: 1px 8px; border: 1px solid var(--rule); color: var(--soft); }
+  .tag.stay { border-color: var(--ink); color: var(--ink); }
+  .tag.out { border-color: var(--shu); color: var(--shu); }
+
+  /* Reveal on scroll */
+  .reveal { opacity: 0; transform: translateY(14px); transition: opacity .8s ease, transform .8s ease; }
+  .reveal.in { opacity: 1; transform: none; }
+
+  /* Layers stack */
+  .stack { display: grid; gap: 10px; }
+  .layer { display: grid; grid-template-columns: 210px 1fr; gap: 18px; align-items: center; background: var(--card); border: 1px solid var(--rule); border-radius: 12px; padding: 16px 20px; }
+  .layer .name { font: 20px "Shippori Mincho", serif; }
+  .layer .name small { display: block; font: 14px "Zen Kaku Gothic New", sans-serif; color: var(--soft); }
+  .layer .what { font-size: 16px; color: var(--soft); }
+  .layer .what code { color: var(--ink); }
+  @media (max-width: 700px) { .layer { grid-template-columns: 1fr; } }
+
+  /* Tree */
+  .tree { font: 14.5px/1.75 ui-monospace, "SF Mono", Menlo, monospace; white-space: pre; overflow-x: auto; background: var(--card); border: 1px solid var(--rule); border-radius: 14px; padding: 20px 24px; color: var(--soft); }
+  .tree b { color: var(--ink); font-weight: 600; }
+  .tree i { color: var(--shu); font-style: normal; }
+
+  /* Seasons pipeline */
+  .pipeline { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0; position: relative; }
+  .pipe { padding: 18px 20px; border-left: 1px solid var(--rule); position: relative; }
+  .pipe:first-child { border-left: 0; }
+  .pipe .n { font: 34px "Shippori Mincho", serif; color: var(--shu); line-height: 1; }
+  .pipe h4 { font: 18px "Shippori Mincho", serif; margin: 8px 0 4px; }
+  .pipe p { font-size: 15.5px; color: var(--soft); margin: 0; }
+
+  /* LWW mini animation */
+  .lww { background: var(--card); border: 1px solid var(--rule); border-radius: 14px; padding: 16px; }
+  .lww svg { width: 100%; height: auto; display: block; }
+  .lane { font: 500 14px "Zen Kaku Gothic New", sans-serif; fill: var(--soft); }
+  .lane-line { stroke: var(--rule); stroke-width: 1; }
+  .ev rect { fill: var(--washi); stroke: var(--rule); }
+  .ev text { font: 13px "Zen Kaku Gothic New", sans-serif; fill: var(--ink); }
+  .ev.win rect { stroke: var(--shu); stroke-width: 1.6; }
+  .ev.lose { opacity: .45; }
+  .ev.lose text { text-decoration: line-through; }
+  .ev { opacity: 0; }
+  .lww.play .ev { animation: evIn .6s ease forwards; }
+  .lww.play .ev.lose { animation: evIn .6s ease forwards, fadeLose .6s ease forwards; }
+  @keyframes evIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @keyframes fadeLose { to { opacity: .45; } }
+  .lww .msg { stroke: var(--shu); stroke-width: 1.4; fill: none; stroke-dasharray: 400; stroke-dashoffset: 400; }
+  .lww.play .msg { animation: draw 1s ease forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+
+  footer { padding: 48px 0 80px; color: var(--soft); font-size: 15px; border-top: 1px solid var(--rule); margin-top: 40px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .reveal { opacity: 1; transform: none; transition: none; }
+    .lww .ev, .lww.play .ev { opacity: 1; animation: none; }
+    .lww .ev.lose { opacity: .45; }
+    .lww .msg, .lww.play .msg { stroke-dashoffset: 0; animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">Architecture · read from the code, December 2026</div>
+    <h1>Uchibatake <span class="mincho" style="color:var(--soft);font-size:.6em">うちばたけ</span></h1>
+    <p class="lead">A local-first PWA. Each person's field lives in their own IndexedDB on the phone. The server is only a few thin pieces: plant diagnosis, the closed-app daily note, and an opt-in shared copy of the field for the family.</p>
+    <div class="pills">
+      <span class="pill">pnpm monorepo</span><span class="pill">Next.js 16 · React 19</span><span class="pill">Cache Components</span>
+      <span class="pill">Tailwind 4</span><span class="pill">Dexie (IndexedDB)</span><span class="pill">Supabase (opt-in)</span>
+      <span class="pill">Open-Meteo · Nominatim</span><span class="pill">Groq / OpenRouter vision</span><span class="pill">Web Push + pg_cron</span>
+      <span class="pill">PostHog EU (ask first)</span><span class="pill">Vercel</span>
+    </div>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Sections">
+  <div class="wrap">
+    <a href="#live">Live system map</a><a href="#layers">Layers</a><a href="#data">Data model</a><a href="#sessions">Sessions</a>
+    <a href="#sync">Sharing &amp; sync</a><a href="#content">Curated content</a><a href="#routes">Routes &amp; frame</a>
+    <a href="#server">Server &amp; Supabase</a><a href="#privacy">What leaves the phone</a><a href="#tooling">Tooling</a>
+  </div>
+</nav>
+
+<!-- ═════════════════════ LIVE MAP ═════════════════════ -->
+<section id="live">
+  <div class="wrap">
+    <h2>The system, moving</h2>
+    <p class="sub">Choose a journey and watch it travel. Each step names the real module that does the work. The phone does almost everything; the server and outside services sit on the right.</p>
+
+    <div class="stage">
+      <div class="diagram">
+        <svg id="arch" viewBox="0 0 1200 720" role="img" aria-label="Architecture diagram: the phone, the Next.js server routes, and outside services">
+          <defs>
+            <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse"><path d="M0 6 L6 0" stroke="currentColor" stroke-width=".3" opacity=".25"/></pattern>
+          </defs>
+          <g id="zones"></g>
+          <g id="edges"></g>
+          <g id="flows"></g>
+          <g id="nodes"></g>
+          <g id="packets"></g>
+        </svg>
+      </div>
+
+      <aside class="side">
+        <div class="tabs" role="tablist" id="tabs"></div>
+        <div class="controls">
+          <button class="btn" id="prev" aria-label="Previous step">‹</button>
+          <button class="btn primary" id="play">Pause</button>
+          <button class="btn" id="next" aria-label="Next step">›</button>
+          <label class="speed">Speed
+            <select id="speed"><option value="1.6">Slow</option><option value="1" selected>Calm</option><option value="0.6">Brisk</option></select>
+          </label>
+        </div>
+        <p class="scenario-intro" id="intro"></p>
+        <ol class="steps" id="steps"></ol>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<hr class="rule" />
+
+<!-- ═════════════════════ LAYERS ═════════════════════ -->
+<section id="layers">
+  <div class="wrap">
+    <h2>Layers on the phone</h2>
+    <p class="sub">Reads go up through live queries; writes go down through one repository that stamps every row. Nothing in a screen talks to IndexedDB directly.</p>
+    <div class="stack">
+      <div class="layer reveal"><div class="name">Routes<small>apps/web/src/app</small></div><div class="what">Thin pages: a <code>&lt;Suspense fallback={&lt;PageLoader/&gt;}&gt;</code> around a client route component that decodes the id from the address (<code>components/screens/routes.tsx</code>). Each segment's <code>template.tsx</code> replays the <code>page-enter</code> motion on every visit.</div></div>
+      <div class="layer reveal"><div class="name">AppFrame<small>components/app/frame.tsx</small></div><div class="what">Session gate → <code>DataProvider</code> → onboarding guard → <code>ForecastProvider</code> → header, bottom nav, and the invisible workers: <code>Notifier</code>, <code>Sharer</code>, <code>SensorReader</code>, <code>ClimateBackfill</code>, <code>NavProgress</code>.</div></div>
+      <div class="layer reveal"><div class="name">Screens &amp; UI kit<small>components/screens · components/ui</small></div><div class="what">About 40 screens built from Washi &amp; Sumi primitives: ensō, seals, notice rows, sheet, step view, month band. <code>/dev/kit</code> shows every primitive in light and dark.</div></div>
+      <div class="layer reveal"><div class="name">Live hooks<small>lib/data/hooks.ts</small></div><div class="what"><code>useLiveQuery</code> wrapped in a per-database last-value cache, so a screen you've seen before draws at once and then refreshes.</div></div>
+      <div class="layer reveal"><div class="name">Domain logic<small>lib/*</small></div><div class="what">Pure functions over loaded rows: <code>weather-rules</code> (霜 暑 雨 notices), <code>plan</code> (first season), <code>fit</code> (crop × space), <code>microclimate</code> (shelter year), <code>growth</code>, <code>diagnose</code> (symptom fallback), <code>queries</code> (<code>tasksForDay</code>). Callers pass "today", so screens and tests agree.</div></div>
+      <div class="layer reveal"><div class="name">Repository<small>lib/data/repo.ts</small></div><div class="what">Every write: <code>create</code> / <code>update</code> / <code>remove</code>. Stamps <code>updated_at = max(now, prev + 1)</code>, sets <code>dirty = 1</code>, soft-deletes. Domain verbs on top (<code>completeTask</code> turns a planned plant into a growing one).</div></div>
+      <div class="layer reveal"><div class="name">FieldDB<small>lib/data/db.ts · Dexie</small></div><div class="what">One database per person, <code>uchibatake-&lt;id&gt;</code>. 14 synced tables, plus <code>meta</code> (settings, caches, forecast, sharing cursor, hub keys), which never syncs. Schema v1 → v2 (readings) → v3 (sensors).</div></div>
+      <div class="layer reveal"><div class="name">@uchibatake/content<small>packages/content</small></div><div class="what">Read-only, sourced data plus engines that are pure functions: crops and timing, shelter, recipes, 72 microseasons, local seasons. Shipped as TypeScript source (<code>transpilePackages</code>).</div></div>
+    </div>
+  </div>
+</section>
+
+<hr class="rule" />
+
+<!-- ═════════════════════ DATA MODEL ═════════════════════ -->
+<section id="data">
+  <div class="wrap">
+    <h2>The data model</h2>
+    <p class="sub">Every synced row carries the same bookkeeping (<code>lib/data/types.ts · Row</code>): <code>id</code>, <code>household_id</code>, <code>created_at</code>, <code>updated_at</code>, <code>deleted_at</code>, <code>dirty</code>. Rows made by a rule use deterministic ids and start at <code>updated_at = 1</code>, so a copy someone has touched always beats a fresh copy made on another phone.</p>
+    <div class="grid g3">
+      <div class="card reveal"><h3>The field</h3><div class="k">who and where</div><ul>
+        <li><b>households</b>: place, rough <code>area</code>, climate type, season table, likes, diet, experience, <code>onboarded_at</code>. The street <code>address</code> never leaves the phone.</li>
+        <li><b>members</b>: role owner / editor / helper, adult or child, a mark (initial, leaf, bean, sprout).</li>
+        <li><b>spaces</b>: balcony · windowsill · rack · backyard · greenhouse, plus facing, sun, size, containers, rack tank, greenhouse vents, shelter.</li></ul></div>
+      <div class="card reveal"><h3>Growing</h3><div class="k">what happens there</div><ul>
+        <li><b>plantings</b>: planned → growing → ended / lost, started from seed, plant, scraps or existing.</li>
+        <li><b>tasks</b>: source rule / weather / user, <code>rule_key</code>, due, snoozed, done by whom.</li>
+        <li><b>harvests</b> (収), <b>notices</b> (霜 暑 雨, with a checklist), <b>reminders</b>.</li></ul></div>
+      <div class="card reveal"><h3>Memory &amp; sensing</h3><div class="k">the family's record</div><ul>
+        <li><b>journal_entries</b> with seals 済 収 種 芽, <b>seeds</b> (the seed box).</li>
+        <li><b>photos</b>: shrunk on the phone, <i>never shared</i>.</li>
+        <li><b>readings</b> (min/max thermometer), <b>sensors</b>, <b>sensor_hours</b> (one row per hour).</li>
+        <li><b>meta</b>: device-only key/value, never synced.</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<hr class="rule" />
+
+<!-- ═════════════════════ SESSIONS ═════════════════════ -->
+<section id="sessions">
+  <div class="wrap">
+    <h2>Sessions: one database per person</h2>
+    <p class="sub"><code>lib/data/session.ts</code> keeps the session in <code>localStorage</code> and exposes it through <code>useSyncExternalStore</code>. If storage is blocked, it falls back to memory. <code>DataProvider</code> opens <code>uchibatake-&lt;session.id&gt;</code> and makes sure there's a household, in one transaction so StrictMode or two tabs still make only one.</p>
+    <div class="grid g3">
+      <div class="card reveal"><h3><span class="seal">芽</span>Guest</h3><div class="k mono">uchibatake-guest-&lt;uuid&gt;</div><ul>
+        <li>No account. The guest id outlives the session, so "Start my own field" reopens the same field.</li>
+        <li>On sign-in, <code>moveGuestIntoAccount</code> copies, restamps and dirties every row, merges spaces of the same kind, and avoids duplicate rule jobs. The guest database is deleted only after the copy commits.</li></ul></div>
+      <div class="card reveal"><h3><span class="seal">種</span>Demo</h3><div class="k mono">uchibatake-demo</div><ul>
+        <li><code>seedDemo</code>: Sam &amp; Rosie's field in De Pijp, with a cold frame, fleece and Ida's thermometer.</li>
+        <li>Wiped and reseeded on every start. Today's forecast never changes it, it sends no notes, and its sensors are simulated.</li></ul></div>
+      <div class="card reveal"><h3><span class="seal">済</span>Account</h3><div class="k mono">uchibatake-&lt;supabase uid&gt;</div><ul>
+        <li>Google OAuth or an email link → <code>/auth/callback</code> → <code>startAccount()</code>.</li>
+        <li>Signing in does <b>not</b> upload anything. Sharing is a separate opt-in. <code>restoreOnSignIn</code> brings in a field the account already shares.</li>
+        <li>"Welcome back" remembers the last account until "Not you?".</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<hr class="rule" />
+
+<!-- ═════════════════════ SYNC ═════════════════════ -->
+<section id="sync">
+  <div class="wrap">
+    <h2>Sharing between phones: last write wins</h2>
+    <p class="sub"><code>lib/data/sync.ts · SyncEngine</code>, adapted from Coral's engine for a field that many people write to. It runs inside a Web Lock per database, and calls made while it's running fold into one more run. <code>Sharer</code> triggers it 2 s after an edit, every 60 s while the app is visible, when the app comes back to the front, and when the phone comes back online.</p>
+
+    <div class="grid g2">
+      <div class="lww reveal" id="lww">
+        <svg viewBox="0 0 560 300" aria-label="Two phones edit the same job; the newest edit wins">
+          <text class="lane" x="10" y="52">Rosie's phone</text>
+          <text class="lane" x="10" y="152">uchi_rows</text>
+          <text class="lane" x="10" y="252">Sam's phone</text>
+          <line class="lane-line" x1="120" y1="48" x2="550" y2="48"/>
+          <line class="lane-line" x1="120" y1="148" x2="550" y2="148"/>
+          <line class="lane-line" x1="120" y1="248" x2="550" y2="248"/>
+          <g class="ev" style="animation-delay:.2s"><rect x="128" y="30" width="118" height="36" rx="8"/><text x="138" y="53">ticks 済 · t=105</text></g>
+          <g class="ev" style="animation-delay:.6s"><rect x="150" y="230" width="128" height="36" rx="8"/><text x="160" y="253">snoozes · t=112</text></g>
+          <path class="msg" d="M246 66 C 270 110, 280 120, 300 132" style="animation-delay:1.1s"/>
+          <g class="ev lose" style="animation-delay:1.7s"><rect x="300" y="130" width="112" height="36" rx="8"/><text x="310" y="153">t=105 kept…</text></g>
+          <path class="msg" d="M278 230 C 330 200, 400 180, 420 166" style="animation-delay:2.4s"/>
+          <g class="ev win" style="animation-delay:3.1s"><rect x="420" y="130" width="122" height="36" rx="8"/><text x="430" y="153">t=112 wins</text></g>
+          <path class="msg" d="M480 130 C 480 100, 470 80, 460 66" style="animation-delay:3.8s"/>
+          <g class="ev win" style="animation-delay:4.4s"><rect x="400" y="30" width="146" height="36" rx="8"/><text x="410" y="53">pulls t=112 ✓</text></g>
+        </svg>
+        <p class="k" style="margin:6px 4px 0;font-size:15px;color:var(--soft)">The server keeps the newest <code>updated_at</code> for each row (the <code>uchi_rows_guard</code> trigger). On pull, an unpushed local edit that's at least as new stays put.</p>
+      </div>
+
+      <div class="card reveal">
+        <h3>Push</h3>
+        <ul>
+          <li>For each shared table the role may write (<code>canWrite</code>), read rows where <code>dirty = 1</code>, 200 at a time, up to 50 rounds.</li>
+          <li><code>toRemote</code> drops <code>dirty</code> and blanks <code>households.address</code>. Then upsert on <code>(household_id, tbl, id)</code>.</li>
+          <li>A row is marked clean only if it's still the same version, so an edit made during the push is never lost.</li>
+        </ul>
+        <h3 style="margin-top:18px">Pull</h3>
+        <ul>
+          <li>Keyset paging on <code>(server_updated_at, id)</code>, 500 per page. The cursor rewinds 5 s each run so out-of-order commits are caught; merging is idempotent.</li>
+          <li>A first-time phone pulls before it pushes ("take what's there first").</li>
+        </ul>
+        <h3 style="margin-top:18px">Roles &amp; failure</h3>
+        <ul>
+          <li><b>Helpers</b> write only tasks, harvests, journal, notices, reminders, plantings, readings and sensor_hours. The server enforces the same list.</li>
+          <li>Each run starts with a preflight (<code>uchi_my_field</code>) that picks up role changes, or stops sharing if this phone has been removed.</li>
+          <li>Errors are sorted into offline, auth, schema, gone or other, and each gets a calm sentence for Settings. No error codes.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="rule" />
+
+<!-- ═════════════════════ CONTENT ═════════════════════ -->
+<section id="content">
+  <div class="wrap">
+    <h2>Curated content, not model output</h2>
+    <p class="sub"><code>packages/content</code> holds every growing fact, each with sources. A crop with no sources carries no growing facts. When the data doesn't cover a climate, the app says less.</p>
+
+    <div class="grid g3" style="margin-bottom:28px">
+      <div class="card reveal"><h3>Crops · 37</h3><div class="k">crops/data.ts · more.ts</div><ul>
+        <li>Start methods (seed, plant, scraps), spacing, pot size, sun, difficulty, care, how-to steps, curated <code>problems</code>, kid tips.</li>
+        <li><code>popularIn</code> (EU / US / JP / KR) ranks crops for the region.</li>
+        <li>Neighbours are labelled as gardeners' tradition.</li></ul></div>
+      <div class="card reveal"><h3>Timing engine</h3><div class="k">crops/timing.ts</div><ul>
+        <li>Mild maritime places (UK, NL, Pacific NW) use the <b>RHS</b> windows.</li>
+        <li>Everywhere else, dates come from the place's frost dates and normals: <b>UNH</b> weeks around the last frost, <b>Purdue</b> minimums (4.4 °C / 10 °C), a <b>Johnny's</b> heat cap of 24 °C, and autumn sowing counted back from the first frost.</li>
+        <li>No timing data and not maritime: no dates.</li></ul></div>
+      <div class="card reveal"><h3>Shelter · recipes · almanac</h3><div class="k">shelter.ts · recipes.ts · microseasons.ts</div><ul>
+        <li>Cloche +3 weeks at each end, fleece 2 weeks earlier and 2° of frost (RHS). Otherwise "we don't know yet".</li>
+        <li>30 family recipes linked to crops.</li>
+        <li>The 72 microseasons: a poem only, never used for advice.</li></ul></div>
+    </div>
+
+    <h3 class="mincho" style="font-size:24px;margin:0 0 8px">How a local season is made</h3>
+    <div class="card reveal" style="padding:6px">
+      <div class="pipeline">
+        <div class="pipe"><div class="n">1</div><h4>Climate normals</h4><p>Open-Meteo's 1991–2020 archive for the rough area, summarised to 12 monthly means, minimums, maximums and rain, plus typical frost dates (<code>lib/climate.ts</code>).</p></div>
+        <div class="pipe"><div class="n">2</div><h4>Climate type</h4><p><code>climateType()</code>: a simplified Köppen. Arid, polar, tropical wet or wet-dry, continental, mediterranean or temperate.</p></div>
+        <div class="pipe"><div class="n">3</div><h4>Cut the year</h4><p><code>seasonsFromNormals</code> cuts where growing changes (frost, rain, heat) and snaps each cut to the nearest microseason. Shipped tables such as Amsterdam's are used where they exist.</p></div>
+        <div class="pipe"><div class="n">4</div><h4>Name it</h4><p><code>seasonFor(table, date)</code> → "Late autumn · first frosts". The microseason sits underneath as a small poem. The live forecast never moves these lines.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="rule" />
+
+<!-- ═════════════════════ ROUTES ═════════════════════ -->
+<section id="routes">
+  <div class="wrap">
+    <h2>Routes &amp; the app frame</h2>
+    <p class="sub">The App Router with Cache Components and partial prefetching. Field data lives on the phone, so screens render in the browser once the session is known. The <code>(app)</code> group shares one frame, which keeps the database and live queries open between screens. <i style="color:var(--shu);font-style:normal">Red</i> marks full-screen routes that hide the header and nav.</p>
+    <div class="grid g2">
+<div class="tree reveal"><b>src/app</b>
+├─ layout.tsx          <span>theme script · fonts · ServiceWorker</span>
+├─ <b>(app)/</b>             <span>AppFrame · one per visit</span>
+│  ├─ page.tsx        Home
+│  ├─ today/[id] · week · year
+│  ├─ spaces · <i>spaces/new</i> · spaces/[id]
+│  │   └─ <i>feed</i> · grow · sheltered · winter-salads
+│  ├─ plants/[id]  check · edit · end · lost · timeline
+│  ├─ add · <i>add/[crop]/{start,where,steps}</i>
+│  ├─ crops/[id] · <i>crops/[id]/how-to/[slug]</i>
+│  ├─ journal · new · seeds · year · [id] · [id]/edit
+│  ├─ family · <i>kid/[id]</i> · <i>notice/[id]</i>
+│  ├─ recipes · recipes/[id] · reminders
+│  ├─ sensors · <i>sensors/new</i> · grow · <i>grow/setup</i>
+│  └─ profile · settings
+├─ start/[step]        onboarding (static params)
+├─ welcome             landing page (marketing)
+├─ sign-in · sign-in/sent · auth/callback
+├─ join · join/[code]  invites
+├─ privacy · dev/kit · dev/data
+└─ <b>api/</b>
+   ├─ diagnose         POST · vision model
+   └─ push/tick        POST · cron only</div>
+<div class="tree reveal"><b>&lt;AppFrame&gt;</b>  components/app/frame.tsx
+│
+├─ session === undefined → null       <span>(reading storage)</span>
+├─ session === null
+│    ├─ "/" → WelcomeBack | SignIn
+│    └─ else → Redirect "/"
+└─ <b>&lt;DataProvider&gt;</b>                  open uchibatake-&lt;id&gt;
+     │                                 ensureHousehold / seedDemo
+     └─ <b>&lt;Field&gt;</b>
+          ├─ useOnboardingGuard → /start/where
+          └─ <b>&lt;ForecastProvider&gt;</b>        Open-Meteo + applyForecast
+               ├─ DemoStrip · AppHeader
+               ├─ &lt;main&gt;{page}&lt;/main&gt;
+               ├─ ConsentNote · BottomNav
+               ├─ SaveFieldSheet
+               └─ <i>invisible workers</i>
+                    ├─ Notifier         notes + push subscription
+                    ├─ Sharer           SyncEngine timing
+                    ├─ SensorReader     hub 5 min · BLE live
+                    ├─ ClimateBackfill  normals for old fields
+                    └─ NavProgress      ink line on navigation</div>
+    </div>
+  </div>
+</section>
+
+<hr class="rule" />
+
+<!-- ═════════════════════ SERVER ═════════════════════ -->
+<section id="server">
+  <div class="wrap">
+    <h2>The server side, deliberately small</h2>
+    <p class="sub">Two route handlers on Vercel, one rewrite, and five Supabase migrations. Without any keys, the app still works fully as a guest or the demo.</p>
+    <div class="grid g3">
+      <div class="card reveal"><h3>/api/diagnose</h3><div class="k">app/api/diagnose/route.ts</div><ul>
+        <li>Same-origin only, 8 looks per 10 minutes per IP (best effort), image ≤ ~1.5 MB.</li>
+        <li>Groq (Llama 4 Scout), otherwise OpenRouter (Gemma 3 free). Keys stay on the server.</li>
+        <li>The model must choose from the crop's curated problems. The photo isn't stored or logged.</li></ul></div>
+      <div class="card reveal"><h3>/api/push/tick</h3><div class="k">app/api/push/tick/route.ts</div><ul>
+        <li>Called every 15 minutes by <code>pg_cron</code> + <code>pg_net</code>, with a secret kept in Vault and compared in constant time.</li>
+        <li>Finds subscriptions whose local hour has come (one hour of catch-up) and sends an <b>empty</b> Web Push, only to allowlisted push hosts.</li>
+        <li>A 50 s run budget, batches of 25, and a 10 s timeout per send.</li></ul></div>
+      <div class="card reveal"><h3>/ingest/*</h3><div class="k">next.config.ts rewrites</div><ul>
+        <li>Proxies to PostHog EU so requests aren't mistaken for ad trackers.</li>
+        <li>Nothing is sent until the family says yes. Only named events (15 kinds) with kinds and counts. Paths are cleaned: no query strings, ids replaced with <code>:id</code>.</li>
+        <li>posthog-js loads lazily. Flag values are cached for offline use.</li></ul></div>
+    </div>
+
+    <div class="card reveal" style="margin-top:18px">
+      <h3>Supabase schema</h3>
+      <table>
+        <tr><th>Object</th><th>Purpose</th></tr>
+        <tr><td class="mono">uchi_households</td><td>One row per shared field.</td></tr>
+        <tr><td class="mono">uchi_members</td><td><code>user_id</code> is unique, so an account belongs to one field. Role is owner, editor or helper.</td></tr>
+        <tr><td class="mono">uchi_rows</td><td>Every shared row as <code>jsonb</code> (&lt; 100 KB), keyed by <code>(household_id, tbl, id)</code>, with <code>server_updated_at = clock_timestamp()</code> and a pull index. RLS: members read; writes pass <code>uchi_can_write(h, tbl)</code>; the <code>uchi_rows_guard</code> trigger keeps the newest version.</td></tr>
+        <tr><td class="mono">uchi_invites</td><td>A 32–80 character code for one named member and a role. Expires in 14 days.</td></tr>
+        <tr><td class="mono">uchi_push</td><td>The browser's push endpoint and keys, hour, minute, time zone and last day sent.</td></tr>
+        <tr><td class="mono">RPCs</td><td><code>uchi_share</code> · <code>uchi_my_field</code> · <code>uchi_invite</code> · <code>uchi_invite_preview</code> · <code>uchi_join</code> · <code>uchi_leave</code> · <code>uchi_delete_me</code> · <code>uchi_set_role</code> · <code>uchi_remove_member</code> · <code>uchi_claim_push</code> · <code>uchi_drop_push</code></td></tr>
+        <tr><td class="mono">cron</td><td><code>uchi-push-tick</code>, <code>*/15 * * * *</code>, POSTs to the tick URL stored in Vault.</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<hr class="rule" />
+
+<!-- ═════════════════════ PRIVACY ═════════════════════ -->
+<section id="privacy">
+  <div class="wrap">
+    <h2>What leaves the phone</h2>
+    <p class="sub">The UI makes privacy claims, so the code has to make them true. This table is checked against the modules that do the sending.</p>
+    <div class="card reveal">
+      <table>
+        <tr><th>Data</th><th>Where it goes</th><th>Enforced in</th></tr>
+        <tr><td>The whole field</td><td><span class="tag stay">phone</span> Copied to <code>uchi_rows</code> only when sharing is on. Readable only by the family (RLS).</td><td class="mono">sync.ts · migrations</td></tr>
+        <tr><td>Photos</td><td><span class="tag stay">phone only</span> Never in <code>SHARED_TABLES</code>. Included in "Export my field".</td><td class="mono">sync.ts · export.ts</td></tr>
+        <tr><td>Street address</td><td><span class="tag stay">phone only</span> Blanked by <code>toRemote</code>; <code>fromRemote</code> keeps this phone's own copy.</td><td class="mono">sync.ts</td></tr>
+        <tr><td>Location</td><td><span class="tag out">rounded ~1 km</span> sent to Nominatim and Open-Meteo. The rough area is shared only if the field is shared.</td><td class="mono">place.ts · roughArea</td></tr>
+        <tr><td>A plant photo</td><td><span class="tag out">on request</span> Through our route to Groq or OpenRouter. Not kept.</td><td class="mono">api/diagnose</td></tr>
+        <tr><td>Push subscription</td><td><span class="tag out">server</span> Endpoint, keys, hour and time zone. The push carries nothing from the field; the service worker writes the note from local data.</td><td class="mono">push.ts · sw.js</td></tr>
+        <tr><td>Home Assistant URL and token</td><td><span class="tag stay">phone only</span> Kept in <code>meta</code>, which never syncs. Readings go from the hub straight to the phone.</td><td class="mono">sensors/hub.ts</td></tr>
+        <tr><td>Analytics</td><td><span class="tag out">after yes</span> Named events, kinds and counts, cleaned paths, EU.</td><td class="mono">analytics.ts</td></tr>
+        <tr><td>Share card</td><td><span class="tag stay">phone</span> Drawn on a canvas on the phone.</td><td class="mono">share-card.ts</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<hr class="rule" />
+
+<!-- ═════════════════════ TOOLING ═════════════════════ -->
+<section id="tooling">
+  <div class="wrap">
+    <h2>Tooling &amp; delivery</h2>
+    <div class="grid g3">
+      <div class="card reveal"><h3>Workspace</h3><ul>
+        <li>pnpm 10 workspaces: <code>apps/web</code>, <code>packages/content</code>. Node 22 or later.</li>
+        <li>The repo-root <code>.env.local</code> is loaded by <code>next.config.ts</code>.</li>
+        <li>Supply chain: <code>minimumReleaseAge 1440</code>, <code>trustPolicy no-downgrade</code>, and only esbuild may run install scripts (<code>strictDepBuilds</code>).</li></ul></div>
+      <div class="card reveal"><h3>Tests</h3><ul>
+        <li>A small tsx runner (<code>test/run.mts</code>) in both packages. Web tests use <code>fake-indexeddb</code> for data, sync, migration, sensors and weather.</li>
+        <li>Playwright runs against the production build on port 3124, in four projects: phone light, phone dark, desktop light and desktop dark.</li></ul></div>
+      <div class="card reveal"><h3>Ship</h3><ul>
+        <li>Vercel, with <code>apps/web</code> as the root and Corepack's pinned pnpm.</li>
+        <li><code>NEXT_PUBLIC_BUILD</code> (the commit SHA) versions the service worker. Old page caches are cleared, and a quiet "new version" strip appears.</li>
+        <li>Service worker: cache-first for <code>/_next/static</code>, network-first for pages, never for <code>/api</code>, <code>/auth</code> or <code>/ingest</code>.</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">Generated from a read of the Uchibatake repository (apps/web, packages/content, supabase/migrations). File paths are relative to <code>apps/web/src</code> unless noted.</div>
+</footer>
+
+<script>
+(() => {
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const NS = "http://www.w3.org/2000/svg";
+  const $ = (s) => document.querySelector(s);
+  const el = (tag, attrs = {}, parent) => {
+    const e = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+    if (parent) parent.appendChild(e);
+    return e;
+  };
+
+  // ── Zones ──────────────────────────────────────────────
+  const zones = [
+    { x: 16, y: 16, w: 758, h: 690, label: "The phone · browser", fill: "var(--zone-phone)" },
+    { x: 790, y: 16, w: 190, h: 690, label: "Vercel · Next.js", fill: "var(--zone-server)" },
+    { x: 994, y: 16, w: 192, h: 690, label: "Outside services", fill: "var(--zone-ext)" },
+  ];
+  const zg = $("#zones");
+  zones.forEach((z) => {
+    el("rect", { x: z.x, y: z.y, width: z.w, height: z.h, rx: 16, fill: z.fill, stroke: "var(--rule)" }, zg);
+    const t = el("text", { x: z.x + 16, y: z.y + 28, class: "zone-label" }, zg);
+    t.textContent = z.label;
+  });
+
+  // ── Nodes ──────────────────────────────────────────────
+  const N = {
+    screens: { x: 40, y: 64, w: 320, h: 66, t: "Screens", s: "components/screens · ~40 routes" },
+    workers: { x: 400, y: 64, w: 350, h: 66, t: "AppFrame workers", s: "Forecast · Sharer · Notifier · Sensors" },
+    hooks:   { x: 40, y: 172, w: 320, h: 66, t: "Live hooks", s: "useLiveQuery + last-value cache" },
+    repo:    { x: 400, y: 172, w: 350, h: 66, t: "repo.ts", s: "create · update · remove → stamp, dirty" },
+    content: { x: 40, y: 280, w: 320, h: 66, t: "@uchibatake/content", s: "crops · timing · seasons · recipes" },
+    rules:   { x: 400, y: 280, w: 350, h: 66, t: "Domain rules", s: "weather · plan · fit · microclimate" },
+    idb:     { x: 40, y: 400, w: 710, h: 80, t: "IndexedDB · uchibatake-<person>  (Dexie FieldDB)", s: "14 synced tables (dirty-indexed) + meta · one database per guest / demo / account" },
+    session: { x: 40, y: 530, w: 210, h: 66, t: "localStorage", s: "session · consent" },
+    sw:      { x: 280, y: 530, w: 220, h: 66, t: "Service worker", s: "offline shell · push → note" },
+    sync:    { x: 530, y: 530, w: 220, h: 66, t: "SyncEngine", s: "push · pull · last write wins" },
+    diagnose:{ x: 806, y: 120, w: 158, h: 66, t: "/api/diagnose", s: "server-side keys" },
+    tick:    { x: 806, y: 300, w: 158, h: 66, t: "/api/push/tick", s: "cron · web-push" },
+    ingest:  { x: 806, y: 560, w: 158, h: 66, t: "/ingest/*", s: "rewrite → PostHog" },
+    meteo:   { x: 1008, y: 60, w: 164, h: 56, t: "Open-Meteo", s: "forecast · climate" },
+    osm:     { x: 1008, y: 128, w: 164, h: 56, t: "Nominatim", s: "place names (OSM)" },
+    groq:    { x: 1008, y: 196, w: 164, h: 56, t: "Vision model", s: "Groq · OpenRouter" },
+    supa:    { x: 1008, y: 272, w: 164, h: 128, t: "Supabase", s: "Auth · uchi_rows" },
+    push:    { x: 1008, y: 420, w: 164, h: 56, t: "Push service", s: "FCM · APNs" },
+    hass:    { x: 1008, y: 488, w: 164, h: 56, t: "Home Assistant", s: "or a BLE sensor" },
+    posthog: { x: 1008, y: 560, w: 164, h: 56, t: "PostHog EU", s: "after consent" },
+  };
+  const ng = $("#nodes");
+  for (const [id, n] of Object.entries(N)) {
+    const g = el("g", { class: "node", id: "n-" + id }, ng);
+    el("rect", { x: n.x, y: n.y, width: n.w, height: n.h, rx: 10 }, g);
+    const cy = n.y + n.h / 2;
+    const t = el("text", { x: n.x + 14, y: cy - 4, class: "t" }, g); t.textContent = n.t;
+    const s = el("text", { x: n.x + 14, y: cy + 15, class: "s" }, g); s.textContent = n.s;
+    if (id === "supa") {
+      ["uchi_push · pg_cron", "invites · RPCs"].forEach((line, i) => {
+        const x = el("text", { x: n.x + 14, y: cy + 33 + i * 17, class: "s" }, g); x.textContent = line;
+      });
+    }
+    n.g = g;
+  }
+
+  const center = (n) => [n.x + n.w / 2, n.y + n.h / 2];
+  function anchor(a, b) {
+    const [ax, ay] = center(a), [bx, by] = center(b);
+    const dx = bx - ax, dy = by - ay;
+    const tx = dx ? (a.w / 2) / Math.abs(dx) : Infinity;
+    const ty = dy ? (a.h / 2) / Math.abs(dy) : Infinity;
+    const t = Math.min(tx, ty);
+    return [ax + dx * t, ay + dy * t];
+  }
+  function curve(a, b, bend = 0.12) {
+    const [x1, y1] = anchor(a, b), [x2, y2] = anchor(b, a);
+    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+    const dx = x2 - x1, dy = y2 - y1;
+    const cx = mx - dy * bend, cy = my + dx * bend;
+    return `M${x1.toFixed(1)} ${y1.toFixed(1)} Q${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+  }
+
+  // Faint static wiring
+  const eg = $("#edges");
+  [["screens","hooks"],["hooks","idb"],["screens","repo"],["repo","idb"],["workers","repo"],["rules","repo"],["content","rules"],
+   ["workers","meteo"],["sync","supa"],["sync","idb"],["sw","idb"],["screens","diagnose"],["diagnose","groq"],["tick","supa"],
+   ["tick","push"],["push","sw"],["workers","hass"],["screens","ingest"],["ingest","posthog"],["screens","osm"],["session","idb"]]
+    .forEach(([a, b]) => el("path", { d: curve(N[a], N[b], 0.06), class: "edge" }, eg));
+
+  // ── Scenarios ──────────────────────────────────────────
+  const S = [
+    {
+      name: "Tick a job",
+      intro: "The write path, then sharing with the family. The local write is instant; the network is optional.",
+      steps: [
+        ["screens", "repo", "<b>completeTask()</b> → <code>update()</code> inside a Dexie transaction. It remembers who did it."],
+        ["repo", "idb", "<b>Stamp</b>: <code>updated_at = max(now, prev + 1)</code>, <code>dirty = 1</code>. A \"Sow peas\" job also moves its plant to growing."],
+        ["idb", "hooks", "<b>Live query fires.</b> Every screen showing this job gets the new row."],
+        ["hooks", "screens", "The <b>済</b> seal presses in (~0.6 s ink stamp)."],
+        ["workers", "sync", "<b>Sharer</b> sees the dirty count change and waits 2 s, so a burst of edits goes in one run."],
+        ["sync", "idb", "Reads dirty rows (≤ 200 per batch). <code>toRemote</code> drops the street address. Photos never go."],
+        ["sync", "supa", "<b>Upsert</b> into <code>uchi_rows</code>. RLS plus <code>uchi_can_write</code> check the role; the guard trigger keeps the newest."],
+        ["supa", "sync", "<b>Pull</b> after the cursor (rewound 5 s). Remote rows win only if they're newer."],
+        ["sync", "idb", "Marks rows clean, but only if they weren't edited while the push was in flight."],
+      ],
+    },
+    {
+      name: "Forecast → notices",
+      intro: "Live weather becomes notices (霜 frost, 暑 heat, 雨 rain) and small jobs through rules anyone can check. Seasons don't come from the forecast.",
+      steps: [
+        ["workers", "meteo", "<b>ForecastProvider</b> asks for 7 days for the area rounded to ~1 km. It refreshes after 30 min or when the phone comes back online."],
+        ["meteo", "idb", "Kept in <code>meta.forecast</code>. Offline, the last forecast stays, with its time."],
+        ["workers", "rules", "<b>applyForecast</b> runs once per (forecast, day). The demo keeps its own story."],
+        ["content", "rules", "Is the crop <b>tender</b>? Warm-season timing, or RHS windows that open only after mid-May."],
+        ["rules", "repo", "Frost ≤ 0°, heat ≥ 30°, rain ≥ 15 mm → a notice with a checklist, plus jobs. These are <b>madeByRule</b> rows with <code>updated_at = 1</code>."],
+        ["repo", "idb", "Deterministic ids mean every phone in the family makes the same notice. A ticked copy always wins."],
+        ["idb", "hooks", "Live queries pick it up…"],
+        ["hooks", "screens", "…and Home shows a quiet notice row with a large 霜. No red alerts."],
+      ],
+    },
+    {
+      name: "Onboarding & seasons",
+      intro: "Where you are becomes your climate, your local seasons, and a gentle first plan, all worked out from curated data.",
+      steps: [
+        ["screens", "osm", "<b>Where are you?</b> A town search or \"use my location\". Coordinates are rounded to ~1 km before anything leaves the phone."],
+        ["osm", "screens", "The neighbourhood name, e.g. \"De Pijp, Amsterdam\"."],
+        ["screens", "meteo", "Weather now, plus <b>30 years</b> (1991–2020) of daily history for normals and frost dates."],
+        ["meteo", "content", "<code>climateType()</code>: a simplified Köppen type."],
+        ["content", "rules", "<code>seasonsFromNormals</code>: cut at frost, rain and heat, snap to microseasons, name in two halves. Or use a shipped table."],
+        ["rules", "repo", "<code>plan.ts</code>: up to 3 gentle crops that can start <i>today</i>, one per space, favourites break ties."],
+        ["repo", "idb", "<code>finishOnboarding</code> writes the household, spaces, planned plants and their \"start:\" jobs, then sets <code>onboarded_at</code>."],
+        ["idb", "hooks", "The onboarding guard lets go, and Home opens: \"Late autumn · first frosts\"."],
+      ],
+    },
+    {
+      name: "Daily note (app closed)",
+      intro: "The push carries nothing from the field. The phone wakes up and writes its own note from local data.",
+      steps: [
+        ["workers", "supa", "<b>Notifier → syncPush</b>: <code>uchi_claim_push(endpoint, keys, hour, tz)</code>. It also stores a pointer to this field's database in the SW cache."],
+        ["supa", "tick", "<b>pg_cron</b> every 15 min → <code>pg_net</code> POST with <code>x-cron-secret</code> from Vault."],
+        ["tick", "supa", "Reads due subscriptions with the service role, in each phone's own time zone, with one hour of catch-up."],
+        ["tick", "push", "<b>web-push</b> with an empty payload, only to allowlisted push hosts."],
+        ["push", "sw", "The service worker wakes up."],
+        ["sw", "idb", "Opens the field named in <code>/__sw-state</code> and reads tasks, notices and settings. It never creates a database."],
+        ["sw", "meteo", "If something is growing, checks tonight's low."],
+        ["sw", "screens", "\"Today in the field · 2 small things\", or \"Frost tonight\". Tapping it opens the app there."],
+      ],
+    },
+    {
+      name: "Something looks wrong?",
+      intro: "The vision model can only choose from the crop's curated problems. With no key or no network, plain rules narrow the same list.",
+      steps: [
+        ["screens", "diagnose", "The photo is shrunk to 768 px on the phone, then POSTed with the symptoms. Same origin, 8 per 10 min."],
+        ["content", "diagnose", "The route loads the crop's <b>curated problems</b> with <code>cropById</code>."],
+        ["diagnose", "groq", "Groq (Llama 4 Scout), otherwise OpenRouter. The key stays on the server."],
+        ["groq", "diagnose", "Returns ids from that list only. Anything else is dropped."],
+        ["diagnose", "screens", "\"Most likely…\", \"It could also be…\", never a percentage. Fixes start with the gentlest. The photo isn't kept."],
+        ["rules", "screens", "<b>Fallback</b>: <code>lib/diagnose.ts</code> matches symptom chips to words in each problem."],
+      ],
+    },
+    {
+      name: "Sensors",
+      intro: "Readings come from the family's own hub or a nearby Bluetooth sensor and are said in words. The app never switches anything.",
+      steps: [
+        ["workers", "hass", "<b>SensorReader</b> checks the hub every 5 min (the token stays in <code>meta</code>). BLE sensors (ESS <code>0x181A</code>) are read as they send."],
+        ["hass", "workers", "Temperature, humidity, soil moisture, light, and a rack's tank level, pH and EC."],
+        ["workers", "repo", "<code>recordSample</code> → <code>sensor_hours</code>, one row per hour."],
+        ["repo", "idb", "Shared like everything else, so other phones see them without a hub."],
+        ["idb", "rules", "<code>sensors/words</code> and <code>microclimate</code> turn readings into notices: damp air, heat, drying soil, a low tank, sour water."],
+        ["rules", "screens", "The space page shows the last 24 h in words. A sensor that goes quiet falls back to the forecast."],
+      ],
+    },
+    {
+      name: "Sign in & bring the field",
+      intro: "Accounts are optional. Signing in moves a guest's field into the account on this phone; it doesn't upload anything.",
+      steps: [
+        ["screens", "supa", "Google OAuth or <code>signInWithOtp</code> (email link)."],
+        ["supa", "screens", "<code>/auth/callback</code> → <code>startAccount()</code>."],
+        ["screens", "session", "The session becomes <code>account</code>, and the last account is remembered for \"Welcome back\"."],
+        ["session", "idb", "<b>DataProvider</b> opens <code>uchibatake-&lt;uid&gt;</code>. <code>moveGuestIntoAccount</code> copies and restamps rows, then deletes the guest database."],
+        ["sync", "supa", "<code>restoreOnSignIn</code>: if this account already shares a field, it's brought to this phone."],
+        ["supa", "sync", "First run pulls before it pushes."],
+        ["sync", "idb", "The family's field is now on this phone."],
+      ],
+    },
+  ];
+
+  // ── Player ─────────────────────────────────────────────
+  const tabs = $("#tabs"), list = $("#steps"), intro = $("#intro"), playBtn = $("#play");
+  const fg = $("#flows"), pg = $("#packets");
+  let sc = 0, step = -1, playing = !reduce, timer = null, raf = null, speed = 1;
+
+  S.forEach((s, i) => {
+    const b = document.createElement("button");
+    b.className = "tab"; b.role = "tab"; b.textContent = s.name;
+    b.addEventListener("click", () => { choose(i); });
+    tabs.appendChild(b);
+  });
+
+  function choose(i) {
+    sc = i; step = -1; clearTimeout(timer); cancelAnimationFrame(raf);
+    [...tabs.children].forEach((b, k) => b.setAttribute("aria-selected", k === i));
+    intro.textContent = S[i].intro;
+    list.innerHTML = "";
+    S[i].steps.forEach((st, k) => {
+      const li = document.createElement("li");
+      li.innerHTML = st[2];
+      li.addEventListener("click", () => { go(k, false); });
+      list.appendChild(li);
+    });
+    fg.innerHTML = ""; pg.innerHTML = "";
+    const involved = new Set(S[i].steps.flatMap((s) => [s[0], s[1]]));
+    for (const [id, n] of Object.entries(N)) n.g.classList.toggle("dim", !involved.has(id));
+    for (const n of Object.values(N)) n.g.classList.remove("lit");
+    if (playing) timer = setTimeout(() => go(0, true), 500 * speed);
+    else go(0, false);
+  }
+
+  function redrawTrails(upTo) {
+    fg.innerHTML = "";
+    S[sc].steps.slice(0, upTo).forEach(([a, b]) => el("path", { d: curve(N[a], N[b]), class: "flow trail" }, fg));
+  }
+
+  function go(k, auto) {
+    const steps = S[sc].steps;
+    if (k >= steps.length) {
+      if (playing) timer = setTimeout(() => choose((sc + 1) % S.length), 1800 * speed);
+      return;
+    }
+    if (k < 0) k = 0;
+    clearTimeout(timer); cancelAnimationFrame(raf);
+    step = k;
+    [...list.children].forEach((li, i) => { li.className = i < k ? "done" : i === k ? "now" : ""; });
+    redrawTrails(k);
+    pg.innerHTML = "";
+    const [a, b] = steps[k];
+    for (const n of Object.values(N)) n.g.classList.remove("lit");
+    N[a].g.classList.add("lit"); N[b].g.classList.add("lit");
+
+    const path = el("path", { d: curve(N[a], N[b]), class: "flow" }, fg);
+    const len = path.getTotalLength();
+    if (reduce) {
+      const p = path.getPointAtLength(len);
+      el("circle", { cx: p.x, cy: p.y, r: 6, class: "packet" }, pg);
+      if (auto && playing) timer = setTimeout(() => go(k + 1, true), 3200 * speed);
+      return;
+    }
+    path.style.strokeDasharray = len; path.style.strokeDashoffset = len;
+    const halo = el("circle", { r: 13, class: "packet-halo" }, pg);
+    const dot = el("circle", { r: 5.5, class: "packet" }, pg);
+    const dur = 1100 * speed;
+    const t0 = performance.now();
+    const ease = (t) => (t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+    const frame = (now) => {
+      const t = Math.min(1, (now - t0) / dur), e = ease(t);
+      const p = path.getPointAtLength(len * e);
+      dot.setAttribute("cx", p.x); dot.setAttribute("cy", p.y);
+      halo.setAttribute("cx", p.x); halo.setAttribute("cy", p.y);
+      halo.setAttribute("r", 10 + 5 * Math.sin(now / 160));
+      path.style.strokeDashoffset = len * (1 - e);
+      if (t < 1) raf = requestAnimationFrame(frame);
+      else if (playing) timer = setTimeout(() => go(k + 1, true), 2300 * speed);
+    };
+    raf = requestAnimationFrame(frame);
+  }
+
+  playBtn.addEventListener("click", () => {
+    playing = !playing;
+    playBtn.textContent = playing ? "Pause" : "Play";
+    if (playing) go(step + 1, true); else clearTimeout(timer);
+  });
+  $("#next").addEventListener("click", () => { playing = false; playBtn.textContent = "Play"; go(Math.min(step + 1, S[sc].steps.length - 1), false); });
+  $("#prev").addEventListener("click", () => { playing = false; playBtn.textContent = "Play"; go(Math.max(step - 1, 0), false); });
+  $("#speed").addEventListener("change", (e) => { speed = Number(e.target.value); });
+  playBtn.textContent = playing ? "Pause" : "Play";
+  choose(0);
+
+  // ── Scroll reveals & the LWW replay ────────────────────
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((en) => {
+      if (!en.isIntersecting) return;
+      en.target.classList.add("in");
+      if (en.target.id === "lww") {
+        en.target.classList.remove("play"); void en.target.offsetWidth; en.target.classList.add("play");
+      }
+    });
+  }, { threshold: 0.2 });
+  document.querySelectorAll(".reveal").forEach((r) => io.observe(r));
+  const lww = $("#lww");
+  lww.addEventListener("click", () => { lww.classList.remove("play"); void lww.offsetWidth; lww.classList.add("play"); });
+  lww.title = "Click to replay";
+})();
+</script>
+</body>
+</html>
