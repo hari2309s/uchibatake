@@ -84,6 +84,7 @@ const REWIND_MS = 5_000;
 export function toRemote(t: SharedTable, row: Row): Omit<RemoteRow, "server_updated_at"> {
   const data: Record<string, unknown> = { ...row };
   delete data.dirty;
+  delete data.open_due; // worked out by each phone's database
   if (t === "households") data.address = null;
   return { tbl: t, id: row.id, data, updated_at: row.updated_at, deleted: !!row.deleted_at };
 }

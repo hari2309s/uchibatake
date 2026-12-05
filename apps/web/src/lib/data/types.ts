@@ -147,6 +147,12 @@ export interface Task extends Row {
   source: "rule" | "weather" | "user";
   /** Stable key for rule-made tasks, so a rule never adds the same job twice. */
   rule_key: string | null;
+  /**
+   * Kept by the database itself (never set by hand, never shared): the day an open job is
+   * due (its snooze if later), or absent once it's done or skipped. Lets "today's jobs"
+   * read only open jobs and today's done ones, not every job ever made.
+   */
+  open_due?: string;
 }
 
 export interface Harvest extends Row {

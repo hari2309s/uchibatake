@@ -3,6 +3,7 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { getSettings, live } from "./repo";
 import { tasksForDay } from "./queries";
+import { parseIsoDate } from "../dates";
 import { useData } from "./provider";
 import type { FieldDB } from "./db";
 import type { Harvest, Household, JournalEntry, Member, Planting, Reading, Reminder, Seed, Sensor, SensorHour, Settings, Space, Task } from "./types";
@@ -75,8 +76,15 @@ export function usePlanting(id: string): Planting | null | undefined {
 /** The day's jobs (open ones carry forward; done ones stay on their day). */
 export function useTasksForDay(day: string): Task[] | undefined {
   const { db } = useData();
-  // A household has a few dozen jobs at most: filter in memory (handles snoozed and carried-over jobs too).
-  return useCached(db, `tasks:${day}`, async () => tasksForDay(await db.tasks.toArray(), day), [db, day]);
+  // Only open jobs due by then (carried over or snoozed) and the jobs done that day, by index: never every job ever made.
+  return useCached(db, `tasks:${day}`, async () => {
+    const start = parseIsoDate(day);
+    start.setHours(0, 0, 0, 0);
+    const end = new Date(start);
+    end.setDate(end.getDate() + 1);
+    const [open, done] = await Promise.all([db.tasks.where("open_due").belowOrEqual(day).toArray(), db.tasks.where("done_at").between(start.getTime(), end.getTime(), true, false).toArray()]);
+    return tasksForDay([...open, ...done], day);
+  }, [db, day]);
 }
 
 export function useTask(id: string): Task | null | undefined {

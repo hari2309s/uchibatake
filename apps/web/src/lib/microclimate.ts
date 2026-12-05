@@ -3,6 +3,7 @@ import type { Planting, Reading, Space } from "./data/types";
 import { fitFor } from "./fit";
 import { isIndoors } from "./space-words";
 import { addDays, isoDate } from "./dates";
+import { memoByKey, rowKey } from "./memo";
 
 /*
  * Microclimates (MC01–MC14), without sensors: what a space's shelter does to
@@ -39,7 +40,7 @@ export interface YearPlan {
 }
 
 /** The space's year: their own crops' months, outside and sheltered; suggestions fill the empty months. */
-export function yearPlan(space: Space, plantings: Planting[], place: Place | null, region: Region | null, shelter: Shelter = shelterOf(space), suggest = true): YearPlan {
+function plan(space: Space, plantings: Planting[], place: Place | null, region: Region | null, shelter: Shelter = shelterOf(space), suggest = true): YearPlan {
   const theirs = familyCrops(space, plantings);
   const own = eatByMonth(theirs, place, shelter);
   // Suggestions for empty months (MC06) are the costly part: skipped where they aren't shown (Home's card).
@@ -50,6 +51,13 @@ export function yearPlan(space: Space, plantings: Planting[], place: Place | nul
     eat: own.sheltered.map((m, i) => (m.length ? m : could.sheltered[i]).slice(0, 2)),
   };
 }
+
+/** The same, remembered: screens ask for it on every render, and it only changes when its inputs do. */
+export const yearPlan = memoByKey(
+  plan,
+  (space: Space, plantings: Planting[], place: Place | null, region: Region | null, shelter: Shelter = shelterOf(space), suggest = true) =>
+    [rowKey(space), plantings.filter((p) => p.space_id === space.id).map(rowKey).join(","), JSON.stringify(place), region ?? "", JSON.stringify(shelter), suggest].join("|")
+);
 
 /**
  * Readings for nights that have ended. A sensor writes tonight's reading as

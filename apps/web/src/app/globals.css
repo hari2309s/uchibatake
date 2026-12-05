@@ -403,7 +403,8 @@ html.theme-vt::view-transition-new(root) {
   opacity: 0;
   transform-box: fill-box;
   transform-origin: center;
-  animation: yr-drop 2.4s ease-out infinite;
+  /* Three soaks as the ring opens, then still (an endless ripple repaints the ring every frame). */
+  animation: yr-drop 2.4s ease-out 3;
   animation-fill-mode: none;
 }
 /* On opening, the hand starts at the top of the year and sweeps round to today. */

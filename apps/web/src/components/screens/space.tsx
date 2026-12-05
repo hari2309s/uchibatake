@@ -12,6 +12,7 @@ import { BackBar } from "@/components/ui/bars";
 import { useHousehold, usePlantings, useSpace } from "@/lib/data/hooks";
 import type { Space } from "@/lib/data/types";
 import { startsNow } from "@/lib/plan";
+import { memoByKey } from "@/lib/memo";
 import { FACING_WORDS, isIndoors, SIZE_WORDS, spaceLine, SUN_WORDS } from "@/lib/space-words";
 import { GreenhousePanel, LightShelfPanel, RackPanel } from "./space-kinds";
 import { useToday } from "@/lib/use-today";
@@ -27,11 +28,14 @@ function Fact({ k, v }: { k: string; v: string }) {
   );
 }
 
-/** What could start in this space on a given day, from the crop data. */
-function goodFor(space: Space, md: string, place: Place, region: Region | null): Crop[] {
-  const s = { key: space.id, type: space.type, name: space.name };
-  return byRegion(CROPS, region).filter((c) => c.sources.length && startsNow(c, s, md, place) !== null).slice(0, 4);
-}
+/** What could start in this space on a given day, from the crop data (remembered: asked three times a render). */
+const goodFor = memoByKey(
+  (space: Space, md: string, place: Place, region: Region | null): Crop[] => {
+    const s = { key: space.id, type: space.type, name: space.name };
+    return byRegion(CROPS, region).filter((c) => c.sources.length && startsNow(c, s, md, place) !== null).slice(0, 4);
+  },
+  (space, md, place, region) => [space.id, space.type, space.name, md, JSON.stringify(place), region ?? ""].join("|")
+);
 
 /** The ink-line plan seen from above (01): house wall thick, railing double, pots as drawn. Tap a pot. */
 function InkPlan({ space }: { space: Space }) {

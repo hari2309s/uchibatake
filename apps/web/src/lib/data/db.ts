@@ -63,7 +63,36 @@ export class FieldDB extends Dexie {
     this.version(2).stores({ readings: "id, space_id, on, dirty" });
     // v3: sensors (SN01–SN07) and their readings, an hour per row.
     this.version(3).stores({ sensors: "id, space_id, dirty", sensor_hours: "id, sensor_id, hour, dirty" });
+    // v4: today's jobs by index (open ones by due day, done ones by when), not every job ever made.
+    this.version(4)
+      .stores({ tasks: "id, due_on, rule_key, dirty, open_due, done_at" })
+      .upgrade((tx) =>
+        tx
+          .table("tasks")
+          .toCollection()
+          .modify((t: Task) => {
+            const d = openDue(t);
+            if (d) t.open_due = d;
+            else delete t.open_due;
+          })
+      );
+    // Every write keeps open_due right, including rows arriving from another phone.
+    this.tasks.hook("creating", (_key, t) => {
+      const d = openDue(t);
+      if (d) t.open_due = d;
+      else delete t.open_due;
+    });
+    this.tasks.hook("updating", (changes, _key, t) => {
+      const d = openDue({ ...t, ...(changes as Partial<Task>) });
+      return { open_due: d ?? undefined };
+    });
   }
+}
+
+/** The day an open job is due (a later snooze wins), or null when it's done, skipped or deleted. */
+export function openDue(t: Pick<Task, "done_at" | "skipped_at" | "deleted_at" | "due_on" | "snoozed_until">): string | null {
+  if (t.done_at || t.skipped_at || t.deleted_at) return null;
+  return t.snoozed_until && t.snoozed_until > t.due_on ? t.snoozed_until : t.due_on;
 }
 
 const instances = new Map<string, FieldDB>();

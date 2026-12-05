@@ -19,7 +19,7 @@ export function tasksForDay(tasks: Task[], day: string): Task[] {
       const due = t.snoozed_until && t.snoozed_until > t.due_on ? t.snoozed_until : t.due_on;
       return due <= day;
     })
-    .sort((a, b) => Number(!!a.done_at) - Number(!!b.done_at) || (a.due_time ?? "99").localeCompare(b.due_time ?? "99") || a.created_at - b.created_at);
+    .sort((a, b) => Number(!!a.done_at) - Number(!!b.done_at) || (a.due_time ?? "99").localeCompare(b.due_time ?? "99") || a.created_at - b.created_at || a.id.localeCompare(b.id));
 }
 
 export interface HarvestTotal {
