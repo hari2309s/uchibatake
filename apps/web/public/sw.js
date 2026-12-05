@@ -66,25 +66,43 @@ function assetsOf(html, linkHeader) {
   return [...found];
 }
 
+/** Offline, for a page that isn't kept on this phone yet: a calm note, never a loop. */
+function notKept() {
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Offline · Uchibatake</title><style>
+body{margin:0;min-height:100dvh;display:flex;align-items:center;justify-content:center;background:#F4F0E6;color:#1F1C19;font:17px/1.6 system-ui,sans-serif}
+@media (prefers-color-scheme:dark){body{background:#161412;color:#EAE4D6}a{color:#EAE4D6}}
+main{max-width:340px;padding:32px}h1{font:400 28px/1.3 serif;margin:0 0 12px}a{color:#1F1C19;display:inline-block;min-height:44px;line-height:44px}
+</style></head><body><main><h1>Not on this phone yet</h1>
+<p>This page isn't saved here yet. Open Uchibatake once with a connection, and every screen is kept for next time.</p>
+<p><a href="/">Back to your field</a></p></main></body></html>`;
+  return new Response(html, { status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
       const pages = await caches.open(PAGES);
       const statics = await caches.open(STATIC);
       const assets = new Set(["/icons/icon-192.png", "/icons/icon-512.png"]);
-      // One page at a time is plenty: this runs in the background on first visit.
-      for (const path of APP_PAGES) {
+      // One page at a time is plenty: this runs in the background on first visit. A page that
+      // doesn't come is asked for once more; any still missing are kept when next opened online.
+      const keep = async (path) => {
         try {
           const res = await fetch(path, { credentials: "same-origin" });
           // A page that sends you elsewhere would keep the other page's content under this address.
-          if (!res.ok || res.redirected) continue;
+          if (!res.ok || res.redirected) return false;
           const html = await res.clone().text();
           await pages.put(path, res);
           assetsOf(html, res.headers.get("link")).forEach((a) => assets.add(a));
+          return true;
         } catch {
-          // Offline mid-install: what's kept so far still helps; the rest is kept as it's used.
+          return false;
         }
-      }
+      };
+      const missed = [];
+      for (const path of APP_PAGES) if (!(await keep(path))) missed.push(path);
+      for (const path of missed) await keep(path);
       await Promise.all(
         [...assets].map(async (a) => {
           if (await statics.match(a)) return;
@@ -155,7 +173,9 @@ self.addEventListener("fetch", (event) => {
       })
       .catch(async () => {
         const c = await caches.open(PAGES);
-        return (kept && (await c.match(kept))) || (await c.match("/")) || Response.error();
+        // Only the page kept for this kind of screen. (Another page's HTML at this address made Next
+        // ask for the right one, fail offline, and reload, round and round.)
+        return (kept && (await c.match(kept))) || notKept();
       })
   );
 });

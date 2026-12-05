@@ -59,3 +59,22 @@ test("going from one plant to another gives each its own screen", async ({ page 
   await expect(h1(page, "Leeks")).toBeVisible();
   await expect(page.getByRole("dialog", { name: "Log a harvest" })).toBeHidden();
 });
+
+test("offline: a page not kept yet says so calmly, and never reloads round and round", async ({ page, context }) => {
+  await context.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
+  await openDemo(page);
+  await workerReady(page);
+  // As if this page hadn't come when the worker was installed.
+  await page.evaluate(async () => {
+    for (const k of await caches.keys()) if (k.startsWith("uchibatake-pages-")) await (await caches.open(k)).delete("/journal/seeds");
+  });
+  await context.setOffline(true);
+  let loads = 0;
+  page.on("load", () => loads++);
+  await page.goto("/journal/seeds").catch(() => {});
+  await expect(page.getByRole("heading", { level: 1, name: "Not on this phone yet" })).toBeVisible();
+  await page.waitForTimeout(3000);
+  expect(loads, "one load, no loop").toBeLessThanOrEqual(1);
+  await expect(page.getByRole("link", { name: "Back to your field" })).toBeVisible();
+  await context.setOffline(false);
+});
