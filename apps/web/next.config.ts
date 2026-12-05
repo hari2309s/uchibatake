@@ -18,12 +18,34 @@ const nextConfig: NextConfig = {
   // The curated content package ships TypeScript source.
   transpilePackages: ["@uchibatake/content"],
   partialPrefetching: true,
-  // PostHog (EU), through our own address so its requests aren't mistaken for ad trackers (lib/analytics.ts).
   async rewrites() {
-    return [
-      { source: "/ingest/static/:path*", destination: "https://eu-assets.i.posthog.com/static/:path*" },
-      { source: "/ingest/:path*", destination: "https://eu.i.posthog.com/:path*" },
-    ];
+    return {
+      // Screens for one plant, space, page, crop or recipe are one static page each, for every id
+      // ("/plants/<id>" is served "/plants/item"; the screen reads the id from the address). Nothing to
+      // ask the server per id, so they open at once and offline (public/sw.js keeps each page once).
+      // Kept in step with ITEM_ROUTES in public/sw.js (a unit test checks both against the app folder).
+      beforeFiles: [
+        { source: "/add/:crop/:step(start|steps|where)", destination: "/add/item/:step" },
+        { source: "/crops/:id/how-to/:slug", destination: "/crops/item/how-to/item" },
+        { source: "/crops/:id", destination: "/crops/item" },
+        { source: "/journal/:id((?!new$|seeds$|year$)[^/]+)/edit", destination: "/journal/item/edit" },
+        { source: "/journal/:id((?!new$|seeds$|year$)[^/]+)", destination: "/journal/item" },
+        { source: "/kid/:id", destination: "/kid/item" },
+        { source: "/notice/:id", destination: "/notice/item" },
+        { source: "/plants/:id/:view(check|edit|end|lost|timeline)", destination: "/plants/item/:view" },
+        { source: "/plants/:id", destination: "/plants/item" },
+        { source: "/recipes/:id", destination: "/recipes/item" },
+        { source: "/spaces/:id((?!new$)[^/]+)/:view(feed|grow|sheltered|winter-salads)", destination: "/spaces/item/:view" },
+        { source: "/spaces/:id((?!new$)[^/]+)", destination: "/spaces/item" },
+        { source: "/today/:id", destination: "/today/item" },
+      ],
+      afterFiles: [
+        // PostHog (EU), through our own address so its requests aren't mistaken for ad trackers (lib/analytics.ts).
+        { source: "/ingest/static/:path*", destination: "https://eu-assets.i.posthog.com/static/:path*" },
+        { source: "/ingest/:path*", destination: "https://eu.i.posthog.com/:path*" },
+      ],
+      fallback: [],
+    };
   },
   // PostHog's API paths end in a slash; don't redirect them.
   skipTrailingSlashRedirect: true,

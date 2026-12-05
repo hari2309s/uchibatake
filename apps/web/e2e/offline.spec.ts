@@ -1,0 +1,61 @@
+import { expect, test, type Page } from "@playwright/test";
+import { openDemo } from "./helpers";
+
+/** The worker installed (every page kept) and in charge of this page. */
+async function workerReady(page: Page) {
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  // The first load wasn't under the worker yet; this one is.
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+}
+
+const h1 = (page: Page, name: string) => page.getByRole("heading", { level: 1, name, exact: true }).first();
+
+test("offline: pages never opened before still open, by address, by reload and by tapping", async ({ page, context }) => {
+  test.setTimeout(120_000);
+  await context.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
+  await openDemo(page);
+  await workerReady(page);
+  await expect(page.getByRole("heading", { name: "Late autumn · first frosts" })).toBeVisible();
+
+  await context.setOffline(true);
+  // Typed addresses: a plant, a space, a journal page, a recipe and a list, none opened before.
+  for (const [path, heading] of [
+    ["/plants/demo-leeks", "Leeks"],
+    ["/spaces/demo-greenhouse", "Lean-to greenhouse"],
+    ["/journal/seeds", "Seed box"],
+    ["/recipes/boerenkool-stamppot", "Boerenkool stamppot"],
+    ["/plants/demo-kale/timeline", "Kale by the door, so far"],
+  ] as const) {
+    await page.goto(path);
+    await expect(h1(page, heading), path).toBeVisible();
+  }
+  // A reload offline.
+  await page.goto("/spaces/demo-balcony");
+  await expect(h1(page, "Back balcony")).toBeVisible();
+  await page.reload();
+  await expect(h1(page, "Back balcony")).toBeVisible();
+  // Moving around the app by tapping.
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Spaces" }).click();
+  await expect(h1(page, "Your spaces")).toBeVisible();
+  await page.getByRole("link", { name: /^Hallway rack/ }).click();
+  await expect(h1(page, "Hallway rack")).toBeVisible();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Journal" }).click();
+  await expect(h1(page, "Journal")).toBeVisible();
+  await context.setOffline(false);
+});
+
+test("going from one plant to another gives each its own screen", async ({ page }) => {
+  await openDemo(page);
+  await page.goto("/plants/demo-kale");
+  await expect(h1(page, "Kale by the door")).toBeVisible();
+  await page.getByRole("button", { name: "Log a harvest" }).click();
+  await expect(page.getByRole("dialog", { name: "Log a harvest" })).toBeVisible();
+  // An in-app move to another plant (the same page now, for every plant).
+  await page.evaluate(() => (window as unknown as { next: { router: { push: (h: string) => void } } }).next.router.push("/plants/demo-leeks"));
+  await expect(page).toHaveURL(/\/plants\/demo-leeks$/);
+  await expect(h1(page, "Leeks")).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Log a harvest" })).toBeHidden();
+});

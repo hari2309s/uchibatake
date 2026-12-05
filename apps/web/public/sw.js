@@ -1,27 +1,115 @@
 /*
- * Uchibatake's service worker: the app works offline once visited.
- * - The app's own fixed files (/_next/static: code, styles, font slices) are
- *   kept as they're used (cache first; they never change under the same name).
- * - Pages: the network first, the kept copy when offline.
- * - Nothing else is cached: not the weather (kept on the device by the app),
- *   not sign-in, not plant diagnosis, not other sites.
- * Each deploy registers a new worker (?build=…); old caches are cleared.
+ * Uchibatake's service worker: the whole app opens offline once installed.
+ * - Install: every page of the app (one page per kind of screen: /plants/<id> is served
+ *   /plants/item, see next.config.ts) and the code, styles and fonts they use are kept
+ *   for this build. So a plant, space or page never opened before still opens offline.
+ * - Pages: the network first; offline, the kept page for that kind of screen.
+ * - The app's fixed files (/_next/static): from the kept copy first (they never change
+ *   under the same name); code loaded later (the demo, sign-in) is kept when first used.
+ * - Page data for in-app moves (?_rsc=…) isn't kept: offline, the move falls back to
+ *   opening the page, which is kept. (Its address changes on every request, so keeping
+ *   it only filled the cache.)
+ * - Nothing else is cached: not the weather (kept on the device by the app), not
+ *   sign-in, not plant diagnosis, not other sites.
+ * Each deploy registers a new worker (?build=…); the last build's caches go once it takes over.
  */
 const BUILD = new URL(self.location.href).searchParams.get("build") || "dev";
-const CACHE = `uchibatake-pages-${BUILD}`;
-// Fixed files are named by their content, so one cache serves every build (an old page's code stays offline).
-const STATIC = "uchibatake-static";
+const PAGES = `uchibatake-pages-${BUILD}`;
+const STATIC = `uchibatake-static-${BUILD}`;
+
+/** Every page of the app, as served (kept in step with the app folder: test/offline.test.mts checks). */
+const APP_PAGES = [
+  "/", "/welcome", "/privacy", "/sign-in", "/sign-in/sent", "/join",
+  "/start/where", "/start/sun", "/start/location", "/start/family", "/start/experience", "/start/plan",
+  "/add", "/family", "/grow", "/grow/setup", "/journal", "/journal/new", "/journal/seeds", "/journal/year",
+  "/profile", "/recipes", "/reminders", "/sensors", "/sensors/new", "/settings", "/spaces", "/spaces/new", "/week", "/year",
+  "/add/item/start", "/add/item/steps", "/add/item/where", "/crops/item", "/crops/item/how-to/item",
+  "/journal/item", "/journal/item/edit", "/kid/item", "/notice/item",
+  "/plants/item", "/plants/item/check", "/plants/item/edit", "/plants/item/end", "/plants/item/lost", "/plants/item/timeline",
+  "/recipes/item", "/spaces/item", "/spaces/item/feed", "/spaces/item/grow", "/spaces/item/sheltered", "/spaces/item/winter-salads",
+  "/today/item",
+];
+
+/** The same rewrites as next.config.ts: which kept page serves an address. */
+const ITEM_ROUTES = [
+  [/^\/add\/[^/]+\/(start|steps|where)$/, (m) => `/add/item/${m[1]}`],
+  [/^\/crops\/[^/]+\/how-to\/[^/]+$/, () => "/crops/item/how-to/item"],
+  [/^\/crops\/[^/]+$/, () => "/crops/item"],
+  [/^\/journal\/(?!new$|seeds$|year$)[^/]+\/edit$/, () => "/journal/item/edit"],
+  [/^\/journal\/(?!new$|seeds$|year$)[^/]+$/, () => "/journal/item"],
+  [/^\/kid\/[^/]+$/, () => "/kid/item"],
+  [/^\/notice\/[^/]+$/, () => "/notice/item"],
+  [/^\/plants\/[^/]+\/(check|edit|end|lost|timeline)$/, (m) => `/plants/item/${m[1]}`],
+  [/^\/plants\/[^/]+$/, () => "/plants/item"],
+  [/^\/recipes\/[^/]+$/, () => "/recipes/item"],
+  [/^\/spaces\/(?!new$)[^/]+\/(feed|grow|sheltered|winter-salads)$/, (m) => `/spaces/item/${m[1]}`],
+  [/^\/spaces\/(?!new$)[^/]+$/, () => "/spaces/item"],
+  [/^\/today\/[^/]+$/, () => "/today/item"],
+];
+
+/** The kept page for an address: its own, or the one page for its kind of screen. */
+function pageFor(pathname) {
+  const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
+  if (APP_PAGES.includes(path)) return path;
+  for (const [re, to] of ITEM_ROUTES) {
+    const m = path.match(re);
+    if (m) return to(m);
+  }
+  return null;
+}
+
+/** The fixed files a page uses: its scripts and styles, and the fonts it preloads (Link header). */
+function assetsOf(html, linkHeader) {
+  const found = new Set();
+  for (const m of html.matchAll(/\/_next\/static\/[^"'\s)<>]+/g)) found.add(m[0].replace(/&amp;/g, "&"));
+  for (const m of (linkHeader || "").matchAll(/<(\/_next\/static\/[^>]+)>/g)) found.add(m[1]);
+  return [...found];
+}
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(["/"]).catch(() => undefined)));
+  event.waitUntil(
+    (async () => {
+      const pages = await caches.open(PAGES);
+      const statics = await caches.open(STATIC);
+      const assets = new Set(["/icons/icon-192.png", "/icons/icon-512.png"]);
+      // One page at a time is plenty: this runs in the background on first visit.
+      for (const path of APP_PAGES) {
+        try {
+          const res = await fetch(path, { credentials: "same-origin" });
+          // A page that sends you elsewhere would keep the other page's content under this address.
+          if (!res.ok || res.redirected) continue;
+          const html = await res.clone().text();
+          await pages.put(path, res);
+          assetsOf(html, res.headers.get("link")).forEach((a) => assets.add(a));
+        } catch {
+          // Offline mid-install: what's kept so far still helps; the rest is kept as it's used.
+        }
+      }
+      await Promise.all(
+        [...assets].map(async (a) => {
+          if (await statics.match(a)) return;
+          const res = await fetch(a).catch(() => null);
+          if (res?.ok) await statics.put(a, res);
+        })
+      );
+    })()
+  );
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches
-      .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("uchibatake-pages-") && k !== CACHE).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
+    (async () => {
+      // Open tabs reload onto this build when it takes over. Until they have, they may still load code
+      // they haven't used yet (the demo, sign-in), so the previous build's files stay; older ones go.
+      const state = await caches.open("uchibatake-state");
+      const known = await state.match("/__sw-builds").then((r) => (r ? r.json() : [])).catch(() => []);
+      const builds = [...known.filter((b) => b !== BUILD), BUILD].slice(-2);
+      await state.put("/__sw-builds", new Response(JSON.stringify(builds)));
+      const keep = [PAGES, "uchibatake-state", ...builds.map((b) => `uchibatake-static-${b}`)];
+      // (Also the shared file cache of earlier versions of this worker, which was never cleared.)
+      for (const k of await caches.keys()) if (k.startsWith("uchibatake-") && !keep.includes(k)) await caches.delete(k);
+      await self.clients.claim();
+    })()
   );
 });
 
@@ -40,7 +128,7 @@ self.addEventListener("fetch", (event) => {
   if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/")) {
     event.respondWith(
       caches.open(STATIC).then(async (c) => {
-        const hit = await c.match(req);
+        const hit = await c.match(req, { ignoreSearch: true });
         if (hit) return hit;
         const res = await fetch(req);
         if (res.ok) c.put(req, res.clone());
@@ -50,24 +138,24 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Pages and their data: network first, kept copy offline, the home page as a last resort.
+  // Page data for in-app moves: the network only. Offline, Next opens the page instead (below).
+  if (url.searchParams.has("_rsc") || req.headers.get("rsc")) return;
+
+  if (req.mode !== "navigate") return;
+  const kept = pageFor(url.pathname);
+  // Pages: the network first (and the fresh copy kept); offline, the kept page for this kind of screen.
   event.respondWith(
     fetch(req)
       .then((res) => {
-        if (res.ok && (req.mode === "navigate" || url.searchParams.has("_rsc"))) {
+        if (res.ok && kept && !res.redirected) {
           const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy));
+          caches.open(PAGES).then((c) => c.put(kept, copy));
         }
         return res;
       })
       .catch(async () => {
-        const kept = await caches.match(req);
-        if (kept) return kept;
-        if (req.mode === "navigate") {
-          const home = await caches.match("/");
-          if (home) return home;
-        }
-        return Response.error();
+        const c = await caches.open(PAGES);
+        return (kept && (await c.match(kept))) || (await c.match("/")) || Response.error();
       })
   );
 });

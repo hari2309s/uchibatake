@@ -90,7 +90,7 @@ on your phone; nothing needs an account to work.
 - **Share between phones** (opt-in, signed in) — your field on your other phones and your family's; invites by
   link ("Send a link" → join), helpers or editors; the newest change wins. Photos and your street address stay
   on the phone.
-- **Install and offline** — add it to your home screen; visited pages work offline; a quiet "new version" strip.
+- **Install and offline** — add it to your home screen; once it has loaded, every screen opens offline (any plant, space or page, even ones not opened before); a quiet "new version" strip.
 - **Landing page** (`/welcome`, for marketing) — its own page; every way in leads to the app at `/`. Plans and
   prices for the EU and US; buying stays disabled until payments are integrated.
 - **Settings** — units, season lead, notes, privacy, "Export my field" (a ZIP of field.json and photos) and delete.

@@ -1,7 +1,9 @@
 "use client";
 
 import { GrowAllYear, ShelteredYear, WinterSalads } from "./grow";
-import { use } from "react";
+import { Fragment, useSyncExternalStore } from "react";
+import { usePathname } from "next/navigation";
+import { PageLoader } from "@/components/ui/page-loader";
 import { JournalEntryView } from "./journal-entry";
 import { NoticeView } from "./notice";
 import { PlantDetail } from "./plant";
@@ -16,8 +18,6 @@ import { FeedRack } from "./space-kinds";
 import { CheckPlant } from "./check";
 import { RecipeView } from "./recipe";
 
-type P = { params: Promise<{ id: string }> };
-
 /**
  * An id from the address, as it was saved. Ids can hold characters the address encodes (a space made in
  * onboarding is "<field>:space:balcony", and ":" arrives as "%3A"), so they're decoded before lookup.
@@ -29,28 +29,57 @@ const fromUrl = (v: string) => {
     return v; // not valid encoding: use it as it is
   }
 };
-const useIdParam = (params: P["params"]) => fromUrl(use(params).id);
 
-export const SpaceRoute = ({ params }: P) => <SpaceDetail id={useIdParam(params)} />;
-export const PlantRoute = ({ params }: P) => <PlantDetail id={useIdParam(params)} />;
-export const JournalEntryRoute = ({ params }: P) => <JournalEntryView id={useIdParam(params)} />;
-export const NoticeRoute = ({ params }: P) => <NoticeView id={useIdParam(params)} />;
-export const TaskRoute = ({ params }: P) => <TaskDetail id={useIdParam(params)} />;
-export const GrowGuideRoute = ({ params }: P) => <GrowGuide id={useIdParam(params)} />;
-export const HowToRoute = ({ params }: { params: Promise<{ id: string; slug: string }> }) => {
-  const { id, slug } = use(params);
-  return <HowTo id={fromUrl(id)} slug={fromUrl(slug)} />;
-};
-export const StartRoute = ({ params, step }: { params: Promise<{ crop: string }>; step: "start" | "where" | "steps" }) => <StartPlant cropId={fromUrl(use(params).crop)} step={step} />;
-export const EditPlantRoute = ({ params }: P) => <PlantDetail id={useIdParam(params)} editing />;
-export const TimelineRoute = ({ params }: P) => <Timeline id={useIdParam(params)} />;
-export const JournalEditRoute = ({ params }: P) => <JournalEntryView id={useIdParam(params)} editing />;
-export const KidRoute = ({ params }: P) => <KidJobs memberId={useIdParam(params)} />;
-export const LostRoute = ({ params }: P) => <PlantLost id={useIdParam(params)} />;
-export const SeasonEndRoute = ({ params }: P) => <SeasonEnd id={useIdParam(params)} />;
-export const FeedRoute = ({ params }: P) => <FeedRack id={useIdParam(params)} />;
-export const CheckRoute = ({ params }: P) => <CheckPlant id={useIdParam(params)} />;
-export const RecipeRoute = ({ params }: P) => <RecipeView id={useIdParam(params)} />;
-export const GrowSpaceRoute = ({ params }: P) => <GrowAllYear spaceId={useIdParam(params)} />;
-export const ShelteredRoute = ({ params }: P) => <ShelteredYear spaceId={useIdParam(params)} />;
-export const WinterSaladsRoute = ({ params }: P) => <WinterSalads spaceId={useIdParam(params)} />;
+const noop = () => () => {};
+
+/**
+ * Each of these screens is one static page for every id (/plants/<id> is served /plants/item, see
+ * next.config.ts), so it opens offline for any plant, space or page. The id is read from the address in
+ * the browser, after hydration (the prerendered page doesn't know it): until then, the usual loader.
+ */
+function useSegments(...at: number[]): string[] | null {
+  const path = usePathname();
+  const mounted = useSyncExternalStore(noop, () => true, () => false);
+  if (!mounted || !path) return null;
+  const parts = path.split("/");
+  const out = at.map((i) => parts[i]);
+  return out.every(Boolean) ? out.map(fromUrl) : null;
+}
+
+/**
+ * Renders the screen with the id at that place in the address ("/plants/<id>/check": 2). Keyed by the id:
+ * going from one plant to another is the same page now, but each gets a fresh screen (no drawer left open).
+ */
+function withId(at: number, render: (id: string) => React.ReactNode) {
+  return function Route() {
+    const ids = useSegments(at);
+    return ids ? <Fragment key={ids[0]}>{render(ids[0])}</Fragment> : <PageLoader />;
+  };
+}
+
+export const SpaceRoute = withId(2, (id) => <SpaceDetail id={id} />);
+export const PlantRoute = withId(2, (id) => <PlantDetail id={id} />);
+export const JournalEntryRoute = withId(2, (id) => <JournalEntryView id={id} />);
+export const NoticeRoute = withId(2, (id) => <NoticeView id={id} />);
+export const TaskRoute = withId(2, (id) => <TaskDetail id={id} />);
+export const GrowGuideRoute = withId(2, (id) => <GrowGuide id={id} />);
+export function HowToRoute() {
+  const ids = useSegments(2, 4); // /crops/<id>/how-to/<slug>
+  return ids ? <HowTo key={ids.join("/")} id={ids[0]} slug={ids[1]} /> : <PageLoader />;
+}
+export function StartRoute({ step }: { step: "start" | "where" | "steps" }) {
+  const ids = useSegments(2); // /add/<crop>/<step>
+  return ids ? <StartPlant key={ids[0]} cropId={ids[0]} step={step} /> : <PageLoader />;
+}
+export const EditPlantRoute = withId(2, (id) => <PlantDetail id={id} editing />);
+export const TimelineRoute = withId(2, (id) => <Timeline id={id} />);
+export const JournalEditRoute = withId(2, (id) => <JournalEntryView id={id} editing />);
+export const KidRoute = withId(2, (id) => <KidJobs memberId={id} />);
+export const LostRoute = withId(2, (id) => <PlantLost id={id} />);
+export const SeasonEndRoute = withId(2, (id) => <SeasonEnd id={id} />);
+export const FeedRoute = withId(2, (id) => <FeedRack id={id} />);
+export const CheckRoute = withId(2, (id) => <CheckPlant id={id} />);
+export const RecipeRoute = withId(2, (id) => <RecipeView id={id} />);
+export const GrowSpaceRoute = withId(2, (id) => <GrowAllYear spaceId={id} />);
+export const ShelteredRoute = withId(2, (id) => <ShelteredYear spaceId={id} />);
+export const WinterSaladsRoute = withId(2, (id) => <WinterSalads spaceId={id} />);
