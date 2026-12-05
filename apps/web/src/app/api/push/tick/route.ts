@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import webpush from "web-push";
-import { isDue } from "@/lib/push-time";
+import { CATCH_UP_MIN, isDue } from "@/lib/push-time";
 
 /*
  * The daily note while the app is closed. Called every 15 minutes by Supabase
@@ -9,6 +9,10 @@ import { isDue } from "@/lib/push-time";
  * run was missed), in its own time zone, gets a push
  * with no field data in it: just "wake up"; sw.js writes the note from the
  * phone's own field.
+ *
+ * The database picks the browsers that are due (uchi_push_due, migration
+ * 20261205000000); before that migration has run, every row is read and
+ * checked here, as before. Either way each one is checked with isDue.
  *
  * Server-only env: UCHI_CRON_SECRET, VAPID_PRIVATE_KEY, VAPID_SUBJECT
  * (mailto: or https:), SUPABASE_SECRET_KEY (service role). Public:
@@ -60,14 +64,7 @@ export async function POST(req: Request) {
   let sent = 0;
   let removed = 0;
   let failed = 0;
-  let after = "00000000-0000-0000-0000-000000000000";
-  for (;;) {
-    const { data, error } = await admin.from("uchi_push").select("id,endpoint,p256dh,auth,hour,minute,tz,last_sent_on").gt("id", after).order("id").limit(PAGE);
-    if (error) return new Response("Couldn't read", { status: 500 });
-    const page = (data ?? []) as Sub[];
-    if (!page.length) break;
-    after = page[page.length - 1].id;
-    const due = page.map((s) => ({ s, ...isDue(s, now) })).filter((x) => x.due);
+  const send = async (due: { s: Sub; date: string }[]) => {
     for (let i = 0; i < due.length && Date.now() - started < RUN_BUDGET_MS; i += BATCH) {
       await Promise.all(
         due.slice(i, i + BATCH).map(async ({ s, date }) => {
@@ -91,6 +88,35 @@ export async function POST(req: Request) {
         })
       );
     }
+  };
+  const dueOf = (page: Sub[]) => page.map((s) => ({ s, ...isDue(s, now) })).filter((x) => x.due);
+
+  // Only the due ones, from the database, a page at a time.
+  let after = "00000000-0000-0000-0000-000000000000";
+  let fromDb = true;
+  for (;;) {
+    const picked = await admin.rpc("uchi_push_due", { p_now: now.toISOString(), p_catch_up: CATCH_UP_MIN, p_after: after, p_limit: PAGE });
+    if (picked.error) {
+      // The function isn't there yet (migration not run): read every row, as before.
+      if (picked.error.code === "PGRST202" || /function .*uchi_push_due/i.test(picked.error.message)) fromDb = false;
+      else return new Response("Couldn't read", { status: 500 });
+      break;
+    }
+    const page = (picked.data ?? []) as Sub[];
+    if (!page.length) break;
+    after = page[page.length - 1].id;
+    await send(dueOf(page));
+    if (page.length < PAGE || Date.now() - started >= RUN_BUDGET_MS) break;
+  }
+  if (fromDb) return Response.json({ sent, removed, failed });
+  after = "00000000-0000-0000-0000-000000000000";
+  for (;;) {
+    const { data, error } = await admin.from("uchi_push").select("id,endpoint,p256dh,auth,hour,minute,tz,last_sent_on").gt("id", after).order("id").limit(PAGE);
+    if (error) return new Response("Couldn't read", { status: 500 });
+    const page = (data ?? []) as Sub[];
+    if (!page.length) break;
+    after = page[page.length - 1].id;
+    await send(dueOf(page));
     if (page.length < PAGE || Date.now() - started >= RUN_BUDGET_MS) break;
   }
   return Response.json({ sent, removed, failed });

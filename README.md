@@ -153,6 +153,8 @@ For the daily note while the app is closed (optional):
 1. Pushes are checked every 15 minutes. `npx web-push generate-vapid-keys`; set `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`,
    `SUPABASE_SECRET_KEY` and `UCHI_CRON_SECRET` in Vercel (see `.env.example`).
 2. Run `supabase/migrations/20261127000000_uchi_push.sql`; turn on the `pg_cron` and `pg_net` extensions first.
+   Then `20261205000000_uchi_push_due.sql`, so each run reads only the browsers that are due (without it the
+   tick still works, reading every row).
 3. In the SQL editor, once:
    `select vault.create_secret('https://<your site>/api/push/tick', 'uchi_push_tick_url');`
    `select vault.create_secret('<UCHI_CRON_SECRET>', 'uchi_cron_secret');`

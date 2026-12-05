@@ -106,6 +106,10 @@ export class SyncEngine {
   private running: Promise<void> | null = null;
   private again = false;
   private status: SyncStatus = { state: "idle", note: null };
+  /** Rows sent and taken in by the last run (0: nothing changed anywhere). */
+  moved = 0;
+  /** When rows last moved either way (ms), for the sharer's pace. */
+  lastMovedAt = 0;
   private listeners = new Set<() => void>();
 
   constructor(
@@ -154,12 +158,14 @@ export class SyncEngine {
     if (!sharing) return;
     this.set({ state: "syncing", note: null });
     try {
+      this.moved = 0;
       if (this.preflight) sharing = await this.preflight(sharing);
       // A phone joining an existing share takes what's there first.
       if ((await getMeta<number>(this.db, LAST_SHARED_KEY)) === undefined) await this.pull(sharing.household);
       await this.push(sharing);
       await this.pull(sharing.household);
       await setMeta(this.db, LAST_SHARED_KEY, Date.now());
+      if (this.moved) this.lastMovedAt = Date.now();
       this.set({ state: "idle", note: null });
     } catch (err) {
       const kind = err instanceof RemoteError ? err.kind : "other";
@@ -192,6 +198,7 @@ export class SyncEngine {
         const rows = await table.where("dirty").equals(1).limit(PUSH_BATCH).toArray();
         if (!rows.length) break;
         await this.remote.push(sharing.household, rows.map((r) => toRemote(t, r)));
+        this.moved += rows.length;
         await this.db.transaction("rw", table, async () => {
           const now = await table.bulkGet(rows.map((r) => r.id));
           const clean = rows.filter((r, i) => now[i]?.dirty === 1 && now[i]?.updated_at === r.updated_at).map((r) => ({ key: r.id, changes: { dirty: 0 as const } }));
@@ -219,7 +226,11 @@ export class SyncEngine {
           const incoming: Row[] = [];
           list.forEach((r, i) => {
             const local = locals[i];
-            if (!local || (local.dirty === 1 ? local.updated_at < r.updated_at : local.updated_at <= r.updated_at)) incoming.push(fromRemote(r, local));
+            if (!local || (local.dirty === 1 ? local.updated_at < r.updated_at : local.updated_at <= r.updated_at)) {
+              incoming.push(fromRemote(r, local));
+              // Only a new row or a newer version counts as news (the rewound cursor re-reads a few seconds).
+              if (!local || local.updated_at < r.updated_at) this.moved++;
+            }
           });
           if (incoming.length) await table.bulkPut(incoming);
         }

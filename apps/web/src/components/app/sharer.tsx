@@ -9,11 +9,19 @@ import { SHARED_TABLES, SHARING_KEY, type Sharing } from "@/lib/data/sync";
 
 const AFTER_EDIT_MS = 2_000;
 const EVERY_MS = 60_000;
+/** After quiet runs (nothing sent, nothing new), the next waits longer: 2, 4, then 8 minutes. */
+const QUIET_MAX_MS = 8 * 60_000;
+
+/** When to look again: every minute while things change, backing off while the field is quiet. */
+export function nextWait(quietRuns: number): number {
+  return Math.min(QUIET_MAX_MS, EVERY_MS * 2 ** quietRuns);
+}
 
 /**
  * While the app is open on a sharing phone: shares changes a moment after
- * they're made, and picks up the family's every minute, when the app comes
- * back to the front, and when the phone is back online.
+ * they're made, and picks up the family's every minute while things change
+ * (less often while the field is quiet), when the app comes back to the
+ * front, and when the phone is back online.
  */
 export function Sharer() {
   const { db, session } = useData();
@@ -29,16 +37,41 @@ export function Sharer() {
     if (!on) return;
     const engine = engineFor(db);
     if (!engine) return;
-    const run = () => void engine.sync();
-    run();
-    const t = setInterval(() => document.visibilityState === "visible" && run(), EVERY_MS);
-    const vis = () => document.visibilityState === "visible" && run();
+    let quiet = 0;
+    let since = Date.now();
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let stopped = false;
+    const schedule = () => {
+      if (timer) clearTimeout(timer);
+      if (!stopped) timer = setTimeout(tick, nextWait(quiet));
+    };
+    const tick = () => {
+      if (document.visibilityState !== "visible") return schedule();
+      void engine
+        .sync()
+        .then(() => {
+          // Anything sent or taken in since the last look (this run, or one after an edit): back to every minute.
+          quiet = engine.lastMovedAt >= since ? 0 : quiet + 1;
+          since = Date.now();
+        })
+        .catch(() => undefined)
+        // Look again later whatever happened.
+        .finally(schedule);
+    };
+    // Back to the front, back online: look now, and at the brisk pace again.
+    const now = () => {
+      quiet = 0;
+      tick();
+    };
+    const vis = () => document.visibilityState === "visible" && now();
+    now();
     document.addEventListener("visibilitychange", vis);
-    window.addEventListener("online", run);
+    window.addEventListener("online", now);
     return () => {
-      clearInterval(t);
+      stopped = true;
+      if (timer) clearTimeout(timer);
       document.removeEventListener("visibilitychange", vis);
-      window.removeEventListener("online", run);
+      window.removeEventListener("online", now);
     };
   }, [db, on]);
 

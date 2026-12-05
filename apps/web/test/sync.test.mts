@@ -116,3 +116,23 @@ test("sync: the street address never leaves the phone", () => {
   assert.equal(back.address, "1 Long Street", "this phone keeps its own");
   assert.equal(back.dirty, 0);
 });
+
+test("sync pace: the engine says how many rows moved, and when", async () => {
+  const server = new FakeServer();
+  const a = await phone(server);
+  await a.engine.sync();
+  assert.equal(a.engine.moved, 0, "nothing to send or take in");
+  assert.equal(a.engine.lastMovedAt, 0);
+  await create(a.db.spaces, space("balc") as unknown as New<Space>, "h");
+  const before = Date.now();
+  await a.engine.sync();
+  assert.ok(a.engine.moved >= 1);
+  assert.ok(a.engine.lastMovedAt >= before);
+  await a.engine.sync();
+  assert.equal(a.engine.moved, 0, "quiet again");
+});
+
+test("sync pace: every minute while things change, backing off to 8 minutes while quiet", async () => {
+  const { nextWait } = await import("../src/components/app/sharer.tsx");
+  assert.deepEqual([0, 1, 2, 3, 4, 10].map((q) => nextWait(q) / 60_000), [1, 2, 4, 8, 8, 8]);
+});
