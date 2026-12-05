@@ -1,4 +1,5 @@
 import { cropById } from "@uchibatake/content";
+import { rateLimiter, sameOrigin } from "@/lib/server/guard";
 
 /*
  * Plant diagnosis (07a → 07b), server side only: keys never reach the
@@ -14,28 +15,7 @@ const MAX_IMAGE_CHARS = 2_000_000; // ~1.5 MB of base64 (the phone shrinks it to
  * looks per ten minutes, so the free model key isn't spent by anyone else.
  * The counter is per server instance: a best-effort guard, not a quota system.
  */
-const WINDOW_MS = 10 * 60_000;
-const PER_WINDOW = 8;
-const hits = new Map<string, number[]>();
-function allowed(ip: string): boolean {
-  const now = Date.now();
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < WINDOW_MS);
-  if (recent.length >= PER_WINDOW) return false;
-  recent.push(now);
-  hits.set(ip, recent);
-  if (hits.size > 5000) hits.clear();
-  return true;
-}
-function sameOrigin(req: Request): boolean {
-  const host = req.headers.get("host");
-  const from = req.headers.get("origin") ?? req.headers.get("referer");
-  if (!host || !from) return false;
-  try {
-    return new URL(from).host === host;
-  } catch {
-    return false;
-  }
-}
+const allowed = rateLimiter(8, 10 * 60_000);
 const SYMPTOM_WORDS: Record<string, string> = { holes: "holes in leaves", yellow: "yellow leaves", spots: "spots", drooping: "drooping", other: "something else" };
 
 interface Provider {

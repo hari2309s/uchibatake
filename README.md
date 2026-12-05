@@ -161,6 +161,20 @@ For the daily note while the app is closed (optional):
 
 Without these, notes still arrive while the app is open.
 
+### The Offline licence (optional)
+
+Paid once, no account. A key is a signed note (licence id, product, how many phones, issue date: nothing about
+the buyer), checked on the phone with the public key the app ships with. A phone activates once, online: the
+server counts phones per licence (only a hash of a random phone id mixed with the licence id) and signs an
+activation the phone checks offline from then on. A phone that's online now and then asks whether its licence
+was refunded (the licence id only).
+
+1. `pnpm licence:keygen`; put both lines in `.env.local` and Vercel (`LICENCE_SECRET_KEY` server-only). Keep the
+   secret in a password manager too: a new pair makes every key sold so far unreadable.
+2. Run `supabase/migrations/20261206000000_uchi_licences.sql`.
+3. Until payments are integrated: `pnpm licence:issue --seats 5` signs a licence, records it, and prints the key
+   and its activation link (`--dry-run` to only print).
+
 Vercel: set the root directory to `apps/web`, add the two `NEXT_PUBLIC_SUPABASE_*` variables, and
 `ENABLE_EXPERIMENTAL_COREPACK=1` so the pinned pnpm is used.
 
@@ -172,7 +186,8 @@ Vercel: set the root directory to `apps/web`, add the two `NEXT_PUBLIC_SUPABASE_
 | `pnpm build` / `pnpm start` | Production build and server |
 | `pnpm lint` · `pnpm typecheck` | ESLint · TypeScript, across the workspace |
 | `pnpm check` | Lint, typecheck and build in one go |
-| `pnpm test` | Unit tests (content package and web) |
+| `pnpm test` | Unit tests (every package and web) |
+| `pnpm licence:keygen` · `pnpm licence:issue` | The Offline licence's signing pair · issue one licence |
 | `pnpm e2e:install` · `pnpm test:e2e` | Install Playwright's browser · browser tests (phone and desktop, light and dark; build first) |
 
 ## Where your data goes
@@ -202,8 +217,10 @@ apps/web/              Next.js app (App Router)
   src/lib/             data layer (Dexie repo, hooks, provider), weather, seasons, plans, rules
 packages/content/      curated, sourced content: crops (RHS, UNH, Johnny's) and their timing engine, shelter
                        (RHS), recipes, the 72 microseasons, local seasons
+packages/licence/      the Offline licence: signed keys and phone activations (Ed25519), checked with no server
+packages/plans/        what each plan (trial, Field, Field+, Offline) includes, and what it may reach online
 supabase/migrations/   sharing between phones (tables, row level security, invites, family roles, account
-                       deletion, readings) and the closed-app daily note
+                       deletion, readings), the closed-app daily note and the Offline licence
 ```
 
 Growing advice comes only from curated data with sources (each crop cites its pages); when we don't know, the

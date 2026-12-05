@@ -10,7 +10,9 @@
   },
   "scripts": {
     "test": "tsx test/run.mts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "keygen": "tsx scripts/keygen.mts",
+    "issue": "tsx --env-file-if-exists=../../.env.local scripts/issue.mts"
   },
   "devDependencies": {
     "@types/node": "^20.19.43",

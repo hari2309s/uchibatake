@@ -15,8 +15,8 @@ const nextConfig: NextConfig = {
   env: { NEXT_PUBLIC_BUILD: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12) || String(Date.now()) },
   /* config options here */
   cacheComponents: true,
-  // The curated content package ships TypeScript source.
-  transpilePackages: ["@uchibatake/content"],
+  // The workspace packages ship TypeScript source.
+  transpilePackages: ["@uchibatake/content", "@uchibatake/licence", "@uchibatake/plans"],
   partialPrefetching: true,
   async rewrites() {
     return {
