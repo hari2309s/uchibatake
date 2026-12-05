@@ -11,7 +11,7 @@ import { Seal } from "@/components/ui/seal";
 import { sowAndPick, YearRing } from "@/components/screens/year-ring";
 import { readSession, startDemo } from "@/lib/data/session";
 import { DEMO_AREA, DEMO_GROW } from "@/lib/demo/place";
-import { placeOf } from "@/lib/place-climate";
+import { placeOf } from "@/lib/place-of";
 import { setTheme } from "@/lib/theme";
 import { useThemePref } from "@/lib/use-theme";
 import { setMode, track } from "@/lib/analytics";

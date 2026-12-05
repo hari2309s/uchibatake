@@ -119,7 +119,7 @@ function Thumb({ id }: { id: string }) {
   return (
     <span className="block h-[72px] w-[72px] flex-none border border-rule bg-card p-1">
       {/* eslint-disable-next-line @next/next/no-img-element -- on-device Blob URLs */}
-      <img src={p.url} alt="" className="block h-full w-full object-cover" style={{ filter: "contrast(.92) saturate(.85) sepia(.08) brightness(1.03)" }} />
+      <img src={p.url} alt="" loading="lazy" decoding="async" className="block h-full w-full object-cover" style={{ filter: "contrast(.92) saturate(.85) sepia(.08) brightness(1.03)" }} />
     </span>
   );
 }

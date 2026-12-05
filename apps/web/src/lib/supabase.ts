@@ -1,4 +1,4 @@
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 /*
  * Supabase is only used for signing in (and, later, opt-in sync). Everything
@@ -11,12 +11,20 @@ const KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 /** True when this build has Supabase keys. Without them, guest and demo still work fully. */
 export const AUTH_CONFIGURED = !!(URL && KEY);
 
-let client: SupabaseClient | null = null;
+let client: Promise<SupabaseClient> | null = null;
 
-export function supabase(): SupabaseClient | null {
-  if (!AUTH_CONFIGURED || typeof window === "undefined") return null;
-  client ??= createClient(URL!, KEY!, {
-    auth: { flowType: "pkce", persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
-  });
+/**
+ * The client, loaded the first time it's needed (signing in, sharing, push): the
+ * library is large, and most pages (the landing page, guests, the demo) never use it.
+ */
+export function supabase(): Promise<SupabaseClient | null> {
+  if (!AUTH_CONFIGURED || typeof window === "undefined") return Promise.resolve(null);
+  client ??= import("@supabase/supabase-js").then(({ createClient }) =>
+    createClient(URL!, KEY!, {
+      auth: { flowType: "pkce", persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+    })
+  );
+  // A failed load (offline) is tried again next time.
+  client.catch(() => (client = null));
   return client;
 }

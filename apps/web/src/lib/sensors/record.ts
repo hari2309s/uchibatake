@@ -63,7 +63,8 @@ async function rollUpNight(db: FieldDB, sensor: Sensor, at: Date, outsideLow: nu
   if (!on) return;
   const from = `${addDays(on, -1)}T18`;
   const to = `${on}T08`;
-  const hours = (await db.sensor_hours.where("sensor_id").equals(sensor.id).toArray()).filter((h) => !h.deleted_at && h.hour >= from && h.hour <= to && h.temp_min !== null);
+  // Only that night's hours (indexed by hour), not every hour the sensor has ever recorded.
+  const hours = (await db.sensor_hours.where("hour").between(from, to, true, true).toArray()).filter((h) => h.sensor_id === sensor.id && !h.deleted_at && h.temp_min !== null);
   if (!hours.length) return;
   const low = Math.min(...hours.map((h) => h.temp_min!));
   const high = Math.max(...hours.map((h) => h.temp_max!));

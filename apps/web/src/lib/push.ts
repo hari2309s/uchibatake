@@ -59,7 +59,7 @@ async function syncPushNow(db: FieldDB, session: Session): Promise<void> {
   // A guest or the demo never changes the browser's push: it may belong to an account on this phone.
   if (session.kind !== "account") return;
   const reg = await registration();
-  const sb = supabase();
+  const sb = await supabase();
   const settings = await getSettings(db);
   const wake = settings.dailyRound ? wakeTime(settings.dailyRound) : null;
   // Quiet hours always win: not when the wake (or its catch-up hour) could fall in them.
@@ -92,7 +92,7 @@ export async function stopPushHere(): Promise<void> {
     const reg = await registration();
     const sub = await reg?.pushManager.getSubscription();
     if (sub) {
-      await supabase()?.rpc("uchi_drop_push", { p_endpoint: sub.endpoint });
+      await (await supabase())?.rpc("uchi_drop_push", { p_endpoint: sub.endpoint });
       await sub.unsubscribe();
     }
     await pointServiceWorkerAt(null);

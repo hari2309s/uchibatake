@@ -1,11 +1,11 @@
 import { track } from "../analytics";
-import { supabase } from "../supabase";
+import { AUTH_CONFIGURED, supabase } from "../supabase";
 import { getMeta, setMeta, type FieldDB } from "./db";
 import { createInvite, deleteAccount, joinWith, myField, share, type Membership } from "./remote";
 import { supabaseRemote } from "./remote";
 import { live, update } from "./repo";
 import type { Session } from "./session";
-import { forgetSharing, LAST_SHARED_KEY, RemoteError, SHARED_TABLES, SHARING_KEY, SyncEngine, type Sharing } from "./sync";
+import { forgetSharing, LAST_SHARED_KEY, RemoteError, SHARED_TABLES, SHARING_KEY, SyncEngine, type Remote, type Sharing } from "./sync";
 import type { Role, Row } from "./types";
 
 /*
@@ -17,12 +17,16 @@ const engines = new Map<string, SyncEngine>();
 
 /** The sync engine for this database, or null where sharing can't exist (no Supabase). */
 export function engineFor(db: FieldDB): SyncEngine | null {
-  const sb = supabase();
-  if (!sb) return null;
+  if (!AUTH_CONFIGURED || typeof window === "undefined") return null;
   let e = engines.get(db.name);
   if (!e) {
-    e = new SyncEngine(db, supabaseRemote(sb), () => getMeta<Sharing>(db, SHARING_KEY), async (s) => {
-      const m = await myField(sb);
+    // The client loads on the first sync, not with the page.
+    const remote: Remote = {
+      push: async (household, rows) => supabaseRemote(await client()).push(household, rows),
+      pull: async (household, after, limit) => supabaseRemote(await client()).pull(household, after, limit),
+    };
+    e = new SyncEngine(db, remote, () => getMeta<Sharing>(db, SHARING_KEY), async (s) => {
+      const m = await myField(await client());
       // Removed from the field (or it was deleted): stop sharing here; the field stays on this phone.
       if (!m || m.household !== s.household) {
         await forgetSharing(db);
@@ -36,8 +40,8 @@ export function engineFor(db: FieldDB): SyncEngine | null {
   return e;
 }
 
-const client = () => {
-  const sb = supabase();
+const client = async () => {
+  const sb = await supabase();
   if (!sb) throw new Error("Sharing needs Supabase");
   return sb;
 };
@@ -66,7 +70,7 @@ export type ShareResult = { ok: true } | { other: Membership };
  * already shares a different field, nothing changes and that one is returned.
  */
 export async function turnOnSharing(db: FieldDB, session: Extract<Session, { kind: "account" }>, householdId: string): Promise<ShareResult> {
-  const sb = client();
+  const sb = await client();
   const m = await share(sb, householdId);
   if (m.household !== householdId) return { other: m };
   // Same id, but this phone has never shared and the share already has rows: another phone of this
@@ -106,13 +110,13 @@ export async function adoptSharedField(db: FieldDB, m: Membership): Promise<void
 
 /** The account's shared field, brought to this phone (after a join that couldn't finish, or a second phone). */
 export async function adoptMyField(db: FieldDB): Promise<boolean> {
-  const m = await myField(client());
+  const m = await myField(await client());
   if (!m) return false;
   await adoptSharedField(db, m);
   return true;
 }
 
-async function hasRows(sb: ReturnType<typeof client>, household: string): Promise<boolean> {
+async function hasRows(sb: Awaited<ReturnType<typeof client>>, household: string): Promise<boolean> {
   const { count, error } = await sb.from("uchi_rows").select("id", { count: "exact", head: true }).eq("household_id", household);
   if (error) throw new RemoteError(error.message, "other");
   return (count ?? 0) > 0;
@@ -125,7 +129,7 @@ export async function turnOffSharing(db: FieldDB): Promise<void> {
 
 /** A phone signing in with no field yet: if the account shares one, bring it here. */
 export async function restoreOnSignIn(db: FieldDB): Promise<boolean> {
-  const sb = supabase();
+  const sb = await supabase();
   if (!sb || (await live(db.households)).length) return false;
   const m = await myField(sb).catch(() => null);
   if (!m) return false;
@@ -139,19 +143,19 @@ export async function restoreOnSignIn(db: FieldDB): Promise<boolean> {
 
 /** M13 "Join the field": the family's field replaces the one on this phone. */
 export async function joinFamily(db: FieldDB, code: string): Promise<void> {
-  const m = await joinWith(client(), code);
+  const m = await joinWith(await client(), code);
   await adoptSharedField(db, m);
 }
 
 /** "Send a link": the invite URL for one member of the family. */
 export async function inviteLink(role: "editor" | "helper", memberId: string, inviterName: string | null): Promise<string> {
-  const code = await createInvite(client(), role, memberId, inviterName);
+  const code = await createInvite(await client(), role, memberId, inviterName);
   return new URL(`/join/${code}`, location.origin).toString();
 }
 
 /** M17b: removes the account on the server (and the shared field, if no one else is in it). */
 export async function deleteAccountEverywhere(): Promise<void> {
-  await deleteAccount(client());
+  await deleteAccount(await client());
 }
 
 export const isSharing = async (db: FieldDB) => !!(await getMeta<Sharing>(db, SHARING_KEY));

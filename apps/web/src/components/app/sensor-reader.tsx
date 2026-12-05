@@ -12,7 +12,6 @@ import { hubFor, hubStates, reportedAt, valueOf, type Hub, type HubState } from 
 import { QUIET_MS } from "@/lib/sensors/words";
 import { BT_KEY, deviceFor, onDevices } from "@/lib/sensors/live";
 import { recordSample, type Sample } from "@/lib/sensors/record";
-import { demoTick } from "@/lib/demo/sensors";
 
 const HUB_EVERY_MS = 5 * 60_000;
 const BT_EVERY_MS = 60_000;
@@ -45,8 +44,12 @@ export function SensorReader() {
 
   useEffect(() => {
     if (!demo) return;
-    void demoTick(db);
-    const t = setInterval(() => void demoTick(db), HUB_EVERY_MS);
+    // The demo's pretend sensors (and the story they belong to) load only in the demo; quiet while hidden.
+    const tick = () => {
+      if (document.visibilityState === "visible") void import("@/lib/demo/sensors").then(({ demoTick }) => demoTick(db));
+    };
+    tick();
+    const t = setInterval(tick, HUB_EVERY_MS);
     return () => clearInterval(t);
   }, [db, demo]);
 

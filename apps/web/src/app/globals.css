@@ -83,8 +83,8 @@
   --color-shu: var(--shu);
   --color-on-ink: var(--on-ink);
   --color-scrim: var(--scrim);
-  --font-mincho: var(--font-shippori), "Hiragino Mincho ProN", "Yu Mincho", serif;
-  --font-gothic: var(--font-zen-kaku), "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
+  --font-mincho: var(--font-shippori), var(--font-shippori-jp), "Hiragino Mincho ProN", "Yu Mincho", serif;
+  --font-gothic: var(--font-zen-kaku), var(--font-zen-kaku-jp), "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
   --font-sans: var(--font-gothic);
   --font-serif: var(--font-mincho);
 }

@@ -85,7 +85,7 @@ function MemberForm({ member, onDone, asking, setAsking }: { member: Member | nu
       if (member) {
         // A role change for someone on their own phone goes to the server first.
         if (fields.role !== member.role && member.user_id && (await shared())) {
-          const sb = supabase();
+          const sb = await supabase();
           if (sb) await setMemberRole(sb, member.user_id, fields.role === "editor" ? "editor" : "helper");
         }
         await update(db.members, member.id, fields);
@@ -107,7 +107,7 @@ function MemberForm({ member, onDone, asking, setAsking }: { member: Member | nu
     setProblem(null);
     try {
       if (member.user_id && (await shared())) {
-        const sb = supabase();
+        const sb = await supabase();
         if (sb) await removeMember(sb, member.user_id);
       }
       await remove(db.members, member.id);

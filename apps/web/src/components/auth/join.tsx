@@ -48,15 +48,11 @@ export function JoinRoute({ params }: { params: Promise<{ code: string }> }) {
 
   useEffect(() => {
     if (session?.kind !== "account" || !valid) return;
-    const sb = supabase();
     let gone = false;
-    if (!sb) {
-      queueMicrotask(() => !gone && setPreview("failed"));
-      return () => {
-        gone = true;
-      };
-    }
-    previewInvite(sb, code).then(
+    supabase().then((sb) => {
+      if (!sb) throw new Error("no sign-in here");
+      return previewInvite(sb, code);
+    }).then(
       (p) => !gone && setPreview(p),
       () => !gone && setPreview("failed")
     );

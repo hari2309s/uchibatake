@@ -4,7 +4,9 @@
  * Stored per device; each kind has its own database. If the browser blocks
  * storage, the session still works for this page (kept in memory).
  */
-import { forgetFieldDB } from "./db";
+
+/** The database code loads only when a field is cleared (session state is read on every page, the landing page too). */
+const forgetFieldDB = async (id: string) => (await import("./db")).forgetFieldDB(id);
 
 export type Session =
   | { kind: "guest"; id: string }

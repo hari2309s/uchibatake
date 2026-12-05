@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { BrokenEnso } from "@/components/ui/enso";
 import { Column } from "@/components/ui/shell";
 import { isoDate } from "../dates";
-import { seedDemo } from "../demo/seed";
 import { openFieldDB, type FieldDB } from "./db";
 import { create, live } from "./repo";
 import { readSession, subscribeSession, type Session } from "./session";
@@ -37,7 +36,8 @@ export function useSession(): Session | null | undefined {
  */
 async function ensureHousehold(db: FieldDB, session: Session): Promise<string> {
   if (session.kind === "demo") {
-    if (!(await live(db.households))[0]) await seedDemo(db);
+    // The demo's story is loaded only when it's first opened: guests and accounts never need it.
+    if (!(await live(db.households))[0]) await (await import("../demo/seed")).seedDemo(db);
     return (await live(db.households))[0].id;
   }
   const id = session.id;

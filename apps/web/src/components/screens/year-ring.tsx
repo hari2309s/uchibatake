@@ -1,12 +1,9 @@
 "use client";
 
-import { PageLoader } from "@/components/ui/page-loader";
-import { placeOf } from "@/lib/place-climate";
-import { almanacDay, cropById, MICROSEASONS, microseasonEnd, microseasonFor, SEASON_TABLES, SOLAR_TERMS, windowMicroseasons, windowsFor, type Place, type SeasonTable } from "@uchibatake/content";
+// The ring and its data, with no database: the landing page draws it too. The app screen is growing-year.tsx.
+import { almanacDay, cropById, MICROSEASONS, microseasonEnd, SOLAR_TERMS, windowMicroseasons, windowsFor, type Place, type SeasonTable } from "@uchibatake/content";
 import { useId, useRef, useState } from "react";
-import { useHousehold, usePlantings } from "@/lib/data/hooks";
 import { parseIsoDate } from "@/lib/dates";
-import { useToday } from "@/lib/use-today";
 import { listWords } from "@/lib/words";
 
 const C = 170;
@@ -28,27 +25,6 @@ const STYLES = [
   { w: 4, dash: "10 6" },
   { w: 4, dash: "1 7" },
 ];
-
-/** 08 / C05 The growing year: local seasons as the outer band, 72 microseasons as ticks, sow and harvest dots. */
-export function GrowingYear() {
-  const household = useHousehold();
-  const plantings = usePlantings();
-  const today = useToday();
-  if (!household || !today || !plantings) return <PageLoader />;
-  const now = microseasonFor(today.slice(5)).index;
-  const table: SeasonTable | undefined = (household.season_table ? SEASON_TABLES[household.season_table] : undefined) ?? household.seasons ?? undefined;
-  const place = placeOf(household);
-  const { sow, pick } = sowAndPick(plantings.filter((p) => p.crop_id && p.status === "growing").map((p) => p.crop_id!), place);
-  return (
-    <div className="pb-9">
-      <div className="rise flex flex-col gap-2 px-8 pt-[30px]">
-        <h1 className="font-mincho text-[34px] font-normal">The growing year</h1>
-        <p className="text-[16px] text-ink-soft">Every microseason, and what your family does in each.</p>
-      </div>
-      <YearRing now={now} table={table} sow={sow} pick={pick} />
-    </div>
-  );
-}
 
 /** Sow and harvest names per microseason, for these crops in this place. */
 export function sowAndPick(cropIds: string[], place: Place | null): { sow: string[][]; pick: string[][] } {
