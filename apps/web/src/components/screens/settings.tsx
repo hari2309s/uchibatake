@@ -29,6 +29,9 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { ANALYTICS_ON, setConsent, track } from "@/lib/analytics";
 import { useConsent } from "@/lib/use-analytics";
 import { getMeta } from "@/lib/data/db";
+import { useOfflineMode } from "@/lib/offline-mode";
+import { LICENCE_ON, usePlan } from "@/lib/licence";
+import { whyNot } from "@uchibatake/plans";
 
 const head = "px-8 pt-7 text-[15px] font-normal uppercase tracking-[.16em] text-ink-soft";
 
@@ -53,6 +56,8 @@ export function SettingsView() {
   const [deleting, setDeleting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  const offline = useOfflineMode();
+  const plan = usePlan();
   if (!settings || !household) return <PageLoader />;
   const set = (p: Partial<S>) => void setSettings(db, p);
   // A note only counts as on when the phone allows notes: otherwise the switch shows off, and turning it on asks.
@@ -111,6 +116,11 @@ export function SettingsView() {
         <Row label="Language" i={3}>
           <span className="text-[16px] text-ink-soft">English</span>
         </Row>
+        {LICENCE_ON ? (
+          <Link href="/licence" className="rise tap flex min-h-14 items-center justify-between border-b border-rule text-[17px]" style={{ "--i": 3 } as React.CSSProperties}>
+            Plan <span className="text-[16px] text-ink-soft">{plan === "offline" ? "Offline ›" : "I have a licence ›"}</span>
+          </Link>
+        ) : null}
       </div>
 
       <h2 className={head}>Notes from the field</h2>
@@ -138,6 +148,7 @@ export function SettingsView() {
             : pushOn
               ? "The daily note comes even when Uchibatake is closed, at the time you chose (with a frost line if tonight freezes). The evening frost warning comes while the app is open. Never during quiet hours."
               : "Notes arrive while Uchibatake is open or running on this phone. Never during quiet hours."}
+          {offline ? ` ${whyNot("offline", "closed-app-notes")}` : null}
         </p>
         {note ? (
           <p role="status" className="pt-2 text-[16px] text-ink-soft">
@@ -168,7 +179,8 @@ export function SettingsView() {
         <Link href="/privacy" className="rise tap flex min-h-14 items-center justify-between border-b border-rule text-[17px]" style={{ "--i": 8 } as React.CSSProperties}>
           Privacy <span aria-hidden>›</span>
         </Link>
-        {ANALYTICS_ON ? (
+        {/* Offline mode: no analytics at all, so no switch. */}
+        {ANALYTICS_ON && !offline ? (
           <>
             <Row label="Help improve Uchibatake" i={9}>
               <Switch label="Help improve Uchibatake" checked={consent === "yes"} onChange={(on) => setConsent(on ? "yes" : "no")} />

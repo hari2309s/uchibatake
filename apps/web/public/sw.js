@@ -19,7 +19,7 @@ const STATIC = `uchibatake-static-${BUILD}`;
 
 /** Every page of the app, as served (kept in step with the app folder: test/offline.test.mts checks). */
 const APP_PAGES = [
-  "/", "/welcome", "/privacy", "/sign-in", "/sign-in/sent", "/join",
+  "/", "/welcome", "/privacy", "/licence", "/sign-in", "/sign-in/sent", "/join",
   "/start/where", "/start/sun", "/start/location", "/start/family", "/start/experience", "/start/plan",
   "/add", "/family", "/grow", "/grow/setup", "/journal", "/journal/new", "/journal/seeds", "/journal/year",
   "/profile", "/recipes", "/reminders", "/sensors", "/sensors/new", "/settings", "/spaces", "/spaces/new", "/week", "/year",

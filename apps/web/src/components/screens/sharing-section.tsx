@@ -10,6 +10,8 @@ import type { Membership } from "@/lib/data/remote";
 import { engineFor, turnOffSharing, turnOnSharing, adoptSharedField } from "@/lib/data/sharing";
 import { LAST_SHARED_KEY, SHARING_KEY, type Sharing, type SyncStatus } from "@/lib/data/sync";
 import { AUTH_CONFIGURED } from "@/lib/supabase";
+import { useOfflineMode } from "@/lib/offline-mode";
+import { whyNot } from "@uchibatake/plans";
 
 const IDLE: SyncStatus = { state: "idle", note: null };
 const ROLE = { owner: "You look after it", editor: "You can edit everything", helper: "You help out" } as const;
@@ -25,6 +27,7 @@ function ago(ms: number, now: number): string {
 /** M17 › Share between phones. Opt-in; every sentence is what the code does. */
 export function SharingSection() {
   const { db, session, householdId } = useData();
+  const offline = useOfflineMode();
   const sharing = useLiveQuery(() => getMeta<Sharing>(db, SHARING_KEY), [db]);
   const last = useLiveQuery(() => getMeta<number>(db, LAST_SHARED_KEY), [db]);
   const engine = engineFor(db);
@@ -39,6 +42,12 @@ export function SharingSection() {
   }, []);
 
   const p = "text-[17px] leading-[1.6] text-ink-body";
+  if (offline)
+    return (
+      <div className="px-8 pt-2">
+        <p className={p}>{whyNot("offline", "share-server")}</p>
+      </div>
+    );
   if (session.kind !== "account" || !AUTH_CONFIGURED)
     return (
       <div className="px-8 pt-2">

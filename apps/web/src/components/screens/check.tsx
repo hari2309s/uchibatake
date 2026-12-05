@@ -18,6 +18,8 @@ import { addDays, parseIsoDate } from "@/lib/dates";
 import { diagnose, shrink, SYMPTOMS, type Diagnosis, type Symptom } from "@/lib/diagnose";
 import { useToday } from "@/lib/use-today";
 import { plantName } from "./parts";
+import { useOfflineMode } from "@/lib/offline-mode";
+import { whyNot } from "@uchibatake/plans";
 
 const NUMERALS = ["一", "二", "三", "四"];
 
@@ -35,7 +37,23 @@ function Corners() {
 }
 
 /** 07a Something looks wrong? → 07b what it probably is, and what to do, gentlest first. */
+/** 07a: the plant photo check. Offline mode (the one-time licence) says why it isn't included, in words. */
 export function CheckPlant({ id }: { id: string }) {
+  const offline = useOfflineMode();
+  if (offline)
+    return (
+      <div className="pb-10">
+        <BackBar href={`/plants/${id}`} label="Back" />
+        <h1 className="rise px-8 pt-2 font-mincho text-[30px] font-normal">Something looks wrong?</h1>
+        <p className="rise px-8 pt-4 text-[17px] leading-[1.6] text-ink-body" style={{ "--i": 1 } as React.CSSProperties}>
+          {whyNot("offline", "photo-check")}
+        </p>
+      </div>
+    );
+  return <CheckPlantFlow id={id} />;
+}
+
+function CheckPlantFlow({ id }: { id: string }) {
   const { db } = useData();
   const router = useRouter();
   const p = usePlanting(id);

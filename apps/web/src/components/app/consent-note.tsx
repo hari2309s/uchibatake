@@ -3,6 +3,7 @@
 import { ANALYTICS_ON, setConsent } from "@/lib/analytics";
 import { useConsent } from "@/lib/use-analytics";
 import { cn } from "@/components/ui/cn";
+import { useOfflineMode } from "@/lib/offline-mode";
 
 /**
  * Asks once, calmly, before any analytics (EU: consent first). Nothing is
@@ -10,7 +11,9 @@ import { cn } from "@/components/ui/cn";
  */
 export function ConsentNote({ className, floating = false }: { className?: string; floating?: boolean }) {
   const consent = useConsent();
-  if (!ANALYTICS_ON || consent !== null) return null;
+  // Offline mode (the one-time licence): no analytics at all, so nothing to ask.
+  const offline = useOfflineMode();
+  if (!ANALYTICS_ON || offline || consent !== null) return null;
   return (
     <>
     {/* Floating over a page: room at the end, so nothing stays hidden under it until it's answered. */}

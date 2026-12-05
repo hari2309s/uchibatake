@@ -11,6 +11,8 @@ import { useData } from "@/lib/data/provider";
 import { create } from "@/lib/data/repo";
 import { engineFor, inviteLink, isSharing, turnOnSharing } from "@/lib/data/sharing";
 import { AUTH_CONFIGURED } from "@/lib/supabase";
+import { useOfflineMode } from "@/lib/offline-mode";
+import { whyNot } from "@uchibatake/plans";
 
 const NEW = "new";
 type Role = "helper" | "editor";
@@ -22,6 +24,7 @@ type Role = "helper" | "editor";
  */
 export function InviteSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { db, session, householdId } = useData();
+  const offline = useOfflineMode();
   const members = useMembers();
   const [who, setWho] = useState<string>(NEW);
   const [name, setName] = useState("");
@@ -38,18 +41,20 @@ export function InviteSheet({ open, onClose }: { open: boolean; onClose: () => v
     onClose();
   };
 
-  if (session.kind !== "account" || !AUTH_CONFIGURED)
+  if (offline || session.kind !== "account" || !AUTH_CONFIGURED)
     return (
       <Sheet open={open} onClose={close} title="Invite someone">
         <div className="flex flex-col gap-4 px-8 pb-[34px] pt-3">
           <p className="text-[17px] leading-[1.6] text-ink-body">
-            {session.kind === "demo"
+            {offline
+              ? whyNot("offline", "share-server")
+              : session.kind === "demo"
               ? "The demo can't send invites. Start your own field and sign in to share it."
               : !AUTH_CONFIGURED
                 ? "Sharing isn't set up on this copy of Uchibatake."
                 : "Invites need an account, so your field can be shared between phones. Your plants come with you when you sign in."}
           </p>
-          {session.kind === "guest" && AUTH_CONFIGURED ? <ButtonLink href="/sign-in">Sign in</ButtonLink> : null}
+          {session.kind === "guest" && AUTH_CONFIGURED && !offline ? <ButtonLink href="/sign-in">Sign in</ButtonLink> : null}
         </div>
       </Sheet>
     );

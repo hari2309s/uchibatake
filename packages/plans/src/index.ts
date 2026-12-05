@@ -68,7 +68,7 @@ export const PLAN_NAMES: Record<Plan, string> = {
 const NOT_OFFLINE: Partial<Record<Feature, string>> = {
   "photo-check": "The plant photo check needs our servers, so Offline doesn't include it. Field and Field+ do.",
   "closed-app-notes": "Notes while the app is closed need our servers, so Offline doesn't include them. Field and Field+ do.",
-  "share-server": "Sharing between phones away from home needs an account (Field+). Offline shares phone to phone, at home.",
+  "share-server": "Sharing between phones away from home needs an account (Field+). With Offline, phones will share at home, phone to phone (coming).",
 };
 
 /** The plain reason a feature isn't here, for the place it would be ("Field+ includes sensors."). */

@@ -35,7 +35,7 @@ type Region = keyof typeof PRICES;
 const FAQ: [string, string][] = [
   ["Do I need a garden?", "No. A windowsill or one pot on a balcony is enough. Tell it the space you have and it suggests plants that suit it."],
   ["What happens after the trial?", "Payments aren't open yet, so for now the app is free to use. When they open: 14 days of Field+ free, with no card asked for, so nothing is charged. After that, your field stays readable on your phone; choose Field, Field+ or Offline to keep adding to it."],
-  ['What does "offline" mean exactly?', "Offline is a one-time purchase with no account and no subscription. Everything that runs on the phone is included. Phone-to-phone family sharing is coming: phones will pair once by scanning a code, then catch up over home Wi-Fi when they're together. It doesn't include the plant photo check, notes while the app is closed, or sharing away from home."],
+  ['What does "offline" mean exactly?', "Offline is a one-time purchase with no account and no subscription. Everything that runs on the phone is included. Phone-to-phone family sharing is coming: phones will pair once by scanning a code, then catch up over home Wi-Fi when they're together. It doesn't include the plant photo check, notes while the app is closed, or sharing away from home. Switching it on needs a connection once. After that it goes online only for the weather forecast and, now and then, to check the licence wasn't refunded; it never needs to."],
   ["Can my family share one field?", "Yes. With Field+, between phones anywhere. With Offline, phone to phone at home (coming). Everyone gets a mark and their own small jobs, and children have a simple view."],
   ["Is my data sold?", "No. There are no ads and nothing is sold. Your field lives on your phone, sharing is your choice, and you can export everything as a ZIP."],
   ["Which countries is the advice for?", "Europe and the US, for now. Seasons and planting dates are worked out from 30 years of local temperatures. Where there's no source for your climate, the app says so instead of guessing."],
@@ -795,6 +795,9 @@ function Pricing() {
           <button type="button" disabled aria-describedby="pay-soon" className={soon}>
             Buy Offline
           </button>
+          <Link href="/licence" className="tap -mt-2 flex min-h-11 items-center justify-center text-[16px] text-ink-soft underline underline-offset-4">
+            I have a licence
+          </Link>
         </article>
       </div>
       <div {...rise(0)} className="flex flex-col gap-1.5 border-t border-rule pt-[18px]">

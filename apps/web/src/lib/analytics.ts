@@ -1,4 +1,5 @@
 import type { PostHog } from "posthog-js";
+import { offlineMode } from "./offline-mode";
 
 /*
  * Analytics and feature flags (PostHog, EU cloud, through our own /ingest
@@ -102,13 +103,24 @@ const cleanAll = (o: unknown, depth = 0): void => {
 };
 
 type Mode = "demo" | "guest" | "account" | "site";
+
+/** Analytics and flags at all: a key in this build, and not Offline mode (the one-time licence: no analytics, ever). */
+const on = () => ANALYTICS_ON && !offlineMode();
+
+/** Offline mode switched on in this visit: stop at once, and forget this browser's random id. */
+export function stopAnalytics(): void {
+  if (!ph) return;
+  ph.opt_out_capturing();
+  ph.set_config({ persistence: "memory" });
+  ph.reset();
+}
 let mode: Mode | null = null;
 let loading: Promise<PostHog | null> | null = null;
 let ph: PostHog | null = null;
 
 /** Fetches and starts PostHog once, in the mode the family chose. Null without a key, or if it can't load (offline). */
 function load(): Promise<PostHog | null> {
-  if (!ANALYTICS_ON || typeof window === "undefined") return Promise.resolve(null);
+  if (!on() || typeof window === "undefined") return Promise.resolve(null);
   loading ??= import("posthog-js")
     .then(({ default: posthog }) => {
       const yes = readConsent() === "yes";
@@ -201,7 +213,7 @@ const queue: [string, Record<string, unknown> | undefined][] = [];
 
 /** Records a named event (only after yes; otherwise nothing is loaded or sent). */
 export function track<E extends keyof Events>(name: E, props?: Events[E]): void {
-  if (!ANALYTICS_ON || readConsent() !== "yes") return;
+  if (!on() || readConsent() !== "yes") return;
   if (ph) return void ph.capture(name, props as Record<string, unknown> | undefined);
   if (queue.length < 50) queue.push([name, props as Record<string, unknown> | undefined]);
   void load();
@@ -243,14 +255,15 @@ function saveFlags(next: Record<string, string | boolean>) {
 
 /** A feature flag: its last known value (kept on the device, so offline too), or undefined if never known. */
 export function flagEnabled(key: string): boolean | undefined {
-  if (!ANALYTICS_ON) return undefined;
+  // Offline mode: never asked, so every flag is at its built-in default.
+  if (!on()) return undefined;
   const v = cachedFlags()[key];
   return v === undefined ? undefined : !!v;
 }
 
 /** Subscribing (a screen reading a flag) fetches PostHog if needed, so the flags get refreshed. */
 export function subscribeFlags(l: () => void): () => void {
-  if (!ANALYTICS_ON) return () => undefined;
+  if (!on()) return () => undefined;
   flagListeners.add(l);
   // Another tab (or the installed app) fetched newer values.
   const onStorage = (e: StorageEvent) => {

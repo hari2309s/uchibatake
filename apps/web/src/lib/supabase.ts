@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { offlineMode } from "./offline-mode";
 
 /*
  * Supabase is only used for signing in (and, later, opt-in sync). Everything
@@ -18,7 +19,8 @@ let client: Promise<SupabaseClient> | null = null;
  * library is large, and most pages (the landing page, guests, the demo) never use it.
  */
 export function supabase(): Promise<SupabaseClient | null> {
-  if (!AUTH_CONFIGURED || typeof window === "undefined") return Promise.resolve(null);
+  // Offline mode (the one-time licence): no account, so never our auth server.
+  if (!AUTH_CONFIGURED || typeof window === "undefined" || offlineMode()) return Promise.resolve(null);
   client ??= import("@supabase/supabase-js").then(({ createClient }) =>
     createClient(URL!, KEY!, {
       auth: { flowType: "pkce", persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },

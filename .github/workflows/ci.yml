@@ -30,7 +30,11 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       # No secrets here: the build runs without Supabase, push or analytics keys, as a fresh clone would.
+      # The licence screens are built with the TEST-ONLY public key (apps/web/e2e/licence-test-keys.ts),
+      # so the browser tests can switch a licence on end to end.
       - run: pnpm build
+        env:
+          NEXT_PUBLIC_LICENCE_PUBLIC_KEY: f5w3Au68RdjRZUI2Ij7LpL4E_AgAu8mveNPHgxh1_9U
       - name: Cache the Playwright browser
         uses: actions/cache@v4
         id: pw

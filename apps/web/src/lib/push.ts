@@ -1,6 +1,7 @@
 "use client";
 
 import { getMeta, setMeta, type FieldDB } from "./data/db";
+import { offlineMode } from "./offline-mode";
 import { getSettings } from "./data/repo";
 import type { Session } from "./data/session";
 import { isQuiet, notesAllowed } from "./notify";
@@ -65,7 +66,8 @@ async function syncPushNow(db: FieldDB, session: Session): Promise<void> {
   // Quiet hours always win: not when the wake (or its catch-up hour) could fall in them.
   const quiet = (min: number) => isQuiet(new Date(2026, 0, 1, Math.floor(min / 60) % 24, min % 60), settings.quietHours);
   const start = wake ? wake.hour * 60 + wake.minute : 0;
-  const want = !!reg && !!sb && PUSH_CONFIGURED && notesAllowed() && !!wake && !quiet(start) && !quiet(start + CATCH_UP_MIN - 1);
+  // Offline mode: no notes from our server (want is false, so a subscription from before is dropped).
+  const want = !!reg && !!sb && PUSH_CONFIGURED && !offlineMode() && notesAllowed() && !!wake && !quiet(start) && !quiet(start + CATCH_UP_MIN - 1);
   const existing = reg ? await reg.pushManager.getSubscription() : null;
   if (!want) {
     if (existing) {

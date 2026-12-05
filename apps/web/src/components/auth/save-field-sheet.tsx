@@ -10,6 +10,7 @@ import { AUTH_CONFIGURED } from "@/lib/supabase";
 import { numberWord } from "@/lib/words";
 import { useLiveQuery } from "dexie-react-hooks";
 import { EmailSheet, GoogleButton } from "./sign-in-actions";
+import { useOfflineMode } from "@/lib/offline-mode";
 
 const DISMISSED = "saveFieldDismissedAt";
 
@@ -24,7 +25,9 @@ export function SaveFieldSheet() {
   const dismissed = useLiveQuery(() => getMeta<number>(db, DISMISSED), [db], 0);
   const [emailOpen, setEmailOpen] = useState(false);
   const growing = plantings?.filter((p) => p.status === "growing").length ?? 0;
-  const open = AUTH_CONFIGURED && session.kind === "guest" && growing >= 2 && dismissed === undefined && !emailOpen;
+  // Offline mode (the one-time licence): no account to save to.
+  const offline = useOfflineMode();
+  const open = AUTH_CONFIGURED && !offline && session.kind === "guest" && growing >= 2 && dismissed === undefined && !emailOpen;
 
   return (
     <>

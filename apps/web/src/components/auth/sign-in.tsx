@@ -11,6 +11,7 @@ import { parseIsoDate } from "@/lib/dates";
 import { AUTH_CONFIGURED } from "@/lib/supabase";
 import { setMode, track } from "@/lib/analytics";
 import { useToday } from "@/lib/use-today";
+import { useOfflineMode } from "@/lib/offline-mode";
 import { BrandMark, VerticalWordmark } from "./brand";
 import { EmailSheet, GoogleButton } from "./sign-in-actions";
 
@@ -20,6 +21,8 @@ export function SignIn({ openEmail = false }: { openEmail?: boolean }) {
   const today = useToday();
   const [emailOpen, setEmailOpen] = useState(openEmail && AUTH_CONFIGURED);
   const [exploreOpen, setExploreOpen] = useState(false);
+  // Offline mode (the one-time licence): no accounts, so no sign-in to offer.
+  const offline = useOfflineMode();
   const ms = today ? microseasonFor(today.slice(5)) : null;
   const dateLabel = today ? parseIsoDate(today).toLocaleDateString("en-GB", { day: "numeric", month: "long" }).toUpperCase() : "";
 
@@ -44,7 +47,7 @@ export function SignIn({ openEmail = false }: { openEmail?: boolean }) {
         ) : null}
       </div>
       <div className="rise mt-auto flex flex-col gap-2.5 px-8 pb-[30px] pt-8" style={{ "--i": 6 } as React.CSSProperties}>
-        {AUTH_CONFIGURED ? (
+        {AUTH_CONFIGURED && !offline ? (
           <>
             <GoogleButton />
             <Button variant="outline" className="h-[54px] border-rule" onClick={() => setEmailOpen(true)}>

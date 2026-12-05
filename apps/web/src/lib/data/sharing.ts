@@ -1,5 +1,6 @@
 import { track } from "../analytics";
 import { AUTH_CONFIGURED, supabase } from "../supabase";
+import { offlineMode } from "../offline-mode";
 import { getMeta, setMeta, type FieldDB } from "./db";
 import { createInvite, deleteAccount, joinWith, myField, share, type Membership } from "./remote";
 import { supabaseRemote } from "./remote";
@@ -17,7 +18,7 @@ const engines = new Map<string, SyncEngine>();
 
 /** The sync engine for this database, or null where sharing can't exist (no Supabase). */
 export function engineFor(db: FieldDB): SyncEngine | null {
-  if (!AUTH_CONFIGURED || typeof window === "undefined") return null;
+  if (!AUTH_CONFIGURED || typeof window === "undefined" || offlineMode()) return null;
   let e = engines.get(db.name);
   if (!e) {
     // The client loads on the first sync, not with the page.
