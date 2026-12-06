@@ -1,0 +1,60 @@
+import { deg } from "./forecast.ts";
+import { tasksForDay } from "./queries.ts";
+import type { Notice, Settings, Task } from "./types.ts";
+
+/*
+ * Gentle notes (M05), in words: the daily note and the frost warning. The same
+ * words and rules whether the note comes from the open app (apps/web/src/lib/notify.ts)
+ * or from the service worker while the app is closed (apps/web/src/sw/sw.ts).
+ */
+
+const minutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
+
+/** "HH:MM" as minutes since midnight. */
+export const clockMinutes = minutes;
+
+/** Quiet hours wrap midnight (21:00 to 07:00). */
+export function isQuiet(now: Date, q: Settings["quietHours"]): boolean {
+  const m = now.getHours() * 60 + now.getMinutes();
+  const from = minutes(q.from);
+  const to = minutes(q.to);
+  return from <= to ? m >= from && m < to : m >= from || m < to;
+}
+
+/** The jobs still open today: the ones Home shows, not done. */
+export const openToday = (tasks: Task[], today: string): Task[] => tasksForDay(tasks, today).filter((t) => !t.done_at);
+
+/** The daily note's line about the jobs ("One small thing: water the windowsill."), or null when there are none. */
+export function jobsLine(open: Pick<Task, "title">[]): string | null {
+  if (!open.length) return null;
+  if (open.length === 1) {
+    const t = open[0].title;
+    return `One small thing: ${t.charAt(0).toLowerCase()}${t.slice(1)}.`;
+  }
+  return `${open.length} small things today. No rush.`;
+}
+
+/** The evening frost warning's line ("Down to −2°. 2 things before dark."). */
+export function frostWarningBody(notice: Pick<Notice, "low" | "checklist">, units: "C" | "F" | undefined): string {
+  const left = notice.checklist.filter((c) => !c.done_at).length;
+  return `${notice.low !== null ? `Down to ${deg(notice.low, units)}. ` : ""}${left ? `${left} ${left === 1 ? "thing" : "things"} before dark.` : "Everything's done."}`;
+}
+
+export interface Note {
+  title: string;
+  body: string;
+  url: string;
+}
+
+/**
+ * The note woken by the daily push (the app is closed). A push must always show something,
+ * so with no jobs it says the field is resting. Frost leads: today's frost notice, or the
+ * forecast's low tonight (lowTonight), when frost warnings are on.
+ */
+export function closedAppNote(input: { tasks: Task[]; notices: Notice[]; today: string; units: "C" | "F"; frostWarnings: boolean; lowTonight: number | null }): Note {
+  const jobs = jobsLine(openToday(input.tasks, input.today)) ?? "Nothing to do today. The field is resting.";
+  const notice = input.notices.find((n) => !n.deleted_at && n.kind === "frost" && n.for_date === input.today);
+  const low = !input.frostWarnings ? null : notice && notice.low !== null ? notice.low : input.lowTonight;
+  if (low !== null && low <= 0) return { title: "Frost tonight", body: `Down to ${deg(low, input.units)}. ${jobs}`, url: notice ? `/notice/${notice.id}` : "/" };
+  return { title: "Today in the field", body: jobs, url: "/" };
+}

@@ -2,6 +2,7 @@ import type { Table } from "dexie";
 import { getMeta, setMeta, type FieldDB } from "./db";
 import { track } from "../analytics";
 import { DEFAULT_SETTINGS, type Harvest, type JournalEntry, type New, type Notice, type Planting, type Reading, type Row, type Seed, type Sensor, type Settings, type Space, type Task } from "@uchibatake/core/types";
+import { SETTINGS_KEY } from "@/sw/shared";
 
 /**
  * Every local write goes through here, so each change is stamped
@@ -208,11 +209,11 @@ export async function toggleNoticeItem(db: FieldDB, noticeId: string, itemId: st
 // ── Settings (device only) ──────────────────────────────────────────────────
 
 export async function getSettings(db: FieldDB): Promise<Settings> {
-  return { ...DEFAULT_SETTINGS, ...((await getMeta<Partial<Settings>>(db, "settings")) ?? {}) };
+  return { ...DEFAULT_SETTINGS, ...((await getMeta<Partial<Settings>>(db, SETTINGS_KEY)) ?? {}) };
 }
 
 export async function setSettings(db: FieldDB, patch: Partial<Settings>): Promise<Settings> {
   const next = { ...(await getSettings(db)), ...patch };
-  await setMeta(db, "settings", next);
+  await setMeta(db, SETTINGS_KEY, next);
   return next;
 }

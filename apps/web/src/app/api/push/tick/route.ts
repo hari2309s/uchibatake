@@ -7,7 +7,7 @@ import { CATCH_UP_MIN, isDue } from "@uchibatake/core/push-time";
  * (pg_cron, see supabase/migrations/20261127000000_uchi_push.sql) with a shared
  * secret. Each phone whose time has come (or came within the last hour, if a
  * run was missed), in its own time zone, gets a push
- * with no field data in it: just "wake up"; sw.js writes the note from the
+ * with no field data in it: just "wake up"; the service worker (src/sw/sw.ts) writes the note from the
  * phone's own field.
  *
  * The database picks the browsers that are due (uchi_push_due, migration

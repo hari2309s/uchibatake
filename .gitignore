@@ -12,3 +12,6 @@ test-results
 *_PROMPT.md
 *.zip
 design_export/
+
+# The service worker is built from apps/web/src/sw/sw.ts (scripts/build-sw.mjs).
+apps/web/public/sw.js

@@ -7,18 +7,17 @@ import type { Session } from "./data/session";
 import { isQuiet, notesAllowed } from "./notify";
 import { CATCH_UP_MIN, wakeTime } from "@uchibatake/core/push-time";
 import { supabase } from "./supabase";
+import { STATE_CACHE, STATE_URL } from "@/sw/shared";
 
 /*
  * The daily note while the app is closed (accounts only): this browser's push
  * address and the hour are kept on our server; the push itself carries nothing
- * from the field. sw.js reads the field named in a small pointer below.
+ * from the field. The service worker (src/sw/sw.ts) reads the field named in a small pointer below.
  */
 
 const PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
 export const PUSH_CONFIGURED = !!PUBLIC_KEY;
 
-const STATE_CACHE = "uchibatake-state";
-const STATE_URL = "/__sw-state";
 
 /** Tells the service worker which field this phone uses (or none). */
 async function pointServiceWorkerAt(dbName: string | null) {

@@ -189,6 +189,7 @@ Vercel: set the root directory to `apps/web`, add the two `NEXT_PUBLIC_SUPABASE_
 | `pnpm lint` · `pnpm typecheck` | ESLint · TypeScript, across the workspace |
 | `pnpm check` | Lint, typecheck and build in one go |
 | `pnpm test` | Unit tests (every package and web) |
+| `pnpm --filter @uchibatake/web sw` | Build the service worker alone (`src/sw/sw.ts` → `public/sw.js`; `dev` and `build` do it first) |
 | `pnpm licence:keygen` · `pnpm licence:issue` | The Offline licence's signing pair · issue one licence |
 | `pnpm e2e:install` · `pnpm test:e2e` | Install Playwright's browser · browser tests (phone and desktop, light and dark; build first) |
 
@@ -216,6 +217,8 @@ apps/web/              Next.js app (App Router)
   src/app/             routes: (app)/ screens, sign-in, start/ onboarding, auth/callback, dev/kit
   src/components/ui/   Washi & Sumi primitives (ensō, seals, notices, sheet, step view…)
   src/components/      screens, onboarding, auth
+  src/sw/              the service worker (TypeScript; built into public/sw.js) and what it shares with the app
+  src/routes.ts        the address table: which page serves /plants/<id>, for next.config and the worker
   src/lib/             the app's side: data layer (Dexie repo, hooks, provider, sync), fetching (weather,
                        climate, places), sensors' connections, licence, analytics
 packages/content/      curated, sourced content: crops (RHS, UNH, Johnny's) and their timing engine, shelter

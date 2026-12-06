@@ -1,0 +1,7 @@
+{
+  // The service worker (src/sw/sw.ts): checked against the worker's own APIs, not the page's DOM.
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "lib": ["ES2023", "WebWorker"], "types": [] },
+  "include": ["src/sw/sw.ts"],
+  "exclude": ["node_modules"]
+}

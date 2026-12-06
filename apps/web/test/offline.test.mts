@@ -1,48 +1,27 @@
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import vm from "node:vm";
+import { join } from "node:path";
 import { assert, test } from "./t.mts";
 import nextConfig from "../next.config.ts";
+import { nextRewrites, pageFor } from "../src/routes.ts";
+import { appPages } from "../scripts/app-pages.mjs";
 
 const web = fileURLToPath(new URL("..", import.meta.url));
+const pages: string[] = appPages(join(web, "src/app"));
 
-/** The worker's own page list and address mapping, run as the worker would. */
-function worker(): { APP_PAGES: string[]; pageFor: (p: string) => string | null } {
-  const src = readFileSync(join(web, "public/sw.js"), "utf8");
-  const self = { location: { href: "https://u.app/sw.js?build=test" }, addEventListener() {} };
-  return vm.runInNewContext(`${src}\n;({ APP_PAGES, pageFor })`, { self, URL, caches: {}, fetch() {} });
-}
-
-/** Every page in the app folder, as an address (route groups dropped; the onboarding steps listed). */
-function appPages(): string[] {
-  const out: string[] = [];
-  const walk = (dir: string, route: string[]) => {
-    for (const name of readdirSync(dir)) {
-      const p = join(dir, name);
-      if (!statSync(p).isDirectory()) {
-        if (name === "page.tsx") out.push("/" + route.join("/"));
-        continue;
-      }
-      if (name.startsWith("_") || name === "api" || name === "dev" || name === "fonts") continue;
-      walk(p, /^\(.*\)$/.test(name) ? route : [...route, name]);
-    }
-  };
-  walk(join(web, "src/app"), []);
-  const steps = ["where", "sun", "location", "family", "experience", "plan"];
-  // Not kept: an invite (/join/<code>) and the sign-in return (/auth/callback) need the network anyway.
-  return out.flatMap((r) => (r === "/start/[step]" ? steps.map((s) => `/start/${s}`) : r === "/join/[code]" || r === "/auth/callback" ? [] : [r])).sort();
-}
-
-test("offline: the worker keeps every page of the app (and only those)", () => {
-  assert.deepEqual([...worker().APP_PAGES].sort(), appPages());
+test("offline: the worker keeps every page of the app, the item pages included", () => {
+  for (const p of ["/", "/welcome", "/privacy", "/licence", "/journal/seeds", "/start/where", "/plants/item", "/plants/item/timeline", "/spaces/item/winter-salads", "/crops/item/how-to/item", "/add/item/where"]) assert.ok(pages.includes(p), p);
+  for (const p of ["/join/[code]", "/auth/callback", "/dev/kit", "/start/[step]"]) assert.ok(!pages.includes(p), `not ${p}`);
+  assert.deepEqual(pages, [...new Set(pages)].sort(), "each once, sorted");
 });
 
-test("offline: the worker serves the same page for an address as the server's rewrites", async () => {
-  const { pageFor } = worker();
+test("offline: next.config's rewrites are the routes table's (one source)", async () => {
   // Imported from a .mts file, the config arrives wrapped in its module's default.
   const config = ((nextConfig as unknown as { default?: typeof nextConfig }).default ?? nextConfig) as typeof nextConfig;
-  const rewrites = (await (config.rewrites as () => Promise<{ beforeFiles: { source: string; destination: string }[] }>)()).beforeFiles;
+  const rewrites = (await (config.rewrites as () => Promise<{ beforeFiles: unknown }>)()).beforeFiles;
+  assert.deepEqual(rewrites, nextRewrites());
+});
+
+test("offline: each address finds the page kept for its kind of screen", () => {
   const cases: [string, string | null][] = [
     ["/plants/3f2a9c1e-1111-4222-8333-444455556666", "/plants/item"],
     ["/plants/demo-kale/timeline", "/plants/item/timeline"],
@@ -62,23 +41,15 @@ test("offline: the worker serves the same page for an address as the server's re
     ["/settings/", "/settings"],
     ["/join/abc", null],
     ["/nowhere", null],
+    ["/plants/demo-kale/nope", null],
   ];
-  for (const [address, page] of cases) {
-    assert.equal(pageFor(address), page, address);
-    // The server rewrites the same addresses to the same pages (or serves the page itself).
-    const rule = rewrites.find((r) => toRegex(r.source).test(address.replace(/\/$/, "")));
-    if (page && page !== address.replace(/\/$/, "")) assert.ok(rule, `no rewrite for ${address}`);
-    if (rule && page) assert.equal(fill(rule, address), page, `rewrite for ${address}`);
-  }
+  for (const [address, page] of cases) assert.equal(pageFor(address, pages), page, address);
 });
 
-/** A small reading of next.config's path patterns (":name", ":name(a|b)", ":name((?!x$)[^/]+)"). */
-function toRegex(source: string): RegExp {
-  const body = source.replace(/:(\w+)(\((?:[^()]|\([^()]*\))*\))?/g, (_m, _n, group) => (group ? group : "([^/]+)"));
-  return new RegExp(`^${body}$`);
-}
-function fill(rule: { source: string; destination: string }, address: string): string {
-  const names = [...rule.source.matchAll(/:(\w+)/g)].map((m) => m[1]);
-  const values = address.replace(/\/$/, "").match(toRegex(rule.source))!.slice(1);
-  return rule.destination.replace(/:(\w+)/g, (_m, n) => values[names.indexOf(n)] ?? "");
-}
+test("offline: every rewrite destination is a page the worker keeps", () => {
+  for (const r of nextRewrites()) {
+    const views = r.destination.match(/:(\w+)/);
+    const dest = views ? r.destination.replace(`:${views[1]}`, r.source.match(new RegExp(`:${views[1]}\\(([^)]*)\\)`))![1].split("|")[0]) : r.destination;
+    assert.ok(pages.includes(dest), `${r.source} → ${dest}`);
+  }
+});

@@ -1,9 +1,10 @@
 import { getMeta, setMeta, type FieldDB } from "./data/db";
 import { getSettings, live } from "./data/repo";
-import { tasksForDay } from "@uchibatake/core/queries";
 import { isoDate } from "@uchibatake/core/dates";
-import type { Settings } from "@uchibatake/core/types";
-import { deg } from "@uchibatake/core/forecast";
+import { clockMinutes as minutes, frostWarningBody, isQuiet, jobsLine, openToday } from "@uchibatake/core/notes";
+import { NOTES_SENT_KEY } from "@/sw/shared";
+
+export { isQuiet };
 
 /*
  * Gentle notes (M05): one a day at the hour the family chose, and a warning
@@ -13,16 +14,6 @@ import { deg } from "@uchibatake/core/forecast";
  */
 
 export const notesAllowed = () => typeof Notification !== "undefined" && Notification.permission === "granted";
-
-const minutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
-
-/** Quiet hours wrap midnight (21:00 to 07:00). */
-export function isQuiet(now: Date, q: Settings["quietHours"]): boolean {
-  const m = now.getHours() * 60 + now.getMinutes();
-  const from = minutes(q.from);
-  const to = minutes(q.to);
-  return from <= to ? m >= from && m < to : m >= from || m < to;
-}
 
 async function show(title: string, body: string, tag: string, url: string) {
   const reg = "serviceWorker" in navigator ? await navigator.serviceWorker.getRegistration() : undefined;
@@ -54,12 +45,11 @@ async function checkInner(db: FieldDB, now: Date): Promise<void> {
   const settings = await getSettings(db);
   if (isQuiet(now, settings.quietHours)) return;
   const today = isoDate(now);
-  const sent = (await getMeta<Record<string, string>>(db, "notesSent")) ?? {};
+  const sent = (await getMeta<Record<string, string>>(db, NOTES_SENT_KEY)) ?? {};
 
   if (settings.dailyRound && sent.daily !== today && now.getHours() * 60 + now.getMinutes() >= minutes(settings.dailyRound)) {
-    const open = tasksForDay(await db.tasks.toArray(), today).filter((t) => !t.done_at);
-    const first = open[0]?.title ?? "";
-    if (open.length) await show("Today in the field", open.length === 1 ? `One small thing: ${first.charAt(0).toLowerCase()}${first.slice(1)}.` : `${open.length} small things today. No rush.`, "daily", "/");
+    const line = jobsLine(openToday(await db.tasks.toArray(), today));
+    if (line) await show("Today in the field", line, "daily", "/");
     sent.daily = today;
   }
 
@@ -68,8 +58,7 @@ async function checkInner(db: FieldDB, now: Date): Promise<void> {
     // The warning goes out when it's useful: about an hour before sunset (the notice's time), or from 15:00.
     const due = frost ? minutes(frost.remind_at ?? "15:00") <= now.getHours() * 60 + now.getMinutes() : false;
     if (frost && due) {
-      const left = frost.checklist.filter((c) => !c.done_at).length;
-      await show("Frost tonight", `${frost.low !== null ? `Down to ${deg(frost.low, settings.units)}. ` : ""}${left ? `${left} ${left === 1 ? "thing" : "things"} before dark.` : "Everything's done."}`, "frost", `/notice/${frost.id}`);
+      await show("Frost tonight", frostWarningBody(frost, settings.units), "frost", `/notice/${frost.id}`);
       sent.frost = today;
     }
   }
@@ -84,5 +73,5 @@ async function checkInner(db: FieldDB, now: Date): Promise<void> {
   }
   // Only today's reminder marks are kept.
   for (const k of Object.keys(sent)) if (k.startsWith("rem:") && sent[k] !== today) delete sent[k];
-  await setMeta(db, "notesSent", sent);
+  await setMeta(db, NOTES_SENT_KEY, sent);
 }
