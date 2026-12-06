@@ -6,7 +6,14 @@ import { useData } from "@/lib/data/provider";
 import { deviceId } from "@/lib/sensors/device";
 
 /** The reader (with the Bluetooth and home-hub code) loads only on a phone that reads a sensor. */
-const SensorReader = dynamic(() => import("./sensor-reader").then((m) => m.SensorReader), { ssr: false });
+// If its code can't load (offline, before it was ever kept), nothing is read this time: the page still works.
+const SensorReader = dynamic(
+  () =>
+    import("./sensor-reader")
+      .then((m) => m.SensorReader)
+      .catch(() => () => null),
+  { ssr: false }
+);
 
 /** In every app screen: the demo's pretend sensors, or this phone's own sensors, if it has any. */
 export function SensorReaderGate() {

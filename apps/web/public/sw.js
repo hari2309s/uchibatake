@@ -103,13 +103,33 @@ self.addEventListener("install", (event) => {
       const missed = [];
       for (const path of APP_PAGES) if (!(await keep(path))) missed.push(path);
       for (const path of missed) await keep(path);
-      await Promise.all(
-        [...assets].map(async (a) => {
-          if (await statics.match(a)) return;
-          const res = await fetch(a).catch(() => null);
-          if (res?.ok) await statics.put(a, res);
-        })
-      );
+      // Code a page loads later (the demo, the sensor reader, sign-in) isn't named in its HTML, only in
+      // the code that loads it: follow the code files' references too, so it all opens offline.
+      const queue = [...assets];
+      const seen = new Set(queue);
+      while (queue.length && seen.size < 800) {
+        const batch = queue.splice(0, 8);
+        await Promise.all(
+          batch.map(async (a) => {
+            let res = await statics.match(a);
+            if (!res) {
+              const fresh = await fetch(a).catch(() => null);
+              if (!fresh?.ok) return;
+              await statics.put(a, fresh.clone());
+              res = fresh;
+            }
+            if (!a.endsWith(".js")) return;
+            const text = await res.text().catch(() => "");
+            for (const m of text.matchAll(/static\/(?:chunks|media)\/[A-Za-z0-9_.~-]+\.(?:js|css|woff2)/g)) {
+              const next = `/_next/${m[0]}`;
+              if (!seen.has(next)) {
+                seen.add(next);
+                queue.push(next);
+              }
+            }
+          })
+        );
+      }
     })()
   );
 });

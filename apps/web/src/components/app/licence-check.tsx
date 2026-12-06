@@ -11,7 +11,10 @@ import { offlineMode } from "@/lib/offline-mode";
 export function LicenceCheck() {
   useEffect(() => {
     const run = () => {
-      if (offlineMode()) void import("@/lib/licence").then((m) => m.refundCheck());
+      if (offlineMode())
+        void import("@/lib/licence")
+          .then((m) => m.refundCheck())
+          .catch(() => undefined); // offline: the check waits for a connection anyway
     };
     run();
     window.addEventListener("online", run);

@@ -78,3 +78,22 @@ test("offline: a page not kept yet says so calmly, and never reloads round and r
   await expect(page.getByRole("link", { name: "Back to your field" })).toBeVisible();
   await context.setOffline(false);
 });
+
+test("offline: code loaded later (the demo, the sensor reader) is kept too, not only what pages name", async ({ page }) => {
+  await openDemo(page);
+  await workerReady(page);
+  const missing = await page.evaluate(async () => {
+    const name = (await caches.keys()).find((k) => k.startsWith("uchibatake-static-"));
+    if (!name) return ["no static cache"];
+    const cache = await caches.open(name);
+    const kept = new Set((await cache.keys()).map((r) => new URL(r.url).pathname));
+    const out: string[] = [];
+    for (const path of kept) {
+      if (!path.endsWith(".js")) continue;
+      const text = await (await cache.match(path))!.text();
+      for (const m of text.matchAll(/static\/chunks\/[A-Za-z0-9_.~-]+\.js/g)) if (!kept.has(`/_next/${m[0]}`)) out.push(m[0]);
+    }
+    return out;
+  });
+  expect(missing).toEqual([]);
+});

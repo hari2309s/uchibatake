@@ -46,7 +46,10 @@ export function SensorReader() {
     if (!demo) return;
     // The demo's pretend sensors (and the story they belong to) load only in the demo; quiet while hidden.
     const tick = () => {
-      if (document.visibilityState === "visible") void import("@/lib/demo/sensors").then(({ demoTick }) => demoTick(db));
+      if (document.visibilityState === "visible")
+        void import("@/lib/demo/sensors")
+          .then(({ demoTick }) => demoTick(db))
+          .catch(() => undefined); // offline before it was kept: the next tick tries again
     };
     tick();
     const t = setInterval(tick, HUB_EVERY_MS);
