@@ -2,7 +2,7 @@ import { track } from "../analytics";
 import { AUTH_CONFIGURED, supabase } from "../supabase";
 import { offlineMode } from "../offline-mode";
 import { getMeta, setMeta, type FieldDB } from "./db";
-import { createInvite, deleteAccount, joinWith, myField, share, type Membership } from "./remote";
+import { createInvite, deleteAccount, joinWith, myField, revokeInvites, share, type Membership } from "./remote";
 import { supabaseRemote } from "./remote";
 import { live, update } from "./repo";
 import type { Session } from "./session";
@@ -152,6 +152,11 @@ export async function joinFamily(db: FieldDB, code: string): Promise<void> {
 export async function inviteLink(role: "editor" | "helper", memberId: string, inviterName: string | null): Promise<string> {
   const code = await createInvite(await client(), role, memberId, inviterName);
   return new URL(`/join/${code}`, location.origin).toString();
+}
+
+/** The owner cancels every open invite link (sent, not used yet). How many there were. */
+export async function cancelOpenInvites(): Promise<number> {
+  return revokeInvites(await client());
 }
 
 /** M17b: removes the account on the server (and the shared field, if no one else is in it). */

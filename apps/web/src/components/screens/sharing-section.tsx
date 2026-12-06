@@ -7,8 +7,10 @@ import { Button } from "@/components/ui/button";
 import { getMeta } from "@/lib/data/db";
 import { useData } from "@/lib/data/provider";
 import type { Membership } from "@/lib/data/remote";
-import { engineFor, turnOffSharing, turnOnSharing, adoptSharedField } from "@/lib/data/sharing";
-import { LAST_SHARED_KEY, SHARING_KEY, type Sharing, type SyncStatus } from "@/lib/data/sync";
+import { cancelOpenInvites, engineFor, turnOffSharing, turnOnSharing, adoptSharedField } from "@/lib/data/sharing";
+import { LAST_SHARED_KEY, RemoteError, SHARING_KEY, type Sharing, type SyncStatus } from "@/lib/data/sync";
+import { Sheet } from "@/components/ui/sheet";
+import { numberWord } from "@/lib/words";
 import { AUTH_CONFIGURED } from "@/lib/supabase";
 import { useOfflineMode } from "@/lib/offline-mode";
 import { whyNot } from "@uchibatake/plans";
@@ -35,6 +37,8 @@ export function SharingSection() {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [other, setOther] = useState<Membership | null>(null);
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelNote, setCancelNote] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 15_000);
@@ -135,6 +139,52 @@ export function SharingSection() {
         </button>
       </div>
       <p className="text-[15px] leading-normal text-ink-soft">Stopping keeps the field here and the shared copy for your family.</p>
+      {/* The owner can make every invite link not used yet stop working (a link sent to the wrong person, or forwarded). */}
+      {sharing.role === "owner" ? (
+        <>
+          <button type="button" disabled={busy} onClick={() => (setCancelNote(null), setCancelling(true))} className="tap min-h-11 self-start text-[16px] text-ink-soft underline underline-offset-4">
+            Cancel open invite links
+          </button>
+          {cancelNote ? (
+            <p role="status" className="text-[16px] text-ink-soft">
+              {cancelNote}
+            </p>
+          ) : null}
+        </>
+      ) : null}
+      <Sheet open={cancelling} onClose={() => setCancelling(false)} title="Cancel open invite links?">
+        <div className="flex flex-col gap-4 px-8 pb-[34px] pt-3">
+          <p className={p}>Every invite link that hasn&apos;t been used yet stops working, whoever sent it. Everyone already in the field stays. You can send new links any time.</p>
+          <Button
+            variant="outline"
+            disabled={busy}
+            onClick={async () => {
+              if (busy) return;
+              setBusy(true);
+              try {
+                const n = await cancelOpenInvites();
+                setCancelNote(n === 0 ? "There were no open invite links." : `${numberWord(n).replace(/^./, (c) => c.toUpperCase())} invite ${n === 1 ? "link" : "links"} won't work any more.`);
+              } catch (e) {
+                setCancelNote(
+                  typeof navigator !== "undefined" && !navigator.onLine
+                    ? "You're offline. Try again when you're connected."
+                    : e instanceof RemoteError && e.kind === "schema"
+                      ? "Cancelling links needs the latest server update. Nothing has changed."
+                      : "That didn't work just now. Nothing has changed; try again."
+                );
+              } finally {
+                setBusy(false);
+                setCancelling(false);
+              }
+            }}
+          >
+            {busy ? "Cancelling…" : "Cancel the links"}
+          </Button>
+          <button type="button" className="min-h-11 text-[16px] text-ink-soft" onClick={() => setCancelling(false)}>
+            Keep them
+          </button>
+        </div>
+      </Sheet>
     </div>
   );
 }

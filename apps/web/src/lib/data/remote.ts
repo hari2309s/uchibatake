@@ -115,3 +115,8 @@ export async function setMemberRole(sb: SupabaseClient, userId: string, role: "e
 export async function removeMember(sb: SupabaseClient, userId: string): Promise<void> {
   await rpc(sb, "uchi_remove_member", { p_user: userId });
 }
+
+/** The owner cancels every invite link not used yet. Returns how many there were. */
+export async function revokeInvites(sb: SupabaseClient): Promise<number> {
+  return (await rpc<number>(sb, "uchi_revoke_invites")) ?? 0;
+}
