@@ -136,6 +136,8 @@ again:
 - `20261128000000_uchi_family.sql` — the owner changes roles and takes someone out
 - `20261129000000_uchi_readings.sql` — thermometer readings shared with the field
 - `20261130000000_uchi_sensors.sql` — sensors and their hourly readings shared with the field
+- `20261207000000_uchi_invite_fixes.sql` — invites can't outlive their sender's place in the field, or be used to
+  look in after leaving; the owner can cancel open invites (security review fixes)
 
 Without them, everything works on one phone.
 
