@@ -16,7 +16,7 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   // The workspace packages ship TypeScript source.
-  transpilePackages: ["@uchibatake/content", "@uchibatake/licence", "@uchibatake/plans"],
+  transpilePackages: ["@uchibatake/content", "@uchibatake/core", "@uchibatake/licence", "@uchibatake/plans"],
   partialPrefetching: true,
   async rewrites() {
     return {

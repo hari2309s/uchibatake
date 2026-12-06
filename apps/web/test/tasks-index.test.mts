@@ -3,10 +3,10 @@ import Dexie from "dexie";
 import { assert, test } from "./t.mts";
 import { FieldDB, openDue } from "../src/lib/data/db.ts";
 import { completeTask, reopenTask, remove, snoozeTask, update } from "../src/lib/data/repo.ts";
-import { tasksForDay } from "../src/lib/data/queries.ts";
+import { tasksForDay } from "@uchibatake/core/queries";
 import { seedDemo } from "../src/lib/demo/seed.ts";
-import { memoByKey } from "../src/lib/memo.ts";
-import type { Task } from "../src/lib/data/types.ts";
+import { memoByKey } from "@uchibatake/core/memo";
+import type { Task } from "@uchibatake/core/types";
 
 let n = 0;
 async function demo() {

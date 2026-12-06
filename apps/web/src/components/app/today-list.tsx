@@ -7,8 +7,8 @@ import { useMembers, useTasksForDay } from "@/lib/data/hooks";
 import { meOf } from "@/lib/data/me";
 import { useData } from "@/lib/data/provider";
 import { completeTask, reopenTask } from "@/lib/data/repo";
-import type { Task } from "@/lib/data/types";
-import { listWords } from "@/lib/words";
+import type { Task } from "@uchibatake/core/types";
+import { listWords } from "@uchibatake/core/words";
 
 function Row({ t, me, i }: { t: Task; me: string | null; i: number }) {
   const { db } = useData();

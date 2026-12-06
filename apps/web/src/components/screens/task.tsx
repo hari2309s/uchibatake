@@ -10,9 +10,9 @@ import { useMembers, usePlantings, useSpace, useTask } from "@/lib/data/hooks";
 import { meOf } from "@/lib/data/me";
 import { useData } from "@/lib/data/provider";
 import { completeTask, reopenTask, skipTask, snoozeTask } from "@/lib/data/repo";
-import { addDays } from "@/lib/dates";
+import { addDays } from "@uchibatake/core/dates";
 import { useToday } from "@/lib/use-today";
-import { listWords } from "@/lib/words";
+import { listWords } from "@uchibatake/core/words";
 import { plantName } from "./parts";
 
 /** M09 Task detail: how, why today, and four calm ways to answer it. */

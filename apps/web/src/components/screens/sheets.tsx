@@ -10,7 +10,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { useMembers } from "@/lib/data/hooks";
 import { useData } from "@/lib/data/provider";
 import { addSeed, addTask, create } from "@/lib/data/repo";
-import { addDays, parseIsoDate } from "@/lib/dates";
+import { addDays, parseIsoDate } from "@uchibatake/core/dates";
 import { useToday } from "@/lib/use-today";
 
 /** A seed packet for the box: what, which kind, bought or saved, the year, and how long it keeps (if the packet says). */

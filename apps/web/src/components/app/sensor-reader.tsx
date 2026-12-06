@@ -4,12 +4,13 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useRef, useState } from "react";
 import { getMeta } from "@/lib/data/db";
 import { useData } from "@/lib/data/provider";
-import type { Sensor } from "@/lib/data/types";
+import type { Sensor } from "@uchibatake/core/types";
 import { useForecastState } from "@/lib/forecast-context";
 import { knownSensor, watchSensor, type BtDevice } from "@/lib/sensors/bluetooth";
 import { deviceId } from "@/lib/sensors/device";
-import { hubFor, hubStates, reportedAt, valueOf, type Hub, type HubState } from "@/lib/sensors/hub";
-import { QUIET_MS } from "@/lib/sensors/words";
+import { reportedAt, valueOf, type Hub, type HubState } from "@uchibatake/core/hub";
+import { hubFor, hubStates } from "@/lib/sensors/hub";
+import { QUIET_MS } from "@uchibatake/core/sensor-words";
 import { BT_KEY, deviceFor, onDevices } from "@/lib/sensors/live";
 import { recordSample, type Sample } from "@/lib/sensors/record";
 

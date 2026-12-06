@@ -6,7 +6,7 @@ import { useHousehold, useSettings } from "./data/hooks";
 import { useData } from "./data/provider";
 import { useForecast, type ForecastState } from "./forecast";
 import { useToday } from "./use-today";
-import { applyForecast } from "./weather-rules";
+import { applyForecast } from "./apply-forecast";
 
 const Ctx = createContext<ForecastState>({ forecast: null, offline: false, failed: false, retry: () => {} });
 

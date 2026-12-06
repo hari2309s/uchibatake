@@ -1,6 +1,6 @@
 import { almanacDay, CROPS, inWindows, windowsFor, type Place, type Region, type Crop, type Window } from "@uchibatake/content";
-import type { SpaceType } from "./data/types";
-import { capitalise, dateWords, listWords, pluralName } from "./words";
+import type { SpaceType } from "./types.ts";
+import { capitalise, dateWords, listWords, pluralName } from "./words.ts";
 
 /*
  * "Your first season" (A 07): up to three gentle plants that can start today,

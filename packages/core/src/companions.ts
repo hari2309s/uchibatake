@@ -1,6 +1,6 @@
 import { clashes, cropById } from "@uchibatake/content";
-import type { Planting, Space } from "./data/types";
-import { pluralName } from "./words";
+import type { Planting, Space } from "./types.ts";
+import { pluralName } from "./words.ts";
 
 /**
  * The companion ひとこと (03b, 04): a growing plant in the chosen space that

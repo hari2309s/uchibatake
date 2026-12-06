@@ -216,9 +216,12 @@ apps/web/              Next.js app (App Router)
   src/app/             routes: (app)/ screens, sign-in, start/ onboarding, auth/callback, dev/kit
   src/components/ui/   Washi & Sumi primitives (ensō, seals, notices, sheet, step view…)
   src/components/      screens, onboarding, auth
-  src/lib/             data layer (Dexie repo, hooks, provider), weather, seasons, plans, rules
+  src/lib/             the app's side: data layer (Dexie repo, hooks, provider, sync), fetching (weather,
+                       climate, places), sensors' connections, licence, analytics
 packages/content/      curated, sourced content: crops (RHS, UNH, Johnny's) and their timing engine, shelter
                        (RHS), recipes, the 72 microseasons, local seasons
+packages/core/        the rules as plain functions (no React, database, network or browser): planting
+                       windows, growth, microclimates, weather rules, sensors in words, today's jobs, dates
 packages/licence/      the Offline licence: signed keys and phone activations (Ed25519), checked with no server
 packages/plans/        what each plan (trial, Field, Field+, Offline) includes, and what it may reach online
 supabase/migrations/   sharing between phones (tables, row level security, invites, family roles, account

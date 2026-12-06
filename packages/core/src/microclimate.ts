@@ -1,9 +1,9 @@
 import { byRegion, CROPS, eatByMonth, isSourced, PROTECTIONS, protectionById, type Place, type ProtectionId, type Region, type Shelter } from "@uchibatake/content";
-import type { Planting, Reading, Space } from "./data/types";
-import { fitFor } from "./fit";
-import { isIndoors } from "./space-words";
-import { addDays, isoDate } from "./dates";
-import { memoByKey, rowKey } from "./memo";
+import type { Planting, Reading, Space } from "./types.ts";
+import { fitFor } from "./fit.ts";
+import { isIndoors } from "./space-words.ts";
+import { addDays, isoDate } from "./dates.ts";
+import { memoByKey, rowKey } from "./memo.ts";
 
 /*
  * Microclimates (MC01–MC14), without sensors: what a space's shelter does to

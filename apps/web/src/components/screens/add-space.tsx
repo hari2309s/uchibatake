@@ -16,10 +16,10 @@ import { Seal } from "@/components/ui/seal";
 import { useHousehold, useSpaces } from "@/lib/data/hooks";
 import { useData } from "@/lib/data/provider";
 import { addSpace } from "@/lib/data/repo";
-import type { Container, Facing, Space, SpaceType } from "@/lib/data/types";
-import { facingLight } from "@/lib/fit";
-import { startsNow } from "@/lib/plan";
-import { FACING_WORDS, SIZE_WORDS, SUN_WORDS } from "@/lib/space-words";
+import type { Container, Facing, Space, SpaceType } from "@uchibatake/core/types";
+import { facingLight } from "@uchibatake/core/fit";
+import { startsNow } from "@uchibatake/core/plan";
+import { FACING_WORDS, SIZE_WORDS, SUN_WORDS } from "@uchibatake/core/space-words";
 import { useToday } from "@/lib/use-today";
 
 const NAMES: Record<SpaceType, string> = { balcony: "Balcony", windowsill: "Windowsill", rack: "Vertical rack", backyard: "Back garden", greenhouse: "Greenhouse" };

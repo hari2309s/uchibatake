@@ -12,8 +12,8 @@ import { Sheet } from "@/components/ui/sheet";
 import { useHousehold, useSpaces } from "@/lib/data/hooks";
 import { useData } from "@/lib/data/provider";
 import { removePlanting, update } from "@/lib/data/repo";
-import type { Planting } from "@/lib/data/types";
-import { rankSpaces } from "@/lib/fit";
+import type { Planting } from "@uchibatake/core/types";
+import { rankSpaces } from "@uchibatake/core/fit";
 import { useToday } from "@/lib/use-today";
 import { plantName } from "./parts";
 

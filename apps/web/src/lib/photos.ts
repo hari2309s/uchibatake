@@ -1,6 +1,6 @@
 import type { FieldDB } from "./data/db";
 import { create } from "./data/repo";
-import type { Photo } from "./data/types";
+import type { Photo } from "@uchibatake/core/types";
 
 /*
  * Family photos: shrunk on the phone (longest side 1600 px, JPEG), kept in

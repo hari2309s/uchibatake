@@ -9,7 +9,7 @@ import { BackBar } from "@/components/ui/bars";
 import { AddSeedSheet } from "./sheets";
 import { Seal } from "@/components/ui/seal";
 import { useMembers, useSeeds } from "@/lib/data/hooks";
-import type { Seed } from "@/lib/data/types";
+import type { Seed } from "@uchibatake/core/types";
 import { useToday } from "@/lib/use-today";
 
 /** Can this packet go in now? From the crop's windows for this climate; none known, no claim. */

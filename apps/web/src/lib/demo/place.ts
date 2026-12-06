@@ -1,4 +1,4 @@
-import type { Household } from "../data/types";
+import type { Household } from "@uchibatake/core/types";
 
 /** De Pijp's typical frost dates and monthly temperatures (Open-Meteo archive, 1991–2020): the demo's, and the landing page's. */
 export const DEMO_GROW: NonNullable<Household["grow"]> = {

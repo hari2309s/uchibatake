@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import { assert, test } from "./t.mts";
 import { FieldDB } from "../src/lib/data/db.ts";
 import { addTask, completeTask, create, live, logHarvest, nextStamp, remove, reopenTask, snoozeTask, toggleNoticeItem, update } from "../src/lib/data/repo.ts";
-import { firstOfEach, harvestTotals, tasksForDay } from "../src/lib/data/queries.ts";
+import { firstOfEach, harvestTotals, tasksForDay } from "@uchibatake/core/queries";
 import { DEMO_HOUSEHOLD, M, P, S, seedDemo, storyYear } from "../src/lib/demo/seed.ts";
 import { cropById } from "@uchibatake/content";
 

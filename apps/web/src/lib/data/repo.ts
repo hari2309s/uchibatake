@@ -1,7 +1,7 @@
 import type { Table } from "dexie";
 import { getMeta, setMeta, type FieldDB } from "./db";
 import { track } from "../analytics";
-import { DEFAULT_SETTINGS, type Harvest, type JournalEntry, type New, type Notice, type Planting, type Reading, type Row, type Seed, type Sensor, type Settings, type Space, type Task } from "./types";
+import { DEFAULT_SETTINGS, type Harvest, type JournalEntry, type New, type Notice, type Planting, type Reading, type Row, type Seed, type Sensor, type Settings, type Space, type Task } from "@uchibatake/core/types";
 
 /**
  * Every local write goes through here, so each change is stamped

@@ -5,7 +5,7 @@ import { offlineMode } from "./offline-mode";
 import { getSettings } from "./data/repo";
 import type { Session } from "./data/session";
 import { isQuiet, notesAllowed } from "./notify";
-import { CATCH_UP_MIN, wakeTime } from "./push-time";
+import { CATCH_UP_MIN, wakeTime } from "@uchibatake/core/push-time";
 import { supabase } from "./supabase";
 
 /*

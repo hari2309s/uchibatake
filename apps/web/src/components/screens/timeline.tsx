@@ -5,9 +5,9 @@ import { placeOf } from "@/lib/place-climate";
 import { BackBar } from "@/components/ui/bars";
 import { Seal } from "@/components/ui/seal";
 import { useHarvests, useHousehold, useJournal, usePlanting, useSpace } from "@/lib/data/hooks";
-import type { SealKind } from "@/lib/data/types";
-import { growthStatus } from "@/lib/growth";
-import { isIndoors } from "@/lib/space-words";
+import type { SealKind } from "@uchibatake/core/types";
+import { growthStatus } from "@uchibatake/core/growth";
+import { isIndoors } from "@uchibatake/core/space-words";
 import { useToday } from "@/lib/use-today";
 import { plantName, shortDate } from "./parts";
 

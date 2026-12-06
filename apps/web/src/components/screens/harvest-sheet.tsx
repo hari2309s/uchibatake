@@ -13,9 +13,9 @@ import { Stepper } from "@/components/ui/stepper";
 import { useMembers } from "@/lib/data/hooks";
 import { useData } from "@/lib/data/provider";
 import { logHarvest, update } from "@/lib/data/repo";
-import type { Planting } from "@/lib/data/types";
+import type { Planting } from "@uchibatake/core/types";
 import { useToday } from "@/lib/use-today";
-import { listWords } from "@/lib/words";
+import { listWords } from "@uchibatake/core/words";
 import { plantName } from "./parts";
 
 /** An everyday measure for a weight (06a: "a big colander"). */

@@ -1,8 +1,8 @@
 import "fake-indexeddb/auto";
 import { assert, test } from "./t.mts";
-import { firstSeason } from "../src/lib/plan.ts";
-import { dateWords, listWords, numberWord } from "../src/lib/words.ts";
-import { distanceKm, roughArea, seasonTableFor } from "../src/lib/place.ts";
+import { firstSeason } from "@uchibatake/core/plan";
+import { dateWords, listWords, numberWord } from "@uchibatake/core/words";
+import { distanceKm, roughArea, seasonTableFor } from "@uchibatake/core/place";
 import { FieldDB } from "../src/lib/data/db.ts";
 import { moveGuestIntoAccount } from "../src/lib/data/migrate.ts";
 import { create, live } from "../src/lib/data/repo.ts";
@@ -135,7 +135,7 @@ test("guest → existing account: same-kind spaces merge, rule jobs aren't doubl
 });
 
 test("growth: ready in the harvest window, just sown when young, 'ready from' otherwise", async () => {
-  const { growthStatus, readyWords } = await import("../src/lib/growth.ts");
+  const { growthStatus, readyWords } = await import("@uchibatake/core/growth");
   const base = { id: "p", household_id: "h", created_at: 0, updated_at: 0, deleted_at: null, dirty: 0 as const, own_name: null, nickname: null, space_id: "s", status: "growing" as const, ended_on: null, lost_cause: null, quantity_note: null };
   const kale = growthStatus({ ...base, crop_id: "kale", start_method: "plant", started_on: "2026-09-10" }, "2026-11-23", { place: NL });
   // A bought plant in its picking season: true, but we don't know how far along it is.
@@ -170,7 +170,7 @@ test("growth: ready in the harvest window, just sown when young, 'ready from' ot
 });
 
 test("climate: daily history → normals, type and typical frost dates", async () => {
-  const { summarise, climateWords, frostWords } = await import("../src/lib/climate.ts");
+  const { summarise, climateWords, frostWords } = await import("@uchibatake/core/climate");
   // Two synthetic Amsterdam-like years: frost from 20 Nov to 5 Apr.
   const time: string[] = [];
   const mean: number[] = [];

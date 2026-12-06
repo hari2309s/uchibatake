@@ -11,10 +11,10 @@ import { MonthStrip } from "@/components/ui/month-strip";
 import { Hitokoto } from "@/components/ui/notes";
 import { StepView } from "@/components/ui/step-view";
 import { useHousehold, usePlantings, useSpaces } from "@/lib/data/hooks";
-import { companionNote } from "@/lib/companions";
-import { DIFFICULTY_WORDS, potWords, spacingWords, SUN_NEED_WORDS } from "@/lib/fit";
+import { companionNote } from "@uchibatake/core/companions";
+import { DIFFICULTY_WORDS, potWords, spacingWords, SUN_NEED_WORDS } from "@uchibatake/core/fit";
 import { useToday } from "@/lib/use-today";
-import { dateWords } from "@/lib/words";
+import { dateWords } from "@uchibatake/core/words";
 
 /** 04 Grow guide: the crop in everyday words, its year here, its neighbours, and "Grow this". */
 export function GrowGuide({ id }: { id: string }) {

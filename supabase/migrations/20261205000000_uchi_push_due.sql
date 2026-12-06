@@ -2,7 +2,7 @@
 --
 -- Before, /api/push/tick read every row each run (every 15 minutes) and worked out in the
 -- app which were due. This answers the same question in the database, with the same rule
--- as lib/push-time.ts isDue: in the phone's own time zone (UTC for one Postgres doesn't
+-- as isDue in @uchibatake/core/push-time: in the phone's own time zone (UTC for one Postgres doesn't
 -- know), at or after its wake time and within the catch-up window, and not already woken
 -- that local day. A page at a time, by id (p_after). The tick still checks each row with isDue.
 

@@ -3,8 +3,8 @@
 // The ring and its data, with no database: the landing page draws it too. The app screen is growing-year.tsx.
 import { almanacDay, cropById, MICROSEASONS, microseasonEnd, SOLAR_TERMS, windowMicroseasons, windowsFor, type Place, type SeasonTable } from "@uchibatake/content";
 import { useId, useRef, useState } from "react";
-import { parseIsoDate } from "@/lib/dates";
-import { listWords } from "@/lib/words";
+import { parseIsoDate } from "@uchibatake/core/dates";
+import { listWords } from "@uchibatake/core/words";
 
 const C = 170;
 const P = (i: number, r: number) => {

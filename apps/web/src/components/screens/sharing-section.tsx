@@ -10,7 +10,7 @@ import type { Membership } from "@/lib/data/remote";
 import { cancelOpenInvites, engineFor, turnOffSharing, turnOnSharing, adoptSharedField } from "@/lib/data/sharing";
 import { LAST_SHARED_KEY, RemoteError, SHARING_KEY, type Sharing, type SyncStatus } from "@/lib/data/sync";
 import { Sheet } from "@/components/ui/sheet";
-import { numberWord } from "@/lib/words";
+import { numberWord } from "@uchibatake/core/words";
 import { AUTH_CONFIGURED } from "@/lib/supabase";
 import { useOfflineMode } from "@/lib/offline-mode";
 import { whyNot } from "@uchibatake/plans";

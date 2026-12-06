@@ -1,6 +1,6 @@
 /** Small factories for rows and forecasts, so each test says only what matters to it. */
-import type { Planting, Reading, Sensor, SensorHour, Space } from "../src/lib/data/types.ts";
-import type { Day, Forecast } from "../src/lib/forecast.ts";
+import type { Planting, Reading, Sensor, SensorHour, Space } from "@uchibatake/core/types";
+import type { Day, Forecast } from "@uchibatake/core/forecast";
 
 const row = (id: string) => ({ id, household_id: "h", created_at: 0, updated_at: 0, deleted_at: null, dirty: 0 as const });
 

@@ -1,11 +1,11 @@
 import { track } from "./analytics";
 import type { FieldDB } from "./data/db";
 import { addTask, create, householdId, live, update } from "./data/repo";
-import type { Household, Space, SpaceType } from "./data/types";
+import type { Household, Space, SpaceType } from "@uchibatake/core/types";
 import { seasonsFromNormals, type GrowClimate } from "@uchibatake/content";
-import type { ClimateSummary } from "./climate";
-import type { FirstSeason } from "./plan";
-import { seasonTableFor } from "./place";
+import type { ClimateSummary } from "@uchibatake/core/climate";
+import type { FirstSeason } from "@uchibatake/core/plan";
+import { seasonTableFor } from "@uchibatake/core/place";
 
 export interface Answers {
   where: SpaceType[];

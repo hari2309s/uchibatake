@@ -1,6 +1,6 @@
 import { regionOf, type Place, type Region } from "@uchibatake/content";
 import { useHousehold } from "./data/hooks";
-import { placeOf } from "./place-of";
+import { placeOf } from "@uchibatake/core/place-of";
 
 export { placeOf };
 

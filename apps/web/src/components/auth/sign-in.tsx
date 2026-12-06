@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Column } from "@/components/ui/shell";
 import { Sheet } from "@/components/ui/sheet";
 import { startDemo, startGuest } from "@/lib/data/session";
-import { parseIsoDate } from "@/lib/dates";
+import { parseIsoDate } from "@uchibatake/core/dates";
 import { AUTH_CONFIGURED } from "@/lib/supabase";
 import { setMode, track } from "@/lib/analytics";
 import { useToday } from "@/lib/use-today";

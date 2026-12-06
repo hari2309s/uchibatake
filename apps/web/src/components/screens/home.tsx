@@ -16,10 +16,10 @@ import { useHousehold, usePlantings, useSettings, useSpaces, useTasksForDay } fr
 import { useData } from "@/lib/data/provider";
 import { useLiveQuery } from "dexie-react-hooks";
 import { live } from "@/lib/data/repo";
-import { growthStatus, readyWords } from "@/lib/growth";
-import { isIndoors, spaceLine } from "@/lib/space-words";
+import { growthStatus, readyWords } from "@uchibatake/core/growth";
+import { isIndoors, spaceLine } from "@uchibatake/core/space-words";
 import { useToday } from "@/lib/use-today";
-import { capitalise, listWords, numberWord } from "@/lib/words";
+import { capitalise, listWords, numberWord } from "@uchibatake/core/words";
 import { plantName, PlantCell, Section, SeasonHeader } from "./parts";
 
 /** "Two things to do before dark", "One thing…", "All done". */

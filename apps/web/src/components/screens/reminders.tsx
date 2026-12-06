@@ -13,12 +13,12 @@ import { Seal } from "@/components/ui/seal";
 import { useReminders, useSettings } from "@/lib/data/hooks";
 import { useData } from "@/lib/data/provider";
 import { live, remove, setSettings, update } from "@/lib/data/repo";
-import type { Reminder } from "@/lib/data/types";
+import type { Reminder } from "@uchibatake/core/types";
 import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
-import { addDays, isoDate, parseIsoDate } from "@/lib/dates";
+import { addDays, isoDate, parseIsoDate } from "@uchibatake/core/dates";
 import { useToday } from "@/lib/use-today";
-import { capitalise, numberWord } from "@/lib/words";
+import { capitalise, numberWord } from "@uchibatake/core/words";
 
 /** 13a Reminders: today's notice, today, this week, and how we remind you. */
 export function Reminders() {

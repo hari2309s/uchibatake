@@ -7,7 +7,7 @@ import { brushDraw } from "@/components/ui/enso";
 import { useHousehold, useMembers, useSettings } from "@/lib/data/hooks";
 import { meOf } from "@/lib/data/me";
 import { useData } from "@/lib/data/provider";
-import { parseIsoDate } from "@/lib/dates";
+import { parseIsoDate } from "@uchibatake/core/dates";
 import { useToday } from "@/lib/use-today";
 import { useForecastState } from "@/lib/forecast-context";
 import { setTheme, type ThemePref } from "@/lib/theme";

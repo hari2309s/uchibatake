@@ -12,10 +12,10 @@ import { useHarvests, useMembers } from "@/lib/data/hooks";
 import { canManageFamily, meOf } from "@/lib/data/me";
 import { useData } from "@/lib/data/provider";
 import { completeTask, live, reopenTask } from "@/lib/data/repo";
-import type { Member } from "@/lib/data/types";
-import { addDays, isoDate, parseIsoDate } from "@/lib/dates";
+import type { Member } from "@uchibatake/core/types";
+import { addDays, isoDate, parseIsoDate } from "@uchibatake/core/dates";
 import { useToday } from "@/lib/use-today";
-import { capitalise, numberWord } from "@/lib/words";
+import { capitalise, numberWord } from "@uchibatake/core/words";
 import { useLiveQuery } from "dexie-react-hooks";
 import { Section } from "./parts";
 

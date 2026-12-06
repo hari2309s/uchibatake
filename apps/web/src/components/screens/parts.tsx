@@ -6,8 +6,8 @@ import Link from "next/link";
 import { ViewTransition } from "react";
 import { Enso } from "@/components/ui/enso";
 import { cn } from "@/components/ui/cn";
-import type { Household, Planting, Settings } from "@/lib/data/types";
-import { growthStatus } from "@/lib/growth";
+import type { Household, Planting, Settings } from "@uchibatake/core/types";
+import { growthStatus } from "@uchibatake/core/growth";
 
 export function plantName(p: Planting): string {
   return p.nickname ?? (p.crop_id ? (cropById(p.crop_id)?.name ?? p.own_name ?? "A plant") : (p.own_name ?? "A plant"));

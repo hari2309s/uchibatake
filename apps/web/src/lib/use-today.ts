@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { isoDate } from "./dates";
+import { isoDate } from "@uchibatake/core/dates";
 
 /*
  * Checked once a minute and when the app comes back into view; screens re-render only when

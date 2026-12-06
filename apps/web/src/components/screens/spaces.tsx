@@ -4,8 +4,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { PageLoader } from "@/components/ui/page-loader";
 import Link from "next/link";
 import { useHousehold, usePlantings, useSpaces } from "@/lib/data/hooks";
-import { SUN_WORDS, spaceLine } from "@/lib/space-words";
-import { listWords } from "@/lib/words";
+import { SUN_WORDS, spaceLine } from "@uchibatake/core/space-words";
+import { listWords } from "@uchibatake/core/words";
 import { plantName } from "./parts";
 
 /** 04 Spaces: every space with what grows there. */

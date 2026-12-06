@@ -1,9 +1,9 @@
-import { addDays, isoDate } from "../dates";
+import { addDays, isoDate } from "@uchibatake/core/dates";
 import type { FieldDB } from "../data/db";
 import { setMeta } from "../data/db";
 import { demoHours, demoSensors } from "./sensors";
 import { DEMO_AREA, DEMO_GROW } from "./place";
-import { DEFAULT_SETTINGS, type Harvest, type Household, type JournalEntry, type Member, type Notice, type Planting, type Reading, type Reminder, type Seed, type Space, type Task } from "../data/types";
+import { DEFAULT_SETTINGS, type Harvest, type Household, type JournalEntry, type Member, type Notice, type Planting, type Reading, type Reminder, type Seed, type Space, type Task } from "@uchibatake/core/types";
 
 /*
  * The demo: Sam & Rosie's family in De Pijp, Amsterdam (Ida; Mira, Jules,

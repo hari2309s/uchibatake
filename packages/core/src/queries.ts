@@ -1,5 +1,5 @@
-import { isoDate } from "../dates";
-import type { Harvest, Planting, Task } from "./types";
+import { isoDate } from "./dates.ts";
+import type { Harvest, Planting, Task } from "./types.ts";
 
 /*
  * Pure reads over rows already loaded. No dates from the clock here: callers

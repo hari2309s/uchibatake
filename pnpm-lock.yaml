@@ -22,6 +22,9 @@ importers:
       '@uchibatake/content':
         specifier: workspace:*
         version: link:../../packages/content
+      '@uchibatake/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@uchibatake/licence':
         specifier: workspace:*
         version: link:../../packages/licence
@@ -88,6 +91,22 @@ importers:
         version: 5.9.3
 
   packages/content:
+    devDependencies:
+      '@types/node':
+        specifier: ^20.19.43
+        version: 20.19.43
+      tsx:
+        specifier: ^4.23.15
+        version: 4.23.15
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+
+  packages/core:
+    dependencies:
+      '@uchibatake/content':
+        specifier: workspace:*
+        version: link:../content
     devDependencies:
       '@types/node':
         specifier: ^20.19.43

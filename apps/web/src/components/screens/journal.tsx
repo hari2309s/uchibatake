@@ -10,9 +10,9 @@ import { cropById } from "@uchibatake/content";
 import Link from "next/link";
 import { Seal } from "@/components/ui/seal";
 import { useHarvests, useJournal, useMembers } from "@/lib/data/hooks";
-import { harvestTotals } from "@/lib/data/queries";
+import { harvestTotals } from "@uchibatake/core/queries";
 import { useToday } from "@/lib/use-today";
-import { numberWord } from "@/lib/words";
+import { numberWord } from "@uchibatake/core/words";
 import { Section, shortDate } from "./parts";
 
 const monthOf = (iso: string) => {

@@ -1,4 +1,4 @@
-import type { Facing, Space } from "./data/types";
+import type { Facing, Space } from "./types.ts";
 
 /** Windowsills and racks are indoors: the outdoor crop windows don't apply there. */
 export const isIndoors = (s: Pick<Space, "type"> | null | undefined) => s?.type === "windowsill" || s?.type === "rack";

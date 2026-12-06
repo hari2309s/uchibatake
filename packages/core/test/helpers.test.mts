@@ -1,11 +1,11 @@
 import { CROPS, clashes } from "@uchibatake/content";
 import { assert, test } from "./t.mts";
-import { addDays, isoDate, parseIsoDate } from "../src/lib/dates.ts";
-import { capitalise, dateWords, listWords, numberWord, pluralName } from "../src/lib/words.ts";
-import { CATCH_UP_MIN, isDue, localNow, wakeTime } from "../src/lib/push-time.ts";
-import { isIndoors, spaceLine } from "../src/lib/space-words.ts";
-import { distanceKm, roughArea, roundCoord, seasonTableFor } from "../src/lib/place.ts";
-import { companionNote } from "../src/lib/companions.ts";
+import { addDays, isoDate, parseIsoDate } from "../src/dates.ts";
+import { capitalise, dateWords, listWords, numberWord, pluralName } from "../src/words.ts";
+import { CATCH_UP_MIN, isDue, localNow, wakeTime } from "../src/push-time.ts";
+import { isIndoors, spaceLine } from "../src/space-words.ts";
+import { distanceKm, roughArea, roundCoord, seasonTableFor } from "../src/place.ts";
+import { companionNote } from "../src/companions.ts";
 import { planting, space } from "./make.mts";
 
 test("dates: local YYYY-MM-DD, parsed at midday, and day steps across months and years", () => {

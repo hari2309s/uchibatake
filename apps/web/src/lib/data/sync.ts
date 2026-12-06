@@ -1,6 +1,6 @@
 import type { Table } from "dexie";
 import { getMeta, setMeta, type FieldDB, type SyncedTable } from "./db";
-import type { Role, Row } from "./types";
+import type { Role, Row } from "@uchibatake/core/types";
 
 /*
  * Sharing one family field between phones (opt-in, accounts only). Adapted

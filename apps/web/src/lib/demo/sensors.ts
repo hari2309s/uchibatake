@@ -1,6 +1,6 @@
 import type { FieldDB } from "../data/db";
-import type { Reading, Sensor, SensorHour } from "../data/types";
-import { addDays, isoDate } from "../dates";
+import type { Reading, Sensor, SensorHour } from "@uchibatake/core/types";
+import { addDays, isoDate } from "@uchibatake/core/dates";
 import { hourId, hourKey, recordSample, type Sample } from "../sensors/record";
 import { DEMO_HOUSEHOLD, S } from "./seed";
 

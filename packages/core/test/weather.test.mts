@@ -1,0 +1,51 @@
+import { assert, test } from "./t.mts";
+import { adviceLine, meanings, noticeJobs, read } from "../src/weather.ts";
+import { durationWords } from "../src/forecast.ts";
+import { day, forecast, planting, space } from "./make.mts";
+
+const week = (los: number[], today: Partial<ReturnType<typeof day>> = {}) => forecast(los.map((lo, i) => day(`2026-12-${String(5 + i).padStart(2, "0")}`, { lo, ...(i === 0 ? today : {}) })));
+
+test("read: tonight's low is tomorrow morning's; frost, heat and rain from the thresholds", () => {
+  const r = read(week([5, -1, 3], { hi: 12 }));
+  assert.equal(r.frostTonight, true);
+  assert.equal(r.frostNight, 0);
+  assert.equal(r.low, -1);
+  const later = read(week([5, 3, 2, 0]));
+  assert.equal(later.frostTonight, false);
+  assert.equal(later.frostNight, 2, "frost on the third night");
+  const hot = read(week([18, 18], { hi: 30, rainMm: 15, rainSoFarMm: 5 }));
+  assert.deepEqual([hot.heatToday, hot.heavyRainToday, hot.rainedToday, hot.rainDueToday], [true, true, true, true]);
+});
+
+test("notice jobs: only what applies to what's growing, tender plants first, three at most", () => {
+  const spaces = [space("balc", { name: "Balcony" }), space("frame", { name: "Back garden", type: "backyard", shelter: { protections: ["cold-frame"], warm_wall: false } }), space("gh", { type: "greenhouse" }), space("sill", { type: "windowsill" })];
+  const ps = [planting("basil", { crop_id: "basil", space_id: "balc" }), planting("kale", { crop_id: "kale", space_id: "frame" }), planting("leek", { crop_id: "leeks", space_id: "gh" })];
+  const frost = noticeJobs("frost", ps, spaces);
+  assert.equal(frost.length, 3);
+  assert.equal(frost[0], "Bring the basil in, or against the house wall");
+  assert.equal(frost[1], "Close the cold frame lid");
+  assert.deepEqual(noticeJobs("frost", [planting("p", { crop_id: "basil", space_id: "sill" })], spaces), [], "nothing outside: no frost jobs");
+  assert.deepEqual(noticeJobs("frost", [planting("p", { crop_id: "basil", space_id: "balc", status: "ended" })], spaces), []);
+  assert.deepEqual(noticeJobs("rain", ps, spaces), ["Tip out the saucers after the rain", "Raise pots onto bricks so the water drains away"]);
+  assert.deepEqual(noticeJobs("heat", ps, spaces), ["Open the cold frame lid", "Water deeply early tomorrow, not in the heat of the day", "Move the pots out of the afternoon sun"]);
+});
+
+test("advice: one calm line for Home, in the family's units", () => {
+  assert.equal(adviceLine(week([5, -1]), read(week([5, -1])), true), "Frost tonight, down to −1°. Have the fleece ready before dark.");
+  assert.equal(adviceLine(week([5, -1]), read(week([5, -1])), false), "Frost tonight, down to −1°.");
+  assert.match(adviceLine(week([5, 3, 2, 0]), read(week([5, 3, 2, 0])), true), /^Mild for now, but frost is coming on Monday night\./);
+  const wet = week([8, 8], { rainSoFarMm: 6 });
+  assert.equal(adviceLine(wet, read(wet), true), "No frost this week. Everything outside can stay uncovered. No watering outside today. The rain has it.");
+  assert.match(adviceLine(week([5, -1]), read(week([5, -1])), true, "F"), /down to 30°F|down to 30°/);
+});
+
+test("meanings: frost, rain and daylight, numbered for the weather screen", () => {
+  const f = forecast([day("2026-12-05", { rainChance: 80, daylight: 7.8 * 3600 }), day("2026-12-06", { lo: -2, rainChance: 70 }), day("2026-12-07")]);
+  const [frost, rain, light] = meanings(f, read(f), true);
+  assert.equal(frost.t, "Frost tonight");
+  assert.match(frost.x, /^Down to −2°/);
+  assert.equal(rain.t, "Rain on 2 days");
+  assert.equal(light.t, "7 h 50 min of daylight");
+  assert.equal(durationWords(60), "barely any");
+  assert.equal(durationWords(5400, true), "1h 30m");
+});

@@ -1,5 +1,5 @@
 import { assert, test } from "./t.mts";
-import { finishedReadings, hasShelter, hotSummer, protectionsFor, rankForShelter, shelterOf, shelterWords, warmerBy } from "../src/lib/microclimate.ts";
+import { finishedReadings, hasShelter, hotSummer, protectionsFor, rankForShelter, shelterOf, shelterWords, warmerBy } from "../src/microclimate.ts";
 import { reading, space } from "./make.mts";
 
 test("readings: tonight's sensor reading counts only once the night is over (9 am)", () => {

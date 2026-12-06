@@ -10,11 +10,11 @@ import { cn } from "@/components/ui/cn";
 import { Hitokoto } from "@/components/ui/notes";
 import { NoticeRow, type NoticeKind } from "@/components/ui/notice";
 import { useSensorHours, useSensors, useSettings, useSpaces } from "@/lib/data/hooks";
-import type { SensorHour, Space } from "@/lib/data/types";
-import { isoDate } from "@/lib/dates";
-import { deg } from "@/lib/forecast";
+import type { SensorHour, Space } from "@uchibatake/core/types";
+import { isoDate } from "@uchibatake/core/dates";
+import { deg } from "@uchibatake/core/forecast";
 import { hourKey } from "@/lib/sensors/record";
-import { agoWords, brightHours, clockWords, humidityWord, latestHours, phWord, sensorNotices, soilWord, stateOf, tempWord } from "@/lib/sensors/words";
+import { agoWords, brightHours, clockWords, humidityWord, latestHours, phWord, sensorNotices, soilWord, stateOf, tempWord } from "@uchibatake/core/sensor-words";
 import { useNow } from "@/lib/use-now";
 
 /** Mini history line: one sumi line and a soft comfort band, no grid. Labels in words, beside it. */

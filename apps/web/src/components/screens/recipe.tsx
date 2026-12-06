@@ -3,7 +3,7 @@
 import { PageLoader } from "@/components/ui/page-loader";
 import { cropById, recipeById, RECIPES, regionOf, type Place, type Recipe, type Region } from "@uchibatake/content";
 import { placeOf } from "@/lib/place-climate";
-import { listWords } from "@/lib/words";
+import { listWords } from "@uchibatake/core/words";
 import Link from "next/link";
 import { useState } from "react";
 import { BackBar } from "@/components/ui/bars";
@@ -12,9 +12,9 @@ import { Mottainai } from "@/components/ui/notes";
 import { Seal } from "@/components/ui/seal";
 import { Sheet } from "@/components/ui/sheet";
 import { useHousehold, usePlantings, useSpaces } from "@/lib/data/hooks";
-import type { Planting, Space } from "@/lib/data/types";
-import { growthStatus } from "@/lib/growth";
-import { isIndoors } from "@/lib/space-words";
+import type { Planting, Space } from "@uchibatake/core/types";
+import { growthStatus } from "@uchibatake/core/growth";
+import { isIndoors } from "@uchibatake/core/space-words";
 import { useToday } from "@/lib/use-today";
 import { HarvestSheet } from "./harvest-sheet";
 

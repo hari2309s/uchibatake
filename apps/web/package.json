@@ -15,6 +15,7 @@
     "@next/env": "16.4.6",
     "@supabase/supabase-js": "^2.119.2",
     "@uchibatake/content": "workspace:*",
+    "@uchibatake/core": "workspace:*",
     "@uchibatake/licence": "workspace:*",
     "@uchibatake/plans": "workspace:*",
     "dexie": "4.4.7",

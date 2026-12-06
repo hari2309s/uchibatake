@@ -1,6 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import webpush from "web-push";
-import { CATCH_UP_MIN, isDue } from "@/lib/push-time";
+import { CATCH_UP_MIN, isDue } from "@uchibatake/core/push-time";
 
 /*
  * The daily note while the app is closed. Called every 15 minutes by Supabase

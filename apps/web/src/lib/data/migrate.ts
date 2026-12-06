@@ -1,6 +1,6 @@
 import { forgetFieldDB, SYNCED_TABLES, type FieldDB } from "./db";
 import { live, nextStamp } from "./repo";
-import type { Row } from "./types";
+import type { Row } from "@uchibatake/core/types";
 
 /**
  * "Your plants come with you" (M03): moves a guest's field into their new

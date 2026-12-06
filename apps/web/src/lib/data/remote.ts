@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Role } from "./types";
+import type { Role } from "@uchibatake/core/types";
 import { RemoteError, type Remote, type RemoteRow } from "./sync";
 
 /*

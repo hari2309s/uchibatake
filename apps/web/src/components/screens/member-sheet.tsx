@@ -15,7 +15,7 @@ import { useData } from "@/lib/data/provider";
 import { removeMember, setMemberRole } from "@/lib/data/remote";
 import { create, remove, update } from "@/lib/data/repo";
 import { SHARING_KEY, type Sharing } from "@/lib/data/sync";
-import type { Member, Role } from "@/lib/data/types";
+import type { Member, Role } from "@uchibatake/core/types";
 import { supabase } from "@/lib/supabase";
 
 const KID_MARKS: { value: KidMark; label: string }[] = [

@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { getMeta, setMeta, type FieldDB } from "./data/db";
-import { weatherWords } from "./climate";
-import { roughArea } from "./place";
+import { weatherWords } from "@uchibatake/core/climate";
+import { roughArea } from "@uchibatake/core/place";
+import type { Forecast } from "@uchibatake/core/forecast";
 
 /*
  * The forecast for the household's rough area (Open-Meteo, no key): now, and
@@ -11,32 +12,6 @@ import { roughArea } from "./place";
  * when the app comes back online. Offline, the last forecast stays, with its
  * time ("Last forecast: this morning, 7:10").
  */
-
-export interface Day {
-  date: string;
-  code: number;
-  words: string;
-  hi: number;
-  lo: number;
-  /** % chance of rain, and mm expected over the whole day. */
-  rainChance: number;
-  rainMm: number;
-  /** mm that had already fallen today when the forecast was fetched (today only). */
-  rainSoFarMm?: number;
-  sunrise: string;
-  sunset: string;
-  /** Seconds of sunshine and of daylight. */
-  sunshine: number;
-  daylight: number;
-}
-
-export interface Forecast {
-  at: number;
-  lat: number;
-  lon: number;
-  now: { tempC: number; words: string; windKmh: number };
-  days: Day[];
-}
 
 const KEY = "forecast";
 const FRESH_MS = 30 * 60_000;
@@ -132,18 +107,3 @@ export function useForecast(db: FieldDB, area: { lat: number; lon: number } | nu
   const mine = f && area && f.lat === roughArea(area.lat, area.lon).lat && f.lon === roughArea(area.lat, area.lon).lon ? f : null;
   return { forecast: mine, offline, failed, retry: () => setTick((x) => x + 1) };
 }
-
-/** "3 h 10 min", "40 min", "barely any" (as the design's own duration words). */
-export function durationWords(seconds: number, short = false): string {
-  const m = Math.round(seconds / 600) * 10;
-  const h = Math.floor(m / 60);
-  const r = m % 60;
-  if (m < 15) return short ? "none" : "barely any";
-  if (short) return h ? `${h}h${r ? ` ${r}m` : ""}` : `${r}m`;
-  return h ? `${h} h${r ? ` ${r} min` : ""}` : `${r} min`;
-}
-
-export const toUnits = (c: number, units: "C" | "F" | undefined) => Math.round(units === "F" ? (c * 9) / 5 + 32 : c);
-
-/** A temperature with a real minus sign: "−2°". */
-export const deg = (c: number, units: "C" | "F" | undefined) => `${String(toUnits(c, units)).replace("-", "−")}°`;

@@ -1,7 +1,7 @@
 import { almanacDay, cropById, inWindows, windowsFor, type Place } from "@uchibatake/content";
-import { parseIsoDate } from "./dates";
-import type { Planting } from "./data/types";
-import { dateWords } from "./words";
+import { parseIsoDate } from "./dates.ts";
+import type { Planting } from "./types.ts";
+import { dateWords } from "./words.ts";
 
 /*
  * Where a plant is in its season, from the crop data only: inside its harvest

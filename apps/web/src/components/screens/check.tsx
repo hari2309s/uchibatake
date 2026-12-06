@@ -14,7 +14,7 @@ import { getMeta, setMeta } from "@/lib/data/db";
 import { usePlanting, useSpace } from "@/lib/data/hooks";
 import { useData } from "@/lib/data/provider";
 import { addTask } from "@/lib/data/repo";
-import { addDays, parseIsoDate } from "@/lib/dates";
+import { addDays, parseIsoDate } from "@uchibatake/core/dates";
 import { diagnose, shrink, SYMPTOMS, type Diagnosis, type Symptom } from "@/lib/diagnose";
 import { useToday } from "@/lib/use-today";
 import { plantName } from "./parts";

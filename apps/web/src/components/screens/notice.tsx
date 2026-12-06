@@ -5,14 +5,14 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { useRouter } from "next/navigation";
 import { FullNotice } from "@/components/ui/notice";
 import { useMembers, useSettings } from "@/lib/data/hooks";
-import { deg, toUnits } from "@/lib/forecast";
-import { finishedReadings, warmerBy } from "@/lib/microclimate";
+import { deg, toUnits } from "@uchibatake/core/forecast";
+import { finishedReadings, warmerBy } from "@uchibatake/core/microclimate";
 import { protectionById } from "@uchibatake/content";
 import { meOf } from "@/lib/data/me";
 import { useData } from "@/lib/data/provider";
 import { create, live, toggleNoticeItem, update } from "@/lib/data/repo";
 import { useToday } from "@/lib/use-today";
-import { capitalise, numberWord } from "@/lib/words";
+import { capitalise, numberWord } from "@uchibatake/core/words";
 import { Redirect } from "@/components/app/redirect";
 
 /** 13b: the full-screen notice. Each tick stamps 済. */

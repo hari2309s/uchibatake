@@ -1,9 +1,9 @@
 import { getMeta, setMeta, type FieldDB } from "./data/db";
 import { getSettings, live } from "./data/repo";
-import { tasksForDay } from "./data/queries";
-import { isoDate } from "./dates";
-import type { Settings } from "./data/types";
-import { deg } from "./forecast";
+import { tasksForDay } from "@uchibatake/core/queries";
+import { isoDate } from "@uchibatake/core/dates";
+import type { Settings } from "@uchibatake/core/types";
+import { deg } from "@uchibatake/core/forecast";
 
 /*
  * Gentle notes (M05): one a day at the hour the family chose, and a warning

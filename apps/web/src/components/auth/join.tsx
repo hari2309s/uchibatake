@@ -13,9 +13,9 @@ import { previewInvite, type InvitePreview } from "@/lib/data/remote";
 import { live } from "@/lib/data/repo";
 import { adoptMyField, joinFamily, rememberJoin } from "@/lib/data/sharing";
 import { SHARING_KEY, type Sharing } from "@/lib/data/sync";
-import type { MemberMark } from "@/lib/data/types";
+import type { MemberMark } from "@uchibatake/core/types";
 import { supabase } from "@/lib/supabase";
-import { listWords } from "@/lib/words";
+import { listWords } from "@uchibatake/core/words";
 
 const FACING: Record<string, string> = { N: "North", NE: "North-east", E: "East", SE: "South-east", S: "South", SW: "South-west", W: "West", NW: "North-west" };
 const ROLE = {

@@ -1,5 +1,5 @@
 import Dexie, { type Table } from "dexie";
-import type { Harvest, Household, JournalEntry, Member, Notice, Photo, Planting, Reading, Reminder, Seed, Sensor, SensorHour, Space, Task } from "./types";
+import type { Harvest, Household, JournalEntry, Member, Notice, Photo, Planting, Reading, Reminder, Seed, Sensor, SensorHour, Space, Task } from "@uchibatake/core/types";
 
 /** Device-only key/value rows (settings, caches, onboarding progress). Never synced. */
 export interface MetaRow {

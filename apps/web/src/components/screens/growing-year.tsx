@@ -3,7 +3,7 @@
 import { microseasonFor, SEASON_TABLES, type SeasonTable } from "@uchibatake/content";
 import { PageLoader } from "@/components/ui/page-loader";
 import { useHousehold, usePlantings } from "@/lib/data/hooks";
-import { placeOf } from "@/lib/place-of";
+import { placeOf } from "@uchibatake/core/place-of";
 import { useToday } from "@/lib/use-today";
 import { sowAndPick, YearRing } from "./year-ring";
 

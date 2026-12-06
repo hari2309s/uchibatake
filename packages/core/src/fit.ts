@@ -1,7 +1,7 @@
 import { inWindows, windowsFor, type Place, type Crop } from "@uchibatake/content";
-import type { Facing, Space } from "./data/types";
-import { startsNow } from "./plan";
-import { FACING_WORDS } from "./space-words";
+import type { Facing, Space } from "./types.ts";
+import { startsNow } from "./plan.ts";
+import { FACING_WORDS } from "./space-words.ts";
 
 /*
  * How well a crop fits a space, in plain words, from the crop data only:

@@ -10,13 +10,13 @@ import { cropById, CROPS, type Crop } from "@uchibatake/content";
 import Link from "next/link";
 import { BackBar } from "@/components/ui/bars";
 import { useHousehold, usePlantings, useSpace } from "@/lib/data/hooks";
-import type { Space } from "@/lib/data/types";
-import { startsNow } from "@/lib/plan";
-import { memoByKey } from "@/lib/memo";
-import { FACING_WORDS, isIndoors, SIZE_WORDS, spaceLine, SUN_WORDS } from "@/lib/space-words";
+import type { Space } from "@uchibatake/core/types";
+import { startsNow } from "@uchibatake/core/plan";
+import { memoByKey } from "@uchibatake/core/memo";
+import { FACING_WORDS, isIndoors, SIZE_WORDS, spaceLine, SUN_WORDS } from "@uchibatake/core/space-words";
 import { GreenhousePanel, LightShelfPanel, RackPanel } from "./space-kinds";
 import { useToday } from "@/lib/use-today";
-import { listWords } from "@/lib/words";
+import { listWords } from "@uchibatake/core/words";
 import { plantName, PlantCell, Section } from "./parts";
 
 function Fact({ k, v }: { k: string; v: string }) {

@@ -1,0 +1,16 @@
+{
+  // The rules only: the language itself (ES2023), no browser (DOM) and no Node. So code here can't reach
+  // window, document, localStorage, fetch, IndexedDB or the file system: it stays plain functions.
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023"],
+    "types": [],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "skipLibCheck": true
+  },
+  "include": ["src/**/*.ts"]
+}

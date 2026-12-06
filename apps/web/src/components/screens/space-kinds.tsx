@@ -9,13 +9,13 @@ import { StepView } from "@/components/ui/step-view";
 import { useData } from "@/lib/data/provider";
 import { useSettings, useSpace } from "@/lib/data/hooks";
 import { update } from "@/lib/data/repo";
-import type { Planting, Space } from "@/lib/data/types";
-import { addDays, parseIsoDate } from "@/lib/dates";
+import type { Planting, Space } from "@uchibatake/core/types";
+import { addDays, parseIsoDate } from "@uchibatake/core/dates";
 import { useForecastState } from "@/lib/forecast-context";
-import { deg } from "@/lib/forecast";
-import { read } from "@/lib/weather-rules";
+import { deg } from "@uchibatake/core/forecast";
+import { read } from "@uchibatake/core/weather";
 import { useToday } from "@/lib/use-today";
-import { numberWord, capitalise } from "@/lib/words";
+import { numberWord, capitalise } from "@uchibatake/core/words";
 import { plantName } from "./parts";
 
 const label = "text-[15px] uppercase tracking-[.16em] text-ink-soft";

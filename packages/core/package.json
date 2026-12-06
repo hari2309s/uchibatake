@@ -1,0 +1,23 @@
+{
+  "name": "@uchibatake/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "description": "Uchibatake's rules, as plain functions: what to plant when, how a plant is doing, what the weather means for the field, microclimates, sensors in words, today's jobs. No React, no database, no network, no browser: the app, its service worker and phone-to-phone sharing can all use them.",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "test": "tsx test/run.mts",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json"
+  },
+  "dependencies": {
+    "@uchibatake/content": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.43",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3"
+  }
+}

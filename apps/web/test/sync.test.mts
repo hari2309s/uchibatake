@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import { assert, test } from "./t.mts";
 import { FieldDB, setMeta } from "../src/lib/data/db.ts";
 import { create, live, update } from "../src/lib/data/repo.ts";
-import type { Household, New, Space } from "../src/lib/data/types.ts";
+import type { Household, New, Space } from "@uchibatake/core/types";
 import { canWrite, fromRemote, RemoteError, SyncEngine, toRemote, type PullCursor, type Remote, type RemoteRow, type Sharing } from "../src/lib/data/sync.ts";
 import { space } from "./make.mts";
 

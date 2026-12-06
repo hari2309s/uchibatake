@@ -1,5 +1,5 @@
 import type { Place } from "@uchibatake/content";
-import type { Household } from "./data/types";
+import type { Household } from "./types.ts";
 
 /** The household's place, for crop dates: climate, hemisphere, frost dates and temperatures. Null until it's known. */
 export function placeOf(h: Pick<Household, "climate" | "area" | "grow"> | undefined | null): Place | null {

@@ -7,7 +7,7 @@ import { supabaseRemote } from "./remote";
 import { live, update } from "./repo";
 import type { Session } from "./session";
 import { forgetSharing, LAST_SHARED_KEY, RemoteError, SHARED_TABLES, SHARING_KEY, SyncEngine, type Remote, type Sharing } from "./sync";
-import type { Role, Row } from "./types";
+import type { Role, Row } from "@uchibatake/core/types";
 
 /*
  * Sharing, as the app uses it: on and off, a new phone finding its field,

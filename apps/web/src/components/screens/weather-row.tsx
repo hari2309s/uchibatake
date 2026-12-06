@@ -5,8 +5,8 @@ import Link from "next/link";
 import { Hitokoto } from "@/components/ui/notes";
 import { useHousehold, usePlantings, useSettings, useSpaces } from "@/lib/data/hooks";
 import { useForecastState } from "@/lib/forecast-context";
-import { deg, durationWords } from "@/lib/forecast";
-import { adviceLine, read } from "@/lib/weather-rules";
+import { deg, durationWords } from "@uchibatake/core/forecast";
+import { adviceLine, read } from "@uchibatake/core/weather";
 
 const at = (ms: number) => {
   const d = new Date(ms);

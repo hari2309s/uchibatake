@@ -8,7 +8,7 @@ import { useMembers, useTasksForDay } from "@/lib/data/hooks";
 import { useData } from "@/lib/data/provider";
 import { completeTask, reopenTask } from "@/lib/data/repo";
 import { useToday } from "@/lib/use-today";
-import { capitalise, numberWord } from "@/lib/words";
+import { capitalise, numberWord } from "@uchibatake/core/words";
 
 /** M14 Kid job view: big words, their own mark, and a box they press to stamp 済 themselves. */
 export function KidJobs({ memberId }: { memberId: string }) {

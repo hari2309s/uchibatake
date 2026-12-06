@@ -11,7 +11,7 @@ import { useHousehold, useMembers, useSettings } from "@/lib/data/hooks";
 import { useData } from "@/lib/data/provider";
 import { setSettings } from "@/lib/data/repo";
 import { endSession } from "@/lib/data/session";
-import { parseIsoDate } from "@/lib/dates";
+import { parseIsoDate } from "@uchibatake/core/dates";
 import { setTheme } from "@/lib/theme";
 import { useThemePref } from "@/lib/use-theme";
 

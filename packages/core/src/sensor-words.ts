@@ -1,5 +1,5 @@
-import type { Sensor, SensorHour, SensorKind, Space } from "../data/types";
-import { isIndoors } from "../space-words";
+import type { Sensor, SensorHour, SensorKind, Space } from "./types.ts";
+import { isIndoors } from "./space-words.ts";
 
 /*
  * The words for sensors (SN07, MC07b, MC08b). Every state is written in

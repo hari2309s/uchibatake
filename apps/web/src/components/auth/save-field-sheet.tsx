@@ -7,7 +7,7 @@ import { getMeta, setMeta } from "@/lib/data/db";
 import { usePlantings } from "@/lib/data/hooks";
 import { useData } from "@/lib/data/provider";
 import { AUTH_CONFIGURED } from "@/lib/supabase";
-import { numberWord } from "@/lib/words";
+import { numberWord } from "@uchibatake/core/words";
 import { useLiveQuery } from "dexie-react-hooks";
 import { EmailSheet, GoogleButton } from "./sign-in-actions";
 import { useOfflineMode } from "@/lib/offline-mode";

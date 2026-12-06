@@ -1,7 +1,7 @@
 import type { FieldDB } from "../data/db";
 import { create, update } from "../data/repo";
-import type { New, Reading, Sensor, SensorHour, SensorValue } from "../data/types";
-import { addDays, isoDate } from "../dates";
+import type { New, Reading, Sensor, SensorHour, SensorValue } from "@uchibatake/core/types";
+import { addDays, isoDate } from "@uchibatake/core/dates";
 
 /*
  * A reading from a sensor goes into its hour (SensorHour), and an air sensor's

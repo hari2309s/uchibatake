@@ -17,10 +17,10 @@ import { useHarvests, useHousehold, useMembers, usePlanting, useSpace } from "@/
 import { meOf } from "@/lib/data/me";
 import { useData } from "@/lib/data/provider";
 import { addJournalEntry, endPlanting } from "@/lib/data/repo";
-import type { Planting } from "@/lib/data/types";
-import { harvestTotals } from "@/lib/data/queries";
-import { parseIsoDate } from "@/lib/dates";
-import { fitFor } from "@/lib/fit";
+import type { Planting } from "@uchibatake/core/types";
+import { harvestTotals } from "@uchibatake/core/queries";
+import { parseIsoDate } from "@uchibatake/core/dates";
+import { fitFor } from "@uchibatake/core/fit";
 import { useToday } from "@/lib/use-today";
 import { plantName } from "./parts";
 

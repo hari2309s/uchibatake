@@ -6,11 +6,12 @@ import { getMeta, setMeta } from "@/lib/data/db";
 import { useHousehold } from "@/lib/data/hooks";
 import { useData } from "@/lib/data/provider";
 import { update } from "@/lib/data/repo";
-import type { Household } from "@/lib/data/types";
+import type { Household } from "@uchibatake/core/types";
 import { climateFor } from "@/lib/climate";
-import { isoDate } from "@/lib/dates";
+import { isoDate } from "@uchibatake/core/dates";
 import { growOf } from "@/lib/onboarding";
-import { distanceKm, searchPlaces } from "@/lib/place";
+import { distanceKm } from "@uchibatake/core/place";
+import { searchPlaces } from "@/lib/place";
 
 /**
  * Fills in what crop dates need, for fields saved before they were worked

@@ -14,10 +14,10 @@ import { Field } from "@/components/ui/field";
 import { useHousehold, useSpaces } from "@/lib/data/hooks";
 import { useData } from "@/lib/data/provider";
 import { addPlanting } from "@/lib/data/repo";
-import { DIFFICULTY_WORDS, rankSpaces } from "@/lib/fit";
-import { firstSeason, startsNow } from "@/lib/plan";
+import { DIFFICULTY_WORDS, rankSpaces } from "@uchibatake/core/fit";
+import { firstSeason, startsNow } from "@uchibatake/core/plan";
 import { useToday } from "@/lib/use-today";
-import { dateWords } from "@/lib/words";
+import { dateWords } from "@uchibatake/core/words";
 
 /** How far through its starting season a crop is today (for the search row's ensō), 0 when not in season. */
 function seasonProgress(c: Crop, md: string, place: Place | null): number {
