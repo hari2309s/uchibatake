@@ -28,6 +28,7 @@ import { ConsentNote } from "@/components/app/consent-note";
 
 const PRICES = {
   eu: { label: "EU €", field: ["€4.99", "€39"], plus: ["€8.99", "€69"], off: "€79", save: ["about €20", "about €38"], vat: "incl. VAT" },
+  uk: { label: "UK £", field: ["£4.49", "£35"], plus: ["£7.99", "£59"], off: "£69", save: ["about £19", "about £37"], vat: "incl. VAT" },
   us: { label: "US $", field: ["$4.99", "$39"], plus: ["$8.99", "$69"], off: "$79", save: ["about $20", "about $38"], vat: "" },
 } as const;
 type Region = keyof typeof PRICES;
@@ -38,8 +39,8 @@ const FAQ: [string, string][] = [
   ['What does "offline" mean exactly?', "Offline is a one-time purchase with no account and no subscription. Everything that runs on the phone is included. Family sharing is phone to phone: pair once by scanning a code; then, whenever the phones are together on the same Wi-Fi, one shows a code and the other scans it, and they catch up. Not on the same Wi-Fi? Send a field file. It doesn't include the plant photo check, notes while the app is closed, or sharing away from home. Switching it on needs a connection once. After that it goes online only for the weather forecast and, now and then, to check the licence wasn't refunded; it never needs to."],
   ["Can my family share one field?", "Yes. With Field+, between phones anywhere. With Offline, phone to phone at home. Everyone gets a mark and their own small jobs, and children have a simple view."],
   ["Is my data sold?", "No. There are no ads and nothing is sold. Your field lives on your phone, sharing is your choice, and you can export everything as a ZIP."],
-  ["Which countries is the advice for?", "Europe and the US, for now. Seasons and planting dates are worked out from 30 years of local temperatures. Where there's no source for your climate, the app says so instead of guessing."],
-  ["Can I cancel any time?", "Yes. When payments open, you'll cancel from settings, any time, and your field stays on your phone. The EU 14-day right of withdrawal will be on the Refunds page, which opens with payments."],
+  ["Which countries is the advice for?", "Europe (the UK too) and the US, for now. Seasons and planting dates are worked out from 30 years of local temperatures. Where there's no source for your climate, the app says so instead of guessing."],
+  ["Can I cancel any time?", "Yes. When payments open, you'll cancel from settings, any time, and your field stays on your phone. The EU and UK 14-day right to cancel will be on the Refunds page, which opens with payments."],
   ["What's the difference between Field+ and Offline?", "Field+ is a subscription: sharing anywhere, the plant photo check, and notes while the app is closed. Offline is paid once, with no account: sharing phone to phone at home, and no photo check or notes while closed."],
 ];
 
@@ -418,7 +419,7 @@ export function Landing() {
             ))}
           </nav>
         </div>
-        <p className="mx-auto max-w-[1280px] px-[clamp(20px,4vw,48px)] pb-10 text-[15px] text-ink-soft">Terms, the imprint, refunds (the EU 14-day right of withdrawal) and contact open with payments.</p>
+        <p className="mx-auto max-w-[1280px] px-[clamp(20px,4vw,48px)] pb-10 text-[15px] text-ink-soft">Terms, the imprint, refunds (the EU and UK 14-day right to cancel) and contact open with payments.</p>
       </footer>
     </div>
   );
