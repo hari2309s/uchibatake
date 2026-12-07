@@ -1,6 +1,7 @@
 import type { Table } from "dexie";
 import { getMeta, setMeta, type FieldDB, type SyncedTable } from "./db";
 import type { Role, Row } from "@uchibatake/core/types";
+import { SHARED_TABLES, type SharedTable } from "@uchibatake/core/merge";
 
 /*
  * Sharing one family field between phones (opt-in, accounts only). Adapted
@@ -18,8 +19,9 @@ import type { Role, Row } from "@uchibatake/core/types";
  */
 
 /** Tables that are shared. Photos never leave the phone. */
-export const SHARED_TABLES = ["households", "members", "spaces", "plantings", "tasks", "harvests", "journal_entries", "seeds", "reminders", "notices", "readings", "sensors", "sensor_hours"] as const satisfies readonly SyncedTable[];
-export type SharedTable = (typeof SHARED_TABLES)[number];
+export { SHARED_TABLES, type SharedTable } from "@uchibatake/core/merge";
+// Every shared table is one this phone's database has.
+SHARED_TABLES satisfies readonly SyncedTable[];
 
 /**
  * What helpers may change (the server enforces the same): the day's work, and

@@ -1,0 +1,100 @@
+import type { Row } from "./types.ts";
+
+/*
+ * Merging a family's field (ADR-0003): one rule, wherever rows come from: a field file from
+ * another phone, live sync at home, or "Import my field". Per row, the newest version wins;
+ * a deletion is a row too (deleted_at set), so it spreads like an edit. On a tie, a stable
+ * comparison of the content decides, so two phones merging each other's rows end up the same,
+ * whichever merges first. Merging twice changes nothing.
+ */
+
+/** The tables a family shares (server sync uses the same list). Photos' bytes never travel in rows. */
+export const SHARED_TABLES = ["households", "members", "spaces", "plantings", "tasks", "harvests", "journal_entries", "seeds", "reminders", "notices", "readings", "sensors", "sensor_hours"] as const;
+export type SharedTable = (typeof SHARED_TABLES)[number];
+
+export const isSharedTable = (t: string): t is SharedTable => (SHARED_TABLES as readonly string[]).includes(t);
+
+/**
+ * Fields that belong to this phone, never to the family: kept as they are here, left out of
+ * what's compared and sent. `dirty` (waiting to be pushed to the server), the street address,
+ * and `open_due` (the database's own index field).
+ */
+const LOCAL_ONLY: Partial<Record<SharedTable, readonly string[]>> = { households: ["address"], tasks: ["open_due"] };
+const ALWAYS_LOCAL = ["dirty"];
+
+export const localOnlyFields = (t: SharedTable): readonly string[] => [...ALWAYS_LOCAL, ...(LOCAL_ONLY[t] ?? [])];
+
+/** A row as the family sees it: without this phone's own fields. */
+export function shared<T extends Row>(t: SharedTable, row: T): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...(row as unknown as Record<string, unknown>) };
+  for (const k of localOnlyFields(t)) delete out[k];
+  return out;
+}
+
+/** JSON with keys in a fixed order, so the same row reads the same on every phone. */
+function canonical(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map(canonical).join(",")}]`;
+  if (v && typeof v === "object")
+    return `{${Object.keys(v as object)
+      .sort()
+      .filter((k) => (v as Record<string, unknown>)[k] !== undefined)
+      .map((k) => `${JSON.stringify(k)}:${canonical((v as Record<string, unknown>)[k])}`)
+      .join(",")}}`;
+  return JSON.stringify(v ?? null);
+}
+
+export type Decision = "take" | "keep" | "same";
+
+/** Whether to take the incoming version of a row, keep this phone's, or neither (they're the same). */
+export function decide<T extends Row>(t: SharedTable, local: T | undefined, incoming: T): Decision {
+  if (!local) return "take";
+  if (incoming.updated_at !== local.updated_at) return incoming.updated_at > local.updated_at ? "take" : "keep";
+  const a = canonical(shared(t, incoming));
+  const b = canonical(shared(t, local));
+  if (a === b) return "same";
+  // Same time, different content (two phones, one millisecond): the same pick everywhere.
+  return a > b ? "take" : "keep";
+}
+
+export interface MergeResult<T extends Row> {
+  /** Rows to write here: the incoming versions taken, with this phone's own fields kept. */
+  put: T[];
+  /** How many of them are news (new rows, or newer versions). */
+  taken: number;
+  /** Incoming rows this phone already had, as they are. */
+  same: number;
+  /** Incoming rows older than this phone's (this phone's version stays). */
+  kept: number;
+}
+
+/**
+ * Merges incoming rows of one table into this phone's. `locals` is this phone's version of each
+ * incoming row (same order; undefined if it doesn't have it). `dirty`: whether rows taken here
+ * should be marked to be shared on (1 on a phone that also syncs with the server, else 0).
+ */
+export function mergeRows<T extends Row>(t: SharedTable, locals: (T | undefined)[], incoming: T[], opts: { dirty: 0 | 1 }): MergeResult<T> {
+  const put: T[] = [];
+  let same = 0;
+  let kept = 0;
+  // The newest of any repeats in what came in (a file can carry a row twice).
+  const latest = new Map<string, { row: T; local: T | undefined }>();
+  incoming.forEach((row, i) => {
+    const prev = latest.get(row.id);
+    if (!prev || decide(t, prev.row, row) === "take") latest.set(row.id, { row, local: locals[i] });
+  });
+  for (const { row, local } of latest.values()) {
+    const d = decide(t, local, row);
+    if (d === "same") same++;
+    else if (d === "keep") kept++;
+    else {
+      const next = { ...row } as Record<string, unknown>;
+      for (const k of localOnlyFields(t)) {
+        if (local && k in local) next[k] = (local as Record<string, unknown>)[k];
+        else delete next[k];
+      }
+      next.dirty = opts.dirty;
+      put.push(next as T);
+    }
+  }
+  return { put, taken: put.length, same, kept };
+}
