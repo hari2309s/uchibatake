@@ -38,7 +38,7 @@ test("the Offline licence: paste the key, switch it on, and the app goes offline
   await expect(page.getByText("The plant photo check needs our servers, so Offline doesn't include it. Field and Field+ do.")).toBeVisible();
   await page.goto("/settings");
   await expect(page.getByRole("link", { name: /^Plan Offline/ })).toBeVisible();
-  await expect(page.getByText("Sharing between phones away from home needs an account (Field+). With Offline, phones will share at home, phone to phone (coming).")).toBeVisible();
+  await expect(page.getByText("Sharing between phones away from home needs an account (Field+). With Offline, phones share at home, phone to phone.")).toBeVisible();
   await expect(page.getByRole("switch", { name: "Help improve Uchibatake" })).toHaveCount(0);
   // Nothing goes to analytics.
   const ingest: string[] = [];

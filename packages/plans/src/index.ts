@@ -9,7 +9,7 @@
  * - field / field-plus: the subscriptions.
  * - offline: paid once, no account. Everything that runs on the phone; nothing that
  *   needs our servers (the plant photo check, notes while the app is closed, sharing
- *   through the server). Family sharing is phone to phone instead (coming).
+ *   through the server). Family sharing is phone to phone instead (at home).
  * - lapsed: after a trial or a subscription ends. The field stays readable on the
  *   phone; adding to it needs a plan.
  */
@@ -32,12 +32,12 @@ export const FEATURES = [
   "fish",
   /** Family sharing through the server, between phones anywhere (accounts). */
   "share-server",
-  /** Family sharing phone to phone, at home (not built yet). */
+  /** Family sharing phone to phone, at home: pairing by QR, live on the same Wi-Fi, or a field file. */
   "share-phone",
 ] as const;
 export type Feature = (typeof FEATURES)[number];
 
-const ALL_BUILT: Feature[] = ["edit", "photo-check", "closed-app-notes", "microclimates", "sensors", "share-server"];
+const ALL_BUILT: Feature[] = ["edit", "photo-check", "closed-app-notes", "microclimates", "sensors", "share-server", "share-phone"];
 const FIELD: Feature[] = ["edit", "photo-check", "closed-app-notes"];
 const FIELD_PLUS: Feature[] = [...FIELD, "microclimates", "sensors", "fish", "share-server"];
 const OFFLINE: Feature[] = ["edit", "microclimates", "sensors", "fish", "share-phone"];
@@ -68,7 +68,7 @@ export const PLAN_NAMES: Record<Plan, string> = {
 const NOT_OFFLINE: Partial<Record<Feature, string>> = {
   "photo-check": "The plant photo check needs our servers, so Offline doesn't include it. Field and Field+ do.",
   "closed-app-notes": "Notes while the app is closed need our servers, so Offline doesn't include them. Field and Field+ do.",
-  "share-server": "Sharing between phones away from home needs an account (Field+). With Offline, phones will share at home, phone to phone (coming).",
+  "share-server": "Sharing between phones away from home needs an account (Field+). With Offline, phones share at home, phone to phone.",
 };
 
 /** The plain reason a feature isn't here, for the place it would be ("Field+ includes sensors."). */

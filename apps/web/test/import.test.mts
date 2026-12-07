@@ -94,3 +94,14 @@ test("unzip: reads the export's stored files, and deflated ones (a ZIP made agai
   assert.equal(new TextDecoder().decode(got!.get("a.json")), '{"hello":"field"}'.repeat(20));
   assert.equal(await unzip(new Blob(["not a zip"])), null);
 });
+
+test("empty field: the family set up in onboarding and a deleted photo leave it empty; a plant doesn't", async () => {
+  const { isEmptyField } = await import("../src/lib/field-import.ts");
+  const phone = await emptyPhone();
+  const h = (await live(phone.households))[0].id;
+  await create(phone.members, { name: "Sam", kind: "adult", mark: { kind: "letter" }, role: "owner", user_id: null, sort: 0 } as never, h);
+  await phone.photos.put({ id: "ph", household_id: h, created_at: 0, updated_at: 1, deleted_at: 2, dirty: 0, blob: new Blob(["x"]), mime: "image/jpeg", width: 1, height: 1, owner_table: "plantings", owner_id: "p" });
+  assert.equal(await isEmptyField(phone), true);
+  await create(phone.plantings, { crop_id: "kale", own_name: null, nickname: null, space_id: "s", start_method: "plant", started_on: "2026-12-07", status: "growing", ended_on: null, lost_cause: null, quantity_note: null } as never, h);
+  assert.equal(await isEmptyField(phone), false);
+});

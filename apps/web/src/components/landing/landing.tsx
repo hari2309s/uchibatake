@@ -35,12 +35,12 @@ type Region = keyof typeof PRICES;
 const FAQ: [string, string][] = [
   ["Do I need a garden?", "No. A windowsill or one pot on a balcony is enough. Tell it the space you have and it suggests plants that suit it."],
   ["What happens after the trial?", "Payments aren't open yet, so for now the app is free to use. When they open: 14 days of Field+ free, with no card asked for, so nothing is charged. After that, your field stays readable on your phone; choose Field, Field+ or Offline to keep adding to it."],
-  ['What does "offline" mean exactly?', "Offline is a one-time purchase with no account and no subscription. Everything that runs on the phone is included. Phone-to-phone family sharing is coming: phones will pair once by scanning a code, then catch up over home Wi-Fi when they're together. It doesn't include the plant photo check, notes while the app is closed, or sharing away from home. Switching it on needs a connection once. After that it goes online only for the weather forecast and, now and then, to check the licence wasn't refunded; it never needs to."],
-  ["Can my family share one field?", "Yes. With Field+, between phones anywhere. With Offline, phone to phone at home (coming). Everyone gets a mark and their own small jobs, and children have a simple view."],
+  ['What does "offline" mean exactly?', "Offline is a one-time purchase with no account and no subscription. Everything that runs on the phone is included. Family sharing is phone to phone: pair once by scanning a code; then, whenever the phones are together on the same Wi-Fi, one shows a code and the other scans it, and they catch up. Not on the same Wi-Fi? Send a field file. It doesn't include the plant photo check, notes while the app is closed, or sharing away from home. Switching it on needs a connection once. After that it goes online only for the weather forecast and, now and then, to check the licence wasn't refunded; it never needs to."],
+  ["Can my family share one field?", "Yes. With Field+, between phones anywhere. With Offline, phone to phone at home. Everyone gets a mark and their own small jobs, and children have a simple view."],
   ["Is my data sold?", "No. There are no ads and nothing is sold. Your field lives on your phone, sharing is your choice, and you can export everything as a ZIP."],
   ["Which countries is the advice for?", "Europe and the US, for now. Seasons and planting dates are worked out from 30 years of local temperatures. Where there's no source for your climate, the app says so instead of guessing."],
   ["Can I cancel any time?", "Yes. When payments open, you'll cancel from settings, any time, and your field stays on your phone. The EU 14-day right of withdrawal will be on the Refunds page, which opens with payments."],
-  ["What's the difference between Field+ and Offline?", "Field+ is a subscription: sharing anywhere, the plant photo check, and notes while the app is closed. Offline is paid once, with no account: sharing only at home (coming), and no photo check or notes while closed."],
+  ["What's the difference between Field+ and Offline?", "Field+ is a subscription: sharing anywhere, the plant photo check, and notes while the app is closed. Offline is paid once, with no account: sharing phone to phone at home, and no photo check or notes while closed."],
 ];
 
 const JOBS: [string, string][] = [
@@ -788,7 +788,7 @@ function Pricing() {
             <Row>No account, no subscription</Row>
             <Row>Everything that runs on the phone, including microclimates, sensors and fish (coming)</Row>
             <Row>
-              Phone-to-phone sharing: pair once by scanning a code, then phones catch up over home Wi-Fi when they&apos;re together <span className="text-ink-soft">· Coming</span>
+              Phone-to-phone sharing: pair once by scanning a code, then catch up on the same Wi-Fi by scanning each other&apos;s codes, or by a field file
             </Row>
             <Row yes={false}>The plant photo check, notes while the app is closed, sharing away from home</Row>
           </ul>

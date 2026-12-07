@@ -1,5 +1,7 @@
 import { SYNCED_TABLES, type FieldDB } from "./data/db";
 import { getSettings } from "./data/repo";
+import { isSharedTable, shared } from "@uchibatake/core/merge";
+import type { Row } from "@uchibatake/core/types";
 
 /*
  * "Export my field" (M17): everything on this phone, as one ZIP made here:
@@ -73,12 +75,19 @@ export function zip(files: { name: string; data: Uint8Array }[]): Blob {
   return new Blob([...parts, ...central, new Uint8Array(end.buffer)] as BlobPart[], { type: "application/zip" });
 }
 
-export async function exportField(db: FieldDB): Promise<Blob> {
+/**
+ * The field as a ZIP. "Export my field" keeps what the family has now; a family field file
+ * (ADR-0003) also carries deletions (so a plant removed on one phone goes on the other), never
+ * this phone's own fields (the street address), and photos only if asked.
+ */
+export async function exportField(db: FieldDB, opts: { photos?: boolean; deletions?: boolean; forFamily?: boolean } = {}): Promise<Blob> {
+  const { photos = true, deletions = false, forFamily = false } = opts;
   const data: Record<string, unknown> = { exported_at: new Date().toISOString(), format: "uchibatake-field-1", settings: await getSettings(db) };
   const files: { name: string; data: Uint8Array }[] = [];
   for (const t of SYNCED_TABLES) {
-    // What the family has now: soft-deleted rows (and their photos) stay out.
-    const rows = (await db[t].toArray()).filter((r) => !(r as { deleted_at: number | null }).deleted_at);
+    if (t === "photos" && !photos) continue;
+    // What the family has now: soft-deleted rows (and their photos) stay out, unless deletions are asked for.
+    const rows = (await db[t].toArray()).filter((r) => (deletions && t !== "photos") || !(r as { deleted_at: number | null }).deleted_at);
     if (t === "photos") {
       // The images go in photos/; the rows point at them instead of carrying the bytes.
       data.photos = rows.map((p) => {
@@ -87,7 +96,7 @@ export async function exportField(db: FieldDB): Promise<Blob> {
         return { ...rest, file: `photos/${rest.id}.${String(rest.mime).split("/")[1] ?? "jpg"}` };
       });
       for (const p of rows as unknown as { id: string; mime: string; blob: Blob }[]) files.push({ name: `photos/${p.id}.${p.mime.split("/")[1] ?? "jpg"}`, data: new Uint8Array(await p.blob.arrayBuffer()) });
-    } else data[t] = rows;
+    } else data[t] = forFamily && isSharedTable(t) ? rows.map((r) => shared(t, r as Row)) : rows;
   }
   files.unshift({ name: "field.json", data: new TextEncoder().encode(JSON.stringify(data, null, 2)) });
   return zip(files);

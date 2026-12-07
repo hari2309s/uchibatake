@@ -15,6 +15,8 @@ import { unzip } from "./unzip";
  * Photos come too, the ones this phone doesn't have. Family field files (encrypted) use the same.
  */
 
+const table = (db: FieldDB, t: string) => (db as unknown as Record<string, Table<Row, string>>)[t];
+
 export type ImportProblem = "not-a-field" | "newer" | "different-field" | "sharing-on";
 export type ImportResult = { ok: true; kind: "adopted" | "merged"; changes: number; photos: number } | { ok: false; problem: ImportProblem };
 
@@ -35,26 +37,35 @@ export async function readFieldZip(blob: Blob): Promise<{ data: FieldData; files
   return { data, files };
 }
 
-/** Whether this phone's field has anything in it yet (spaces, plants, journal, harvests, seeds). */
-async function isEmpty(db: FieldDB): Promise<boolean> {
-  for (const t of [db.spaces, db.plantings, db.journal_entries, db.harvests, db.seeds] as Table<Row, string>[]) if ((await live(t)).length) return false;
-  return true;
+/**
+ * Whether this phone's field is still empty: nothing grown, written or measured in it. Only
+ * the household itself, the family members onboarding set up, and what the weather or the
+ * rules added on their own. Anything else, a sensor's readings too, and it's not given up.
+ */
+export async function isEmptyField(db: FieldDB): Promise<boolean> {
+  for (const t of SHARED_TABLES) {
+    if (t === "households" || t === "members") continue;
+    const rows = (await live(table(db, t))) as (Row & { source?: string })[];
+    const made = t === "tasks" ? rows.filter((r) => r.source === "user") : t === "notices" ? [] : rows;
+    if (made.length) return false;
+  }
+  return (await live(db.photos)).length === 0;
 }
 
-const table = (db: FieldDB, t: string) => (db as unknown as Record<string, Table<Row, string>>)[t];
 
 /** Brings a field's data into this phone's database. */
 export async function applyField(db: FieldDB, data: FieldData, files: Map<string, Uint8Array>): Promise<ImportResult> {
   const fileField = fieldIdOf(data);
   if (!fileField) return { ok: false, problem: "not-a-field" };
-  const plan = planImport({ fieldId: await householdId(db), empty: await isEmpty(db), sharing: !!(await getMeta(db, SHARING_KEY)) }, fileField);
+  const plan = planImport({ fieldId: await householdId(db), empty: await isEmptyField(db), sharing: !!(await getMeta(db, SHARING_KEY)) }, fileField);
   if (plan === "different-field" || plan === "sharing-on") return { ok: false, problem: plan };
   let changes = 0;
   let photos = 0;
   await db.transaction("rw", [...SHARED_TABLES.map((t) => table(db, t)), db.photos, db.meta], async () => {
     if (plan === "adopt") {
-      // The empty field here makes way for the one coming in (whatever onboarding had started).
+      // The empty field here makes way for the one coming in (whatever onboarding had started, and any leftovers).
       for (const t of SHARED_TABLES) await table(db, t).clear();
+      await db.photos.clear();
     }
     for (const t of SHARED_TABLES) {
       const incoming = data.tables[t] ?? [];

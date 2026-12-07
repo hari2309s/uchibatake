@@ -91,7 +91,7 @@ export function LicenceScreen() {
             For up to {state.licence.seats} phones in your household. Bought {day(state.licence.issued)}. Updates included.
           </p>
           {/* The same three things lib/plans says Offline leaves out (whyNot), in one breath here. */}
-          <Hitokoto className="rise">Not part of Offline, because they need our servers: the plant photo check and notes while the app is closed (Field includes them), and sharing away from home (Field+). Sharing at home, phone to phone, is coming.</Hitokoto>
+          <Hitokoto className="rise">Not part of Offline, because they need our servers: the plant photo check and notes while the app is closed (Field includes them), and sharing away from home (Field+). At home, phones share phone to phone: Settings › Family phones.</Hitokoto>
           <Button variant="accent" onClick={openField}>
             Open my field
           </Button>

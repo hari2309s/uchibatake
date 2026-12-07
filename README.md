@@ -93,6 +93,10 @@ on your phone; nothing needs an account to work.
 - **Install and offline** — add it to your home screen; once it has loaded, every screen opens offline (any plant, space or page, even ones not opened before); a quiet "new version" strip.
 - **Landing page** (`/welcome`, for marketing) — its own page; every way in leads to the app at `/`. Plans and
   prices for the EU and US; buying stays disabled until payments are integrated.
+- **Family phones** (no account, or Offline) — pair once by QR code; catch up on the same Wi-Fi by scanning each
+  other's codes (WebRTC, phone to phone, no server), or send a field file locked with the household key. One merge
+  rule everywhere: newest wins, deletions travel (`@uchibatake/core/merge`).
+- **Import a field** — bring a field from Export my field: a new phone takes it whole, the same field merges.
 - **Settings** — units, season lead, notes, privacy, "Export my field" (a ZIP of field.json and photos) and delete.
 
 - **Sensors** (optional, Settings › Sensors) — temperature and humidity, soil moisture, light, and a rack's tank

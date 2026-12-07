@@ -32,7 +32,7 @@ export function shared<T extends Row>(t: SharedTable, row: T): Record<string, un
 }
 
 /** JSON with keys in a fixed order, so the same row reads the same on every phone. */
-function canonical(v: unknown): string {
+export function canonical(v: unknown): string {
   if (Array.isArray(v)) return `[${v.map(canonical).join(",")}]`;
   if (v && typeof v === "object")
     return `{${Object.keys(v as object)

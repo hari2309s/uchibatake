@@ -33,6 +33,7 @@ import { useOfflineMode } from "@/lib/offline-mode";
 import { LICENCE_ON, usePlan } from "@/lib/licence";
 import { whyNot } from "@uchibatake/plans";
 import { importField, type ImportProblem } from "@/lib/field-import";
+import { FamilySection } from "@/components/family/family-section";
 
 const head = "px-8 pt-7 text-[15px] font-normal uppercase tracking-[.16em] text-ink-soft";
 
@@ -202,6 +203,14 @@ export function SettingsView() {
 
       <h2 className={head}>Share between phones</h2>
       <SharingSection />
+
+      {/* Phone to phone, at home (ADR-0003): for a field without an account (a guest, or Offline). */}
+      {session.kind === "guest" ? (
+        <>
+          <h2 className={head}>Family phones</h2>
+          <FamilySection />
+        </>
+      ) : null}
 
       <h2 className={head}>Your data</h2>
       <div className="px-8">
