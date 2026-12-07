@@ -32,6 +32,7 @@ import { getMeta } from "@/lib/data/db";
 import { useOfflineMode } from "@/lib/offline-mode";
 import { LICENCE_ON, usePlan } from "@/lib/licence";
 import { whyNot } from "@uchibatake/plans";
+import { importField, type ImportProblem } from "@/lib/field-import";
 
 const head = "px-8 pt-7 text-[15px] font-normal uppercase tracking-[.16em] text-ink-soft";
 
@@ -45,6 +46,14 @@ function Row({ label, children, i }: { label: string; children: React.ReactNode;
 }
 
 /** M17 Settings and M17b Delete. */
+/** "Import a field", when it can't: each in words. */
+const IMPORT_WORDS: Record<ImportProblem, string> = {
+  "not-a-field": "That isn't a field from Uchibatake. Choose the ZIP that Export my field made.",
+  newer: "That field comes from a newer Uchibatake. Update the app, then try again.",
+  "different-field": "That's a different field, and this phone already has one. Two fields are never mixed: to bring it here, delete this field first (below), then import it.",
+  "sharing-on": "This field is shared through your account. Stop sharing on this phone first, then import.",
+};
+
 export function SettingsView() {
   const { db, session } = useData();
   const router = useRouter();
@@ -56,6 +65,7 @@ export function SettingsView() {
   const [deleting, setDeleting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  const [importNote, setImportNote] = useState<string | null>(null);
   const offline = useOfflineMode();
   const plan = usePlan();
   if (!settings || !household) return <PageLoader />;
@@ -63,6 +73,25 @@ export function SettingsView() {
   // A note only counts as on when the phone allows notes: otherwise the switch shows off, and turning it on asks.
   const allowed = notesAllowed();
   const pushOn = session.kind === "account" && typeof pushClaim === "string" && pushClaim.startsWith(`${session.id}|`);
+  const doImport = async (file: File | undefined) => {
+    if (!file || busy) return;
+    setBusy(true);
+    setImportNote(null);
+    try {
+      const r = await importField(db, file);
+      if (r.ok && r.kind === "adopted") {
+        setImportNote("The field is on this phone now. Opening it…");
+        // The app opens the field it now holds.
+        setTimeout(() => location.replace("/"), 900);
+        return;
+      }
+      setImportNote(r.ok ? (r.changes || r.photos ? `${r.changes} ${r.changes === 1 ? "change" : "changes"}${r.photos ? ` and ${r.photos} ${r.photos === 1 ? "photo" : "photos"}` : ""} came in.` : "Nothing new in that file.") : IMPORT_WORDS[r.problem]);
+    } catch {
+      setImportNote("That didn't work just now. Nothing has changed; try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
   const doExport = async () => {
     if (busy) return;
     setBusy(true);
@@ -197,6 +226,19 @@ export function SettingsView() {
         >
           Export my field <span className="text-[16px] text-ink-soft">{busy ? "Putting it together…" : "Journal, harvests, readings, photos ›"}</span>
         </button>
+        {session.kind !== "demo" ? (
+          <>
+            <label className="rise tap flex min-h-14 w-full cursor-pointer items-center justify-between border-b border-rule text-[17px]" style={{ "--i": 9 } as React.CSSProperties}>
+              Import a field <span className="text-[16px] text-ink-soft">From Export my field, on any phone ›</span>
+              <input type="file" accept=".zip,application/zip" className="sr-only" disabled={busy} onChange={(e) => void doImport(e.target.files?.[0]).finally(() => (e.target.value = ""))} />
+            </label>
+            {importNote ? (
+              <p role="status" className="pt-2 text-[16px] text-ink-soft">
+                {importNote}
+              </p>
+            ) : null}
+          </>
+        ) : null}
         <button type="button" className="rise tap flex min-h-14 w-full items-center text-left text-[17px] text-ink-soft" style={{ "--i": 10 } as React.CSSProperties} onClick={() => setDeleting(true)}>
           {session.kind === "account" ? "Delete account…" : session.kind === "demo" ? "Leave the demo…" : "Delete this field…"}
         </button>

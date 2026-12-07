@@ -28,6 +28,7 @@ import { firstSeason } from "@uchibatake/core/plan";
 import { useToday } from "@/lib/use-today";
 import { numberWord } from "@uchibatake/core/words";
 import { EMPTY_DRAFT, loadDraft, saveDraft, STEPS, type Draft, type Step } from "./draft";
+import { BringField } from "./bring-field";
 
 const NUMERALS = ["一", "二", "三"];
 
@@ -118,6 +119,7 @@ export function Onboarding({ step }: { step: Step }) {
             ]}
           />
         </div>
+        <BringField />
       </Frame>
     );
 

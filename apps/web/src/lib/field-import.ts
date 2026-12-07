@@ -1,0 +1,87 @@
+import type { Table } from "dexie";
+import { planImport, readFieldJson, fieldIdOf, type FieldData } from "@uchibatake/core/field-file";
+import { mergeRows, SHARED_TABLES } from "@uchibatake/core/merge";
+import type { Photo, Row } from "@uchibatake/core/types";
+import { getMeta, type FieldDB } from "./data/db";
+import { householdId, live, setSettings } from "./data/repo";
+import { SHARING_KEY } from "./data/sync";
+import { unzip } from "./unzip";
+
+/*
+ * "Import my field" (ADR-0003): a ZIP from "Export my field", from this phone or another.
+ * - This phone's field is empty: the file's field comes whole (its id and settings): moving phones.
+ * - The same field: merged, newest wins (@uchibatake/core/merge).
+ * - A different field, while this phone has one: refused, in words. Two families' fields never mix.
+ * Photos come too, the ones this phone doesn't have. Family field files (encrypted) use the same.
+ */
+
+export type ImportProblem = "not-a-field" | "newer" | "different-field" | "sharing-on";
+export type ImportResult = { ok: true; kind: "adopted" | "merged"; changes: number; photos: number } | { ok: false; problem: ImportProblem };
+
+/** The field in a ZIP: field.json, and its photos' files. */
+export async function readFieldZip(blob: Blob): Promise<{ data: FieldData; files: Map<string, Uint8Array> } | ImportProblem> {
+  const files = await unzip(blob).catch(() => null);
+  const json = files?.get("field.json");
+  if (!files || !json) return "not-a-field";
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(new TextDecoder().decode(json));
+  } catch {
+    return "not-a-field";
+  }
+  const data = readFieldJson(parsed);
+  if (!data) return "not-a-field";
+  if ("newer" in data) return "newer";
+  return { data, files };
+}
+
+/** Whether this phone's field has anything in it yet (spaces, plants, journal, harvests, seeds). */
+async function isEmpty(db: FieldDB): Promise<boolean> {
+  for (const t of [db.spaces, db.plantings, db.journal_entries, db.harvests, db.seeds] as Table<Row, string>[]) if ((await live(t)).length) return false;
+  return true;
+}
+
+const table = (db: FieldDB, t: string) => (db as unknown as Record<string, Table<Row, string>>)[t];
+
+/** Brings a field's data into this phone's database. */
+export async function applyField(db: FieldDB, data: FieldData, files: Map<string, Uint8Array>): Promise<ImportResult> {
+  const fileField = fieldIdOf(data);
+  if (!fileField) return { ok: false, problem: "not-a-field" };
+  const plan = planImport({ fieldId: await householdId(db), empty: await isEmpty(db), sharing: !!(await getMeta(db, SHARING_KEY)) }, fileField);
+  if (plan === "different-field" || plan === "sharing-on") return { ok: false, problem: plan };
+  let changes = 0;
+  let photos = 0;
+  await db.transaction("rw", [...SHARED_TABLES.map((t) => table(db, t)), db.photos, db.meta], async () => {
+    if (plan === "adopt") {
+      // The empty field here makes way for the one coming in (whatever onboarding had started).
+      for (const t of SHARED_TABLES) await table(db, t).clear();
+    }
+    for (const t of SHARED_TABLES) {
+      const incoming = data.tables[t] ?? [];
+      if (!incoming.length) continue;
+      const locals = await table(db, t).bulkGet(incoming.map((r) => r.id));
+      // Marked to share on, as anything made here is (an account that later shares sends it).
+      const r = mergeRows(t, locals, incoming, { dirty: 1 });
+      if (r.put.length) await table(db, t).bulkPut(r.put);
+      changes += r.taken;
+    }
+    // Photos: the ones this phone doesn't have yet (a photo never changes once taken).
+    for (const p of data.photos) {
+      const bytes = files.get(p.file);
+      if (!bytes || p.deleted_at || (await db.photos.get(p.id))) continue;
+      const { file: _file, ...row } = p;
+      void _file;
+      await db.photos.put({ ...(row as unknown as Photo), blob: new Blob([bytes as BlobPart], { type: (row as { mime?: string }).mime ?? "image/jpeg" }), dirty: 0 });
+      photos++;
+    }
+  });
+  if (plan === "adopt" && data.settings) await setSettings(db, data.settings);
+  return { ok: true, kind: plan === "adopt" ? "adopted" : "merged", changes, photos };
+}
+
+/** "Import my field": a ZIP from "Export my field". */
+export async function importField(db: FieldDB, blob: Blob): Promise<ImportResult> {
+  const read = await readFieldZip(blob);
+  if (typeof read === "string") return { ok: false, problem: read };
+  return applyField(db, read.data, read.files);
+}

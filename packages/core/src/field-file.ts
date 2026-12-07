@@ -1,0 +1,52 @@
+import type { SharedTable } from "./merge.ts";
+import { SHARED_TABLES } from "./merge.ts";
+import type { Row, Settings } from "./types.ts";
+
+/*
+ * A field on paper: what "Export my field" writes (field.json, beside photos/ in a ZIP), and
+ * what "Import my field" and family field files read back (ADR-0003).
+ */
+
+export const FIELD_FORMAT = "uchibatake-field-1";
+
+export interface FieldData {
+  format: string;
+  exported_at?: string;
+  settings?: Partial<Settings>;
+  /** Shared tables' rows, by table. */
+  tables: Partial<Record<SharedTable, Row[]>>;
+  /** Photo rows (their bytes are files in the ZIP, at `file`). */
+  photos: (Row & { file: string; mime?: string })[];
+}
+
+/** field.json as written, read back; null if it isn't a field (or is from a newer version). */
+export function readFieldJson(json: unknown): FieldData | { newer: true } | null {
+  const d = json as Record<string, unknown> | null;
+  if (!d || typeof d !== "object" || typeof d.format !== "string" || !d.format.startsWith("uchibatake-field-")) return null;
+  if (d.format !== FIELD_FORMAT) return { newer: true };
+  const isRow = (r: unknown): r is Row => !!r && typeof r === "object" && typeof (r as Row).id === "string" && typeof (r as Row).updated_at === "number";
+  const tables: Partial<Record<SharedTable, Row[]>> = {};
+  for (const t of SHARED_TABLES) if (Array.isArray(d[t])) tables[t] = (d[t] as unknown[]).filter(isRow);
+  const photos = Array.isArray(d.photos) ? (d.photos as unknown[]).filter((p): p is Row & { file: string } => isRow(p) && typeof (p as { file?: unknown }).file === "string") : [];
+  return { format: d.format, exported_at: typeof d.exported_at === "string" ? d.exported_at : undefined, settings: (d.settings as Partial<Settings>) ?? undefined, tables, photos };
+}
+
+/** The field a file is of (its household row's id), or null. */
+export const fieldIdOf = (data: FieldData): string | null => data.tables.households?.find((h) => !h.deleted_at)?.id ?? null;
+
+export type ImportPlan =
+  /** This phone's field is empty: take the file's field whole (its id, its settings). Moving phones. */
+  | "adopt"
+  /** The same field: merge, newest wins. */
+  | "merge"
+  /** A different field, and this phone already has one: never mix two families' fields. */
+  | "different-field"
+  /** This phone shares its field through an account: a file would fight the server's copy. */
+  | "sharing-on";
+
+/** What importing a field file into this phone would do. */
+export function planImport(here: { fieldId: string; empty: boolean; sharing: boolean }, fileFieldId: string): ImportPlan {
+  if (here.sharing) return "sharing-on";
+  if (fileFieldId === here.fieldId) return "merge";
+  return here.empty ? "adopt" : "different-field";
+}
