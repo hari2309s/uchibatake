@@ -196,6 +196,61 @@ body {
   animation: fade-in 600ms ease-out both;
 }
 
+/*
+ * The sky (components/ui/sky.tsx): ink drawings of the weather that always move, slowly.
+ * It settles in with a small drop; then the rays turn, clouds drift, rain and snow fall.
+ * --ph sets each drawing apart from its neighbours.
+ */
+@keyframes sky-in {
+  from { opacity: 0; transform: translateY(-4px) scale(0.92); }
+  to { opacity: 1; transform: none; }
+}
+.sky { animation: sky-in 700ms cubic-bezier(0.16, 0.84, 0.3, 1) both; }
+.sky-rays, .sky-breathe, .sky-moon, .sky-drift, .sky-rain, .sky-snow, .sky-fog { transform-box: fill-box; transform-origin: center; }
+@keyframes sky-turn { to { transform: rotate(360deg); } }
+.sky-rays { animation: sky-turn 36s linear infinite; animation-delay: var(--ph); }
+@keyframes sky-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.07); }
+}
+.sky-breathe { animation: sky-breathe 4.8s ease-in-out infinite; animation-delay: var(--ph); }
+@keyframes sky-moon {
+  0%, 100% { transform: rotate(-7deg); }
+  50% { transform: rotate(7deg); }
+}
+.sky-moon { animation: sky-moon 9s ease-in-out infinite; animation-delay: var(--ph); }
+@keyframes sky-drift {
+  0%, 100% { transform: translateX(-2px); }
+  50% { transform: translateX(2.5px); }
+}
+.sky-drift { animation: sky-drift 7s ease-in-out infinite; animation-delay: var(--ph); }
+.sky-drift-back { animation-duration: 9.5s; animation-direction: reverse; }
+@keyframes sky-rain {
+  0% { transform: translateY(-3px); opacity: 0; }
+  20% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translateY(8px); opacity: 0; }
+}
+.sky-rain { animation: sky-rain 1.5s cubic-bezier(0.45, 0, 0.8, 0.6) infinite; }
+@keyframes sky-snow {
+  0% { transform: translate(0, -3px); opacity: 0; }
+  20% { opacity: 1; }
+  50% { transform: translate(1.8px, 3px); }
+  80% { opacity: 1; }
+  100% { transform: translate(-1px, 9px); opacity: 0; }
+}
+.sky-snow { animation: sky-snow 3.6s ease-in-out infinite; }
+@keyframes sky-fog {
+  0%, 100% { transform: translateX(-3px); opacity: 0.55; }
+  50% { transform: translateX(3px); opacity: 1; }
+}
+.sky-fog { animation: sky-fog 5s ease-in-out infinite; }
+@keyframes sky-bolt {
+  0%, 62%, 70%, 76%, 100% { opacity: 0.5; }
+  66%, 73% { opacity: 1; }
+}
+.sky-bolt { animation: sky-bolt 4.2s linear infinite; animation-delay: var(--ph); }
+
 /* A brush stroke drawing itself: the ensō rings (dashoffset from --c to --o). */
 @keyframes ensodraw {
   from { stroke-dashoffset: var(--c); }
@@ -544,6 +599,33 @@ html {
   }
   .yr-hand {
     transition: none !important;
+  }
+  /* The sky stands still; rain, snow, fog and lightning only breathe. */
+  @keyframes sky-bolt {
+    0%, 100% { opacity: 0.5; }
+    50% { opacity: 1; }
+  }
+  @keyframes sky-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  .sky-rays,
+  .sky-breathe,
+  .sky-moon,
+  .sky-drift {
+    animation: none;
+  }
+  @keyframes sky-rain {
+    0%, 100% { opacity: 0.35; }
+    50% { opacity: 1; }
+  }
+  @keyframes sky-snow {
+    0%, 100% { opacity: 0.35; }
+    50% { opacity: 1; }
+  }
+  @keyframes sky-fog {
+    0%, 100% { opacity: 0.55; }
+    50% { opacity: 1; }
   }
   @keyframes yr-hand-in {
     from { opacity: 0; }

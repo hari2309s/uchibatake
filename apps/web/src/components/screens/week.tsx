@@ -3,10 +3,11 @@
 import { PageLoader } from "@/components/ui/page-loader";
 import { MICROSEASONS, microseasonFor, seasonFor, SEASON_TABLES } from "@uchibatake/content";
 import { BackBar } from "@/components/ui/bars";
+import { Sky } from "@/components/ui/sky";
 import { useHousehold, usePlantings, useSettings, useSpaces } from "@/lib/data/hooks";
 import { parseIsoDate } from "@uchibatake/core/dates";
 import { useForecastState } from "@/lib/forecast-context";
-import { durationWords, toUnits } from "@uchibatake/core/forecast";
+import { durationWords, sunUp, toUnits } from "@uchibatake/core/forecast";
 import { useToday } from "@/lib/use-today";
 import { FROST_AT, meanings, read } from "@uchibatake/core/weather";
 
@@ -53,8 +54,9 @@ export function Week() {
       ) : (
         <>
           <div className="rise mx-8 mt-6 flex flex-col gap-3 border-y border-rule py-5" style={{ "--i": 1 } as React.CSSProperties}>
-            <div className="flex items-baseline gap-4">
-              <span className="font-mincho text-[46px] leading-none">{toUnits(forecast.now.tempC, u)}°</span>
+            <div key={forecast.at} className="flex items-center gap-4">
+              <Sky code={forecast.now.code ?? forecast.days[0].code} isDay={sunUp(forecast.days[0], new Date(), forecast.now.isDay)} size={56} />
+              <span className="fade-in font-mincho text-[46px] leading-none">{toUnits(forecast.now.tempC, u)}°</span>
               <span className="text-[17px]">{forecast.now.words}</span>
             </div>
             <span className="text-[16px] text-ink-soft">
@@ -97,8 +99,9 @@ export function Week() {
               {forecast.days.map((d, i) => {
                 const frost = (forecast.days[i + 1]?.lo ?? 99) <= FROST_AT;
                 return (
-                  <li key={d.date} className="grid min-h-[60px] grid-cols-[56px_1fr_auto] items-center gap-3 border-t border-rule last:border-b">
+                  <li key={d.date} className="grid min-h-[60px] grid-cols-[56px_28px_1fr_auto] items-center gap-3 border-t border-rule last:border-b">
                     <span className="font-mincho text-[17px]">{i === 0 ? "Today" : parseIsoDate(d.date).toLocaleDateString("en-GB", { weekday: "short" })}</span>
+                    <Sky code={d.code} size={28} phase={i} />
                     <span className="flex flex-col">
                       <span className="text-[16px]">{d.words}</span>
                       <span className="text-[15px] text-ink-soft">{d.rainChance >= 30 ? `${d.rainChance}% chance of rain` : "Dry"}</span>

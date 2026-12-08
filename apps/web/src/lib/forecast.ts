@@ -20,7 +20,7 @@ export async function fetchForecast(lat: number, lon: number, signal?: AbortSign
   const a = roughArea(lat, lon);
   const url =
     `https://api.open-meteo.com/v1/forecast?latitude=${a.lat}&longitude=${a.lon}` +
-    "&current=temperature_2m,weather_code,wind_speed_10m" +
+    "&current=temperature_2m,weather_code,wind_speed_10m,is_day" +
     "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,sunrise,sunset,sunshine_duration,daylight_duration" +
     "&hourly=precipitation&timezone=auto&forecast_days=7";
   const res = await fetch(url, { signal });
@@ -36,7 +36,13 @@ export async function fetchForecast(lat: number, lon: number, signal?: AbortSign
     at: Date.now(),
     lat: a.lat,
     lon: a.lon,
-    now: { tempC: j.current?.temperature_2m ?? d.temperature_2m_max[0], words: weatherWords(j.current?.weather_code ?? d.weather_code[0]), windKmh: j.current?.wind_speed_10m ?? 0 },
+    now: {
+      tempC: j.current?.temperature_2m ?? d.temperature_2m_max[0],
+      words: weatherWords(j.current?.weather_code ?? d.weather_code[0]),
+      windKmh: j.current?.wind_speed_10m ?? 0,
+      code: j.current?.weather_code ?? d.weather_code[0],
+      isDay: j.current?.is_day !== 0,
+    },
     days: (d.time as string[]).map((date, i) => ({
       date,
       code: d.weather_code[i],

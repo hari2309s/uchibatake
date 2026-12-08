@@ -49,3 +49,25 @@ test("meanings: frost, rain and daylight, numbered for the weather screen", () =
   assert.equal(durationWords(60), "barely any");
   assert.equal(durationWords(5400, true), "1h 30m");
 });
+
+test("sky: each weather code draws its own sky, the moon at night", async () => {
+  const { skyOf } = await import("../src/forecast.ts");
+  assert.equal(skyOf(0), "sun");
+  assert.equal(skyOf(0, false), "moon");
+  assert.equal(skyOf(2, false), "some-moon");
+  assert.equal(skyOf(3, false), "cloud");
+  assert.equal(skyOf(48), "fog");
+  assert.equal(skyOf(53), "drizzle");
+  assert.equal(skyOf(81), "rain");
+  assert.equal(skyOf(86), "snow");
+  assert.equal(skyOf(95), "storm");
+});
+
+test("sun up: from the day's sunrise and sunset, so a forecast kept overnight still has a morning", async () => {
+  const { sunUp } = await import("../src/forecast.ts");
+  const d = { sunrise: "08:20", sunset: "16:35" };
+  assert.equal(sunUp(d, new Date(2026, 10, 24, 10, 0), false), true, "a kept night forecast, read in the morning");
+  assert.equal(sunUp(d, new Date(2026, 10, 24, 7, 59)), false);
+  assert.equal(sunUp(d, new Date(2026, 10, 24, 16, 35)), false);
+  assert.equal(sunUp({ sunrise: "", sunset: "" }, new Date(), false), false, "no times: what the forecast said");
+});

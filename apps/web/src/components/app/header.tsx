@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/ui/avatar";
+import { Sky } from "@/components/ui/sky";
 import { brushDraw } from "@/components/ui/enso";
 import { useHousehold, useMembers, useSettings } from "@/lib/data/hooks";
 import { meOf } from "@/lib/data/me";
 import { useData } from "@/lib/data/provider";
 import { parseIsoDate } from "@uchibatake/core/dates";
+import { sunUp } from "@uchibatake/core/forecast";
 import { useToday } from "@/lib/use-today";
 import { useForecastState } from "@/lib/forecast-context";
 import { setTheme, type ThemePref } from "@/lib/theme";
@@ -113,7 +115,7 @@ export function AppHeader() {
   const settings = useSettings();
   const today = useToday();
   const { forecast } = useForecastState();
-  const weather = forecast ? { tempC: forecast.now.tempC, words: forecast.now.words, at: forecast.at } : null;
+  const weather = forecast ? { tempC: forecast.now.tempC, words: forecast.now.words, at: forecast.at, code: forecast.now.code ?? forecast.days[0]?.code ?? 3, isDay: sunUp(forecast.days[0], new Date(), forecast.now.isDay) } : null;
   const { session } = useData();
   const me = meOf(members, session);
   const date = today ? parseIsoDate(today).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) : "";
@@ -130,7 +132,10 @@ export function AppHeader() {
       </div>
       {weather && temp !== null ? (
         <div key={weather.at} className="fade-in flex flex-none flex-col items-end leading-tight" aria-label={`Now ${temp} degrees, ${weather.words.toLowerCase()}`}>
-          <span className="font-mincho text-[19px]">{temp}°</span>
+          <span className="flex items-center gap-1.5">
+            <Sky code={weather.code} isDay={weather.isDay} size={22} />
+            <span className="font-mincho text-[19px]">{temp}°</span>
+          </span>
           <span className="text-[15px] text-ink-soft">{weather.words}</span>
         </div>
       ) : null}
