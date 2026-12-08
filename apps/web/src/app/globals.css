@@ -206,25 +206,31 @@ body {
   to { opacity: 1; transform: none; }
 }
 .sky { animation: sky-in 700ms cubic-bezier(0.16, 0.84, 0.3, 1) both; }
-.sky-rays, .sky-breathe, .sky-moon, .sky-drift, .sky-rain, .sky-snow, .sky-fog { transform-box: fill-box; transform-origin: center; }
+.sky-rays, .sky-breathe, .sky-moon, .sky-drift, .sky-rain, .sky-snow, .sky-fog, .sky-drift-back { transform-box: fill-box; transform-origin: center; }
 @keyframes sky-turn { to { transform: rotate(360deg); } }
-.sky-rays { animation: sky-turn 36s linear infinite; animation-delay: var(--ph); }
+.sky-rays { animation: sky-turn 24s linear infinite; animation-delay: var(--ph); }
 @keyframes sky-breathe {
   0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.07); }
+  50% { transform: scale(1.1); }
 }
 .sky-breathe { animation: sky-breathe 4.8s ease-in-out infinite; animation-delay: var(--ph); }
 @keyframes sky-moon {
-  0%, 100% { transform: rotate(-7deg); }
-  50% { transform: rotate(7deg); }
+  0%, 100% { transform: rotate(-10deg) translateY(1px); }
+  50% { transform: rotate(10deg) translateY(-1.5px); }
 }
 .sky-moon { animation: sky-moon 9s ease-in-out infinite; animation-delay: var(--ph); }
 @keyframes sky-drift {
-  0%, 100% { transform: translateX(-2px); }
-  50% { transform: translateX(2.5px); }
+  0%, 100% { transform: translate(-5px, 0); }
+  25% { transform: translate(0, -1.5px); }
+  50% { transform: translate(5px, 0); }
+  75% { transform: translate(0, 1px); }
 }
-.sky-drift { animation: sky-drift 7s ease-in-out infinite; animation-delay: var(--ph); }
-.sky-drift-back { animation-duration: 9.5s; animation-direction: reverse; }
+.sky-drift { animation: sky-drift 6s ease-in-out infinite; animation-delay: var(--ph); }
+@keyframes sky-drift-back {
+  0%, 100% { transform: translate(7px, 0); opacity: 0.5; }
+  50% { transform: translate(-7px, -1px); opacity: 1; }
+}
+.sky-drift-back { animation: sky-drift-back 8s ease-in-out infinite; animation-delay: var(--ph); }
 @keyframes sky-rain {
   0% { transform: translateY(-3px); opacity: 0; }
   20% { opacity: 1; }
@@ -600,7 +606,7 @@ html {
   .yr-hand {
     transition: none !important;
   }
-  /* The sky stands still; rain, snow, fog and lightning only breathe. */
+  /* The sky doesn't travel: every part of it only breathes, softly. */
   @keyframes sky-bolt {
     0%, 100% { opacity: 0.5; }
     50% { opacity: 1; }
@@ -609,11 +615,17 @@ html {
     from { opacity: 0; }
     to { opacity: 1; }
   }
+  @keyframes sky-glow {
+    0%, 100% { opacity: 0.55; transform: none; }
+    50% { opacity: 1; transform: none; }
+  }
   .sky-rays,
   .sky-breathe,
   .sky-moon,
-  .sky-drift {
-    animation: none;
+  .sky-drift,
+  .sky-drift-back {
+    animation: sky-glow 4.5s ease-in-out infinite;
+    animation-delay: var(--ph);
   }
   @keyframes sky-rain {
     0%, 100% { opacity: 0.35; }

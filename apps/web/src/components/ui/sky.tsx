@@ -4,8 +4,8 @@ import { useId } from "react";
 /*
  * The sky, drawn in ink and always quietly moving: the sun's rays turn, the moon rocks,
  * clouds drift, rain and snow fall, fog slides, and a storm flickers now and then. The
- * motion is in globals.css (.sky-*); with reduced motion nothing moves, rain, snow and
- * lightning just breathe softly. `phase` sets each drawing a little apart from its neighbours,
+ * motion is in globals.css (.sky-*); with reduced motion nothing travels, it all just
+ * breathes softly. `phase` sets each drawing a little apart from its neighbours,
  * so a row of days doesn't move in step.
  */
 
@@ -114,8 +114,8 @@ export function Sky({ code, isDay = true, size = 28, phase = 0, label }: { code:
       {kind === "cloud" ? (
         <>
           <Behind id={mask} y={5}>
-            <g transform="translate(9 -7) scale(0.7)" opacity={0.75}>
-              <g className="sky-drift sky-drift-back">
+            <g transform="translate(9 -7) scale(0.7)">
+              <g className="sky-drift-back">
                 <path d={CLOUD} {...line} />
               </g>
             </g>
