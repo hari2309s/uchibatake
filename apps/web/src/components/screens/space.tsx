@@ -1,6 +1,6 @@
 "use client";
 
-import { ShelterBlock } from "./grow";
+import { ShelterBlock } from "@/components/grow/shelter-block";
 import { SensorBlock } from "./sensor-views";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageLoader } from "@/components/ui/page-loader";

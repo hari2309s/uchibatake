@@ -1,0 +1,36 @@
+/* The welcome page's words and numbers: prices by region, the FAQ, the demo's day. */
+
+export const PRICES = {
+  eu: { label: "EU €", field: ["€4.99", "€39"], plus: ["€8.99", "€69"], off: "€79", save: ["about €20", "about €38"], vat: "incl. VAT" },
+  uk: { label: "UK £", field: ["£4.49", "£35"], plus: ["£7.99", "£59"], off: "£69", save: ["about £19", "about £37"], vat: "incl. VAT" },
+  us: { label: "US $", field: ["$4.99", "$39"], plus: ["$8.99", "$69"], off: "$79", save: ["about $20", "about $38"], vat: "" },
+} as const;
+
+export type Region = keyof typeof PRICES;
+
+export const FAQ: [string, string][] = [
+  ["Do I need a garden?", "No. A windowsill or one pot on a balcony is enough. Tell it the space you have and it suggests plants that suit it."],
+  ["What happens after the trial?", "Payments aren't open yet, so for now the app is free to use. When they open: 14 days of Field+ free, with no card asked for, so nothing is charged. After that, your field stays readable on your phone; choose Field, Field+ or Offline to keep adding to it."],
+  ['What does "offline" mean exactly?', "Offline is a one-time purchase with no account and no subscription. Everything that runs on the phone is included. Family sharing is phone to phone: pair once by scanning a code; then, whenever the phones are together on the same Wi-Fi, one shows a code and the other scans it, and they catch up. Not on the same Wi-Fi? Send a field file. It doesn't include the plant photo check, notes while the app is closed, or sharing away from home. Switching it on needs a connection once. After that it goes online only for the weather forecast and, now and then, to check the licence wasn't refunded; it never needs to."],
+  ["Can my family share one field?", "Yes. With Field+, between phones anywhere. With Offline, phone to phone at home. Everyone gets a mark and their own small jobs, and children have a simple view."],
+  ["Is my data sold?", "No. There are no ads and nothing is sold. Your field lives on your phone, sharing is your choice, and you can export everything as a ZIP."],
+  ["Which countries is the advice for?", "Europe (the UK too) and the US, for now. Seasons and planting dates are worked out from 30 years of local temperatures. Where there's no source for your climate, the app says so instead of guessing."],
+  ["Can I cancel any time?", "Yes. When payments open, you'll cancel from settings, any time, and your field stays on your phone. The EU and UK 14-day right to cancel will be on the Refunds page, which opens with payments."],
+  ["What's the difference between Field+ and Offline?", "Field+ is a subscription: sharing anywhere, the plant photo check, and notes while the app is closed. Offline is paid once, with no account: sharing phone to phone at home, and no photo check or notes while closed."],
+];
+
+export const JOBS: [string, string][] = [
+  ["Water the windowsill basil", "the heating dries pots faster now; the top of the soil is dry to your fingertip."],
+  ["Fleece over the lamb's lettuce before dark", "frost is likely tonight, about −1° by 5 am."],
+  ["Pick kale for tonight", "a light frost makes it sweeter, and the lower leaves are ready."],
+];
+
+// The back garden's year (L05): something to pick April–October; a cold frame adds March, November and December.
+export const OUT = [0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0].map(Boolean);
+
+export const WITH_FRAME = [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1].map(Boolean);
+
+// The page's day: 2 January, "Wheat sprouts under snow" (the Home preview shows the same).
+export const DEMO_DAY = "01-02";
+
+export const DEMO_CROPS = ["garlic", "broad-beans", "kale", "leeks", "lambs-lettuce", "spinach", "strawberries", "rhubarb", "basil", "parsley"];

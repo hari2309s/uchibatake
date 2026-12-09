@@ -2,7 +2,7 @@
 
 /*
  * What the sensors say, where it shows outside the Sensors screens: notices on Home
- * (MC08b), a space's block (MC07b) and the history line. Kept apart from sensors.tsx,
+ * (MC08b), a space's block (MC07b) and the history line. Kept apart from components/sensors,
  * whose setup flows bring the Bluetooth and home-hub code: these pages don't need it.
  */
 import Link from "next/link";

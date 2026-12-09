@@ -221,7 +221,7 @@ Vercel: set the root directory to `apps/web`, add the two `NEXT_PUBLIC_SUPABASE_
 apps/web/              Next.js app (App Router)
   src/app/             routes: (app)/ screens, sign-in, start/ onboarding, auth/callback, dev/kit
   src/components/ui/   Washi & Sumi primitives (ensō, seals, notices, sheet, step view…)
-  src/components/      screens, onboarding, auth
+  src/components/      screens, onboarding, auth; grow/ (microclimates), sensors/, landing/ (copy.ts: prices, FAQ)
   src/sw/              the service worker (TypeScript; built into public/sw.js) and what it shares with the app
   src/routes.ts        the address table: which page serves /plants/<id>, for next.config and the worker
   src/lib/             the app's side: data layer (Dexie repo, hooks, provider, sync), fetching (weather,

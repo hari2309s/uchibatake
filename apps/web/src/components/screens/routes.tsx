@@ -1,6 +1,8 @@
 "use client";
 
-import { GrowAllYear, ShelteredYear, WinterSalads } from "./grow";
+import { GrowAllYear } from "@/components/grow/grow-all-year";
+import { ShelteredYear } from "@/components/grow/sheltered-year";
+import { WinterSalads } from "@/components/grow/winter-salads";
 import { Fragment, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { PageLoader } from "@/components/ui/page-loader";

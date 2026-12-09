@@ -1,6 +1,6 @@
 "use client";
 
-import { MonthsCard } from "./grow";
+import { MonthsCard } from "@/components/grow/months-card";
 import { SensorNotices } from "./sensor-views";
 import { PageLoader } from "@/components/ui/page-loader";
 import { regionOf } from "@uchibatake/content";
