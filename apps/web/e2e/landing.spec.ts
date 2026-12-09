@@ -65,3 +65,11 @@ test("without an analytics key nothing asks to count, and nothing is sent", asyn
   await expect(page.getByText("Help improve Uchibatake?")).toHaveCount(0);
   expect(sent).toEqual([]);
 });
+
+test("local-first: the page names it, and links to Ink & Switch's essay", async ({ page }) => {
+  await page.goto("/welcome");
+  const essay = page.getByRole("link", { name: "Local-first software: You own your data, in spite of the cloud" });
+  await expect(essay).toHaveAttribute("href", "https://www.inkandswitch.com/essay/local-first/");
+  await expect(essay).toHaveAttribute("rel", /noopener/);
+  await expect(page.getByText(/Uchibatake is local-first software/)).toBeAttached();
+});

@@ -355,9 +355,18 @@ export function Landing() {
 
         {/* L08 Your field stays yours */}
         <section className={cn(section, "flex flex-wrap gap-x-20 gap-y-9")}>
-          <h2 {...rise(0)} className={cn(h2, "flex-[1_1_300px]")}>
-            Your field stays yours
-          </h2>
+          <div className="flex flex-[1_1_300px] flex-col gap-5">
+            <h2 {...rise(0)} className={h2}>
+              Your field stays yours
+            </h2>
+            <p {...rise(1)} className="max-w-[30em] text-[17px] leading-[1.6] text-ink-body">
+              Uchibatake is local-first software, after the essay by Ink &amp; Switch,{" "}
+              <a href="https://www.inkandswitch.com/essay/local-first/" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">
+                Local-first software: You own your data, in spite of the cloud
+              </a>
+              . The field on your phone is the real one: it works without a connection, and sharing, when you turn it on, keeps your family&apos;s phones in step.
+            </p>
+          </div>
           <ul className="m-0 flex min-w-0 flex-[2_1_460px] list-none flex-col border-t border-rule p-0">
             {[
               ["It lives on your phone.", "Your spaces, plants and journal are kept on the device."],
