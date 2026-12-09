@@ -1,0 +1,27 @@
+# Weekly dependency updates, grouped so there's one pull request to look at, not twenty.
+# CI (lint, types, unit, database and browser tests, build) runs on each before it can merge.
+version: 2
+updates:
+  - package-ecosystem: npm # the pnpm workspace (pnpm-lock.yaml)
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Europe/Amsterdam
+    open-pull-requests-limit: 5
+    groups:
+      # Bug fixes and new features that shouldn't break anything: together.
+      minor-and-patch:
+        update-types: [minor, patch]
+      # Next.js and React move together.
+      next-react:
+        patterns: [next, "@next/*", react, react-dom, "@types/react", "@types/react-dom", eslint-config-next]
+        update-types: [major]
+    # Security fixes come on their own, as soon as there is one, when "Dependabot security updates" is on (repo settings).
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
