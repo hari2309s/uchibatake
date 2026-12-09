@@ -196,7 +196,7 @@ Vercel: set the root directory to `apps/web`, add the two `NEXT_PUBLIC_SUPABASE_
 | `pnpm test:db` | Every migration on a fresh Postgres, then the server's rules (`supabase/tests/rules.sql`); set `DATABASE_URL` to a Postgres 15+ it may create a database in |
 | `pnpm --filter @uchibatake/web sw` | Build the service worker alone (`src/sw/sw.ts` → `public/sw.js`; `dev` and `build` do it first) |
 | `pnpm licence:keygen` · `pnpm licence:issue` | The Offline licence's signing pair · issue one licence |
-| `pnpm e2e:install` · `pnpm test:e2e` | Install Playwright's browser · browser tests (phone and desktop, light and dark; build first) |
+| `pnpm e2e:install` · `pnpm test:e2e` | Install Playwright's browser · browser tests (phone and desktop, light and dark; build first: they refuse a build older than the code) |
 
 ## Where your data goes
 

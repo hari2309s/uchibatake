@@ -13,6 +13,8 @@ const PHONE_ONLY = /a11y\.spec\.ts$/;
 
 export default defineConfig({
   testDir: "./e2e",
+  // Refuses to test an old build: the server below serves whatever was last built.
+  globalSetup: "./e2e/global-setup.ts",
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
@@ -29,7 +31,8 @@ export default defineConfig({
   webServer: {
     command: `pnpm start --port ${PORT}`,
     url: `http://localhost:${PORT}/`,
-    reuseExistingServer: !process.env.CI,
+    // Always its own server: one left running from before would serve an older build.
+    reuseExistingServer: false,
     timeout: 120_000,
   },
 });
