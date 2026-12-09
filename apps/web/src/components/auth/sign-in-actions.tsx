@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Sheet, closeThen } from "@/components/ui/sheet";
 import { sendSignInLink, signInWithGoogle } from "@/lib/auth";
+import { StatusNote } from "@/components/ui/status-note";
 
 /** "Continue with Google" — the sumi primary on A 01 (Apple is not offered). */
 export function GoogleButton({ variant = "primary" }: { variant?: "primary" | "outline" }) {
@@ -46,13 +47,9 @@ export function EmailSheet({ open, onClose }: { open: boolean; onClose: () => vo
           closeThen(onClose, () => router.push("/sign-in/sent"));
         }}
       >
-        <p className="text-[17px] leading-[1.6] text-ink-body">We&apos;ll email you a link. Open it on this phone and you&apos;re in. No password.</p>
+        <p className="body-copy">We&apos;ll email you a link. Open it on this phone and you&apos;re in. No password.</p>
         <Field label="Your email" type="email" autoComplete="email" inputMode="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-        {error ? (
-          <p role="status" className="text-[16px] text-ink-soft">
-            {error}
-          </p>
-        ) : null}
+        <StatusNote>{error}</StatusNote>
         <Button type="submit" disabled={busy}>
           Send the link
         </Button>

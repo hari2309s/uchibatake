@@ -29,7 +29,7 @@ export function WelcomeBack({ account, onSomeoneElse }: { account: RememberedAcc
         </svg>
         <div className="rise flex flex-col gap-2" style={{ "--i": 2 } as React.CSSProperties}>
           <h1 className="font-mincho text-[38px] font-normal leading-[1.2] text-balance">Welcome back, {name}.</h1>
-          <p className="text-[17px] leading-[1.6] text-ink-body">{account.place ? `Your field in ${account.place} is waiting.` : "Your field is waiting."}</p>
+          <p className="body-copy">{account.place ? `Your field in ${account.place} is waiting.` : "Your field is waiting."}</p>
         </div>
         {ms ? (
           <div className="rise flex flex-col gap-1 border-t border-rule pt-[18px]" style={{ "--i": 4 } as React.CSSProperties}>

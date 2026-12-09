@@ -30,7 +30,7 @@ export default function Page() {
         {LINES.map(([t, d], i) => (
           <div key={t} className="rise flex flex-col gap-1.5 border-t border-rule py-4 last:border-b" style={{ "--i": i } as React.CSSProperties}>
             <dt className="font-mincho text-[20px]">{t}</dt>
-            <dd className="text-[17px] leading-[1.6] text-ink-body">{d}</dd>
+            <dd className="body-copy">{d}</dd>
           </div>
         ))}
       </dl>

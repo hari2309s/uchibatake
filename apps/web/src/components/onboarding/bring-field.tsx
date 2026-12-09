@@ -5,6 +5,7 @@ import { useData } from "@/lib/data/provider";
 import { importField, type ImportProblem } from "@/lib/field-import";
 import { openFieldFile, type OpenProblem } from "@/lib/family/file";
 import Link from "next/link";
+import { TRY_AGAIN } from "@/lib/calm-words";
 
 const WORDS: Record<ImportProblem | OpenProblem, string> = {
   "not-paired": "That's a family field file. First choose Join a family phone below and scan the family phone's code; then choose the file again.",
@@ -36,7 +37,7 @@ export function BringField() {
       }
       setNote(WORDS[r.problem]);
     } catch {
-      setNote("That didn't work just now. Try again.");
+      setNote(TRY_AGAIN);
     } finally {
       setBusy(false);
     }

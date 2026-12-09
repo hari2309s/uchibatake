@@ -216,7 +216,7 @@ export function AddSensor() {
     return frame(
       "What kind of sensor?",
       <div className="flex flex-col gap-4 px-8 pt-3">
-        <p className="text-[17px] leading-[1.6] text-ink-body">Sensors are optional. Everything works without them.</p>
+        <p className="body-copy">Sensors are optional. Everything works without them.</p>
         <ChoiceList
           legend="Kind of sensor"
           hideLegend
@@ -271,7 +271,7 @@ export function AddSensor() {
     return frame(
       "Sensors in the demo",
       <div className="flex flex-col gap-4 px-8 pt-4">
-        <p className="text-[17px] leading-[1.6] text-ink-body">The demo&apos;s sensors are pretend, so there&apos;s nothing to connect here. Start your own field to link a real one.</p>
+        <p className="body-copy">The demo&apos;s sensors are pretend, so there&apos;s nothing to connect here. Start your own field to link a real one.</p>
       </div>,
       <ButtonLink href={close} variant="outline">
         Back to the demo
@@ -291,7 +291,7 @@ export function AddSensor() {
     return frame(
       "Link your home hub",
       <div className="flex flex-col gap-5 px-8 pt-3">
-        <p className="text-[17px] leading-[1.6] text-ink-body">Your Home Assistant&apos;s address, and a key from it. Both stay on this phone.</p>
+        <p className="body-copy">Your Home Assistant&apos;s address, and a key from it. Both stay on this phone.</p>
         <Field label="Hub address" placeholder="https://home.example.com" inputMode="url" autoComplete="url" value={hubUrl} onChange={(e) => setHubUrl(e.target.value)} />
         <Field label="Key (long-lived access token)" type="password" autoComplete="off" value={hubToken} onChange={(e) => setHubToken(e.target.value)} placeholder={hub ? "The saved key" : ""} />
         <Hitokoto>In Home Assistant, open your profile, then Security, and make a long-lived access token. Then add this app&apos;s address under Settings › System › Network › CORS allowed origins, so the hub lets it in.</Hitokoto>
@@ -330,7 +330,7 @@ export function AddSensor() {
       return frame(
         "We couldn't find it.",
         <div className="flex flex-col gap-4 px-8 pt-4">
-          <p className="text-[17px] leading-[1.6] text-ink-body">Your hub has no {KIND_WORDS[kind].name.toLowerCase()} sensor yet. Add it in Home Assistant first, then try again.</p>
+          <p className="body-copy">Your hub has no {KIND_WORDS[kind].name.toLowerCase()} sensor yet. Add it in Home Assistant first, then try again.</p>
         </div>,
         <>
           <Button onClick={() => hub && void loadStates(hub)}>Try again</Button>
@@ -441,7 +441,7 @@ export function AddSensor() {
     return frame(
       notFound ? "We couldn't find it." : "Find it nearby",
       <div className="flex flex-col gap-4 px-8 pt-4">
-        <p className="text-[17px] leading-[1.6] text-ink-body">{notFound ? "Is it close by and switched on? Some need a button held for three seconds." : "Switch the sensor on and hold the phone close. Your phone will show what it finds; choose the sensor there."}</p>
+        <p className="body-copy">{notFound ? "Is it close by and switched on? Some need a button held for three seconds." : "Switch the sensor on and hold the phone close. Your phone will show what it finds; choose the sensor there."}</p>
         <Hitokoto>It needs to be a sensor that shares readings the standard way (Bluetooth environmental sensing). Its box or app will say.</Hitokoto>
       </div>,
       <>
@@ -463,7 +463,7 @@ export function AddSensor() {
     return frame(
       "Which space?",
       <div className="flex flex-col gap-4 px-8 pt-3">
-        <p className="text-[17px] leading-[1.6] text-ink-body">{kind === "tank" ? "The tank's level and pH go on the rack's own page." : "From a min/max thermometer: the coldest and warmest since you last reset it."}</p>
+        <p className="body-copy">{kind === "tank" ? "The tank's level and pH go on the rack's own page." : "From a min/max thermometer: the coldest and warmest since you last reset it."}</p>
         <ChoiceList legend="Space" hideLegend variant="radio" multiple={false} value={spaceId ? [spaceId] : []} onChange={([id]) => setSpaceId(id)} options={fits.map((s) => ({ value: s.id, label: s.name }))} />
         {space && kind === "air" ? <ReadingSheet space={space} open={typing} onClose={() => {
               setTyping(false);
@@ -523,7 +523,7 @@ export function AddSensor() {
   return frame(
     "Does it match your thermometer?",
     <div className="flex flex-col gap-5 px-8 pt-3">
-      <p className="text-[17px] leading-[1.6] text-ink-body">
+      <p className="body-copy">
         Sensor says {said}°. Yours says
       </p>
       <Stepper label="Your thermometer" value={yours} display={`${yours}°`} onChange={setTheirs} min={said - 10} max={said + 10} />

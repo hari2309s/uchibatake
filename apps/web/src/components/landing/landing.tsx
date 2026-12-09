@@ -162,7 +162,7 @@ export function Landing() {
             <h2 {...rise(0)} className={h2}>
               Your field stays yours
             </h2>
-            <p {...rise(1)} className="max-w-[30em] text-[17px] leading-[1.6] text-ink-body">
+            <p {...rise(1)} className="max-w-[30em] body-copy">
               Your field lives on your phone, and works with no signal at the bottom of the garden. We built it this way after Ink &amp; Switch&apos;s essay,{" "}
               <a href="https://www.inkandswitch.com/essay/local-first/" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">
                 Local-first software: You own your data, in spite of the cloud

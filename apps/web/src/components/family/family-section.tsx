@@ -13,6 +13,8 @@ import type { ImportProblem } from "@/lib/field-import";
 import { usePlan } from "@/lib/licence";
 import { can, whyNot } from "@uchibatake/plans";
 import { getMeta } from "@/lib/data/db";
+import { StatusNote } from "@/components/ui/status-note";
+import { TRY_AGAIN } from "@/lib/calm-words";
 
 const OPEN_WORDS: Record<OpenProblem | ImportProblem, string> = {
   "not-paired": "This phone isn't paired yet. Pair it with the family phone first.",
@@ -36,7 +38,7 @@ export function FamilySection() {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const [renewing, setRenewing] = useState(false);
-  const p = "text-[17px] leading-[1.6] text-ink-body";
+  const p = "body-copy";
   const link = "tap flex min-h-11 items-center text-[17px] underline underline-offset-4";
 
   const send = async () => {
@@ -48,7 +50,7 @@ export function FamilySection() {
       if (how === "saved") setNote("Saved. Send it to the family phone (AirDrop, Nearby Share, email), and open it there: Settings › Family phones › Open a field file.");
       else if (how === "shared") setNote("Sent. Open it on the family phone: Settings › Family phones › Open a field file.");
     } catch {
-      setNote("That didn't work just now. Try again.");
+      setNote(TRY_AGAIN);
     } finally {
       setBusy(false);
     }
@@ -62,7 +64,7 @@ export function FamilySection() {
       const r = await openFieldFile(db, file);
       setNote(r.ok ? (r.changes || r.photos ? `${r.changes} ${r.changes === 1 ? "change" : "changes"}${r.photos ? ` and ${r.photos} ${r.photos === 1 ? "photo" : "photos"}` : ""} came in.` : "Nothing new in that file: this phone was already caught up.") : OPEN_WORDS[r.problem]);
     } catch {
-      setNote("That didn't work just now. Try again.");
+      setNote(TRY_AGAIN);
     } finally {
       setBusy(false);
     }
@@ -136,11 +138,7 @@ export function FamilySection() {
           </button>
         </>
       )}
-      {note ? (
-        <p role="status" className="text-[16px] text-ink-soft">
-          {note}
-        </p>
-      ) : null}
+      <StatusNote>{note}</StatusNote>
       <Sheet open={renewing} onClose={() => setRenewing(false)} title="Make a new pairing code?">
         <div className="flex flex-col gap-4 px-8 pb-[34px] pt-3">
           <p className={p}>For a lost phone, or a code shared too widely. Phones with the old code can&apos;t sync or open new files until they scan a new pairing code (Pair another phone). What&apos;s already on them stays there.</p>

@@ -145,7 +145,7 @@ export function ShelterSetup() {
       "Indoors",
       `Step 2 of ${total} · ${space.name}`,
       <div className="flex flex-col gap-6 px-8 pt-5">
-        <p className="text-[17px] leading-[1.6] text-ink-body">
+        <p className="body-copy">
           {space.facing ? `Faces ${FACING_WORDS[space.facing].toLowerCase()}. ` : ""}
           {space.rack?.light === "yes" && space.rack.light_on ? `Grow light ${space.rack.light_on} to ${space.rack.light_off}. ` : ""}
           Already indoors, so most leafy crops and herbs can grow here all year.
@@ -227,7 +227,7 @@ export function ShelterSetup() {
       `Last night in the ${space.type === "greenhouse" ? "greenhouse" : space.name.toLowerCase()}`,
       `Step 3 of ${total} · ${space.name}`,
       <div className="flex flex-col gap-4 px-8 pt-3">
-        <p className="text-[17px] leading-[1.6] text-ink-body">Read by the sensor. Nothing to type.</p>
+        <p className="body-copy">Read by the sensor. Nothing to type.</p>
         <p className="font-mincho text-[30px] leading-tight">
           {deg(lastNight.low, units)} coldest, at {clockWords(lastNight.lowAt)}.
         </p>
@@ -239,7 +239,7 @@ export function ShelterSetup() {
           <span>9 am</span>
         </div>
         {warmer !== null && warmer !== 0 ? (
-          <p className="text-[17px] leading-[1.6] text-ink-body">
+          <p className="body-copy">
             That&apos;s about {diff}° {warmer > 0 ? "warmer" : "colder"} than outside{warmer > 0 && outsideLow! <= 0 && lastNight.low > 0 ? ", which kept the frost off inside" : ""}.
           </p>
         ) : null}
@@ -255,7 +255,7 @@ export function ShelterSetup() {
     "How cold does it get in there?",
     `Step 3 of ${total} · optional`,
     <div className="flex flex-col gap-5 px-8 pt-4">
-      <p className="text-[17px] leading-[1.6] text-ink-body">If you have a min/max thermometer, type last night&apos;s reading.</p>
+      <p className="body-copy">If you have a min/max thermometer, type last night&apos;s reading.</p>
       <Dial value={fToC(lo, units)} units={units} />
       <div className="flex flex-col gap-2">
         <span className="text-[16px] text-ink-soft">Coldest</span>

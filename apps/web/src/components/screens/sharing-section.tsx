@@ -14,6 +14,8 @@ import { numberWord } from "@uchibatake/core/words";
 import { AUTH_CONFIGURED } from "@/lib/supabase";
 import { useOfflineMode } from "@/lib/offline-mode";
 import { whyNot } from "@uchibatake/plans";
+import { StatusNote } from "@/components/ui/status-note";
+import { NOTHING_CHANGED, OFFLINE_TRY_LATER, isOffline } from "@/lib/calm-words";
 
 const IDLE: SyncStatus = { state: "idle", note: null };
 const ROLE = { owner: "You look after it", editor: "You can edit everything", helper: "You help out" } as const;
@@ -45,7 +47,7 @@ export function SharingSection() {
     return () => clearInterval(t);
   }, []);
 
-  const p = "text-[17px] leading-[1.6] text-ink-body";
+  const p = "body-copy";
   if (offline)
     return (
       <div className="px-8 pt-2">
@@ -73,7 +75,7 @@ export function SharingSection() {
     try {
       await fn();
     } catch {
-      setNote(typeof navigator !== "undefined" && !navigator.onLine ? "You're offline. Try again when you're connected." : "That didn't work just now. Nothing has changed; try again.");
+      setNote(isOffline() ? OFFLINE_TRY_LATER : NOTHING_CHANGED);
     } finally {
       setBusy(false);
     }
@@ -97,7 +99,7 @@ export function SharingSection() {
         <button type="button" className="min-h-11 text-[16px] text-ink-soft" onClick={() => setOther(null)}>
           Keep this phone&apos;s field
         </button>
-        {note ? <p role="status" className="text-[16px] text-ink-soft">{note}</p> : null}
+        <StatusNote>{note}</StatusNote>
       </div>
     );
 
@@ -117,7 +119,7 @@ export function SharingSection() {
         >
           {busy ? "Sharing…" : "Share between phones"}
         </Button>
-        {note ? <p role="status" className="text-[16px] text-ink-soft">{note}</p> : null}
+        <StatusNote>{note}</StatusNote>
       </div>
     );
 
@@ -145,11 +147,7 @@ export function SharingSection() {
           <button type="button" disabled={busy} onClick={() => (setCancelNote(null), setCancelling(true))} className="tap min-h-11 self-start text-[16px] text-ink-soft underline underline-offset-4">
             Cancel open invite links
           </button>
-          {cancelNote ? (
-            <p role="status" className="text-[16px] text-ink-soft">
-              {cancelNote}
-            </p>
-          ) : null}
+          <StatusNote>{cancelNote}</StatusNote>
         </>
       ) : null}
       <Sheet open={cancelling} onClose={() => setCancelling(false)} title="Cancel open invite links?">
@@ -166,11 +164,11 @@ export function SharingSection() {
                 setCancelNote(n === 0 ? "There were no open invite links." : `${numberWord(n).replace(/^./, (c) => c.toUpperCase())} invite ${n === 1 ? "link" : "links"} won't work any more.`);
               } catch (e) {
                 setCancelNote(
-                  typeof navigator !== "undefined" && !navigator.onLine
-                    ? "You're offline. Try again when you're connected."
+                  isOffline()
+                    ? OFFLINE_TRY_LATER
                     : e instanceof RemoteError && e.kind === "schema"
                       ? "Cancelling links needs the latest server update. Nothing has changed."
-                      : "That didn't work just now. Nothing has changed; try again."
+                      : NOTHING_CHANGED
                 );
               } finally {
                 setBusy(false);

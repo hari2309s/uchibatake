@@ -37,7 +37,7 @@ export function SaveFieldSheet() {
             <Enso value={45} size={64} />
             {/* Design: "Make an account so it's here tomorrow." A guest field already stays on this phone, and there's
                 no online copy until sync exists, so we say what an account really does today. */}
-            <p className="text-[17px] leading-[1.6] text-ink-body">
+            <p className="body-copy">
               Make an account and your {numberWord(growing)} plants come with you. For now your field stays on this phone; a copy for your other devices comes later.
             </p>
           </div>

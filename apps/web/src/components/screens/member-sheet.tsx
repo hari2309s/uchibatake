@@ -17,6 +17,8 @@ import { create, remove, update } from "@/lib/data/repo";
 import { SHARING_KEY, type Sharing } from "@/lib/data/sync";
 import type { Member, Role } from "@uchibatake/core/types";
 import { supabase } from "@/lib/supabase";
+import { StatusNote } from "@/components/ui/status-note";
+import { NOTHING_CHANGED, isOffline } from "@/lib/calm-words";
 
 const KID_MARKS: { value: KidMark; label: string }[] = [
   { value: "leaf", label: "Leaf" },
@@ -66,7 +68,7 @@ function MemberForm({ member, onDone, asking, setAsking }: { member: Member | nu
   const roleLocked = isOwner || (onAPhone && !iAmOwner) || kind === "child";
 
   const shared = async () => (session.kind === "account" ? await getMeta<Sharing>(db, SHARING_KEY) : undefined);
-  const calm = () => setProblem(typeof navigator !== "undefined" && !navigator.onLine ? "You're offline. This needs a connection, because they're on their own phone." : "That didn't work just now. Nothing has changed; try again.");
+  const calm = () => setProblem(isOffline() ? "You're offline. This needs a connection, because they're on their own phone." : NOTHING_CHANGED);
 
   const save = async () => {
     const n = name.trim();
@@ -122,15 +124,11 @@ function MemberForm({ member, onDone, asking, setAsking }: { member: Member | nu
   if (asking && member)
     return (
       <div className="flex flex-col gap-4 px-8 pb-[34px] pt-3">
-        <p className="text-[17px] leading-[1.6] text-ink-body">
+        <p className="body-copy">
           {member.name} leaves the family list. Pages they wrote and harvests they picked stay.
           {onAPhone ? ` They also leave the shared field: what's already on their phone stays there, but they won't see new changes.` : ""}
         </p>
-        {problem ? (
-          <p role="status" className="text-[16px] text-ink-soft">
-            {problem}
-          </p>
-        ) : null}
+        <StatusNote>{problem}</StatusNote>
         <Button variant="outline" disabled={busy} onClick={takeOut}>
           Take {member.name} out
         </Button>
@@ -193,11 +191,7 @@ function MemberForm({ member, onDone, asking, setAsking }: { member: Member | nu
           Open {member.name}&apos;s jobs
         </Link>
       ) : null}
-      {problem ? (
-        <p role="status" className="text-[16px] text-ink-soft">
-          {problem}
-        </p>
-      ) : null}
+      <StatusNote>{problem}</StatusNote>
       <div className="flex flex-col gap-2.5 pt-1">
         <Button onClick={save} disabled={!name.trim() || busy}>
           {member ? "Save" : "Add to the family"}

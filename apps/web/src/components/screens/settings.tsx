@@ -34,6 +34,8 @@ import { LICENCE_ON, usePlan } from "@/lib/licence";
 import { whyNot } from "@uchibatake/plans";
 import { importField, type ImportProblem } from "@/lib/field-import";
 import { FamilySection } from "@/components/family/family-section";
+import { StatusNote } from "@/components/ui/status-note";
+import { NOTHING_CHANGED, isOffline } from "@/lib/calm-words";
 
 const head = "px-8 pt-7 text-[15px] font-normal uppercase tracking-[.16em] text-ink-soft";
 
@@ -88,7 +90,7 @@ export function SettingsView() {
       }
       setImportNote(r.ok ? (r.changes || r.photos ? `${r.changes} ${r.changes === 1 ? "change" : "changes"}${r.photos ? ` and ${r.photos} ${r.photos === 1 ? "photo" : "photos"}` : ""} came in.` : "Nothing new in that file.") : IMPORT_WORDS[r.problem]);
     } catch {
-      setImportNote("That didn't work just now. Nothing has changed; try again.");
+      setImportNote(NOTHING_CHANGED);
     } finally {
       setBusy(false);
     }
@@ -256,11 +258,11 @@ export function SettingsView() {
       <Sheet open={deleting} onClose={() => setDeleting(false)} title={session.kind === "account" ? "Delete your account?" : session.kind === "demo" ? "Leave the demo?" : "Delete this field?"}>
         <div className="flex flex-col gap-4 px-8 pb-[34px] pt-3">
           {session.kind === "demo" ? (
-            <p className="text-[17px] leading-[1.6] text-ink-body">The demo goes back to how it was. Nothing of yours is touched.</p>
+            <p className="body-copy">The demo goes back to how it was. Nothing of yours is touched.</p>
           ) : (
             <>
               {/* M17b: says exactly what goes. Without sync, the field is only on this phone. */}
-              <p className="text-[17px] leading-[1.6] text-ink-body">
+              <p className="body-copy">
                 This removes your field from this phone: the spaces and plants, the journal, the harvest log and the seed box. It&apos;s only kept here, so we can&apos;t bring it back.
                 {session.kind === "account" ? " Your account goes too, and the shared copy of your field if no one else in the family is in it. Family members who joined keep the field on their phones." : ""}
               </p>
@@ -270,11 +272,7 @@ export function SettingsView() {
               </Button>
             </>
           )}
-          {note ? (
-            <p role="status" className="text-[16px] text-ink-soft">
-              {note}
-            </p>
-          ) : null}
+          <StatusNote>{note}</StatusNote>
           <Button
             disabled={busy}
             onClick={async () => {
@@ -297,7 +295,7 @@ export function SettingsView() {
                 } else endSession();
                 router.replace("/");
               } catch {
-                setNote(typeof navigator !== "undefined" && !navigator.onLine ? "Deleting your account needs a connection. Nothing was removed." : "That didn't finish. Nothing more was removed; try again.");
+                setNote(isOffline() ? "Deleting your account needs a connection. Nothing was removed." : "That didn't finish. Nothing more was removed; try again.");
                 setBusy(false);
               }
             }}

@@ -102,7 +102,7 @@ function ReadingForm({ space, onDone }: { space: Space; onDone: () => void }) {
   const me = meOf(members, session);
   return (
     <div className="flex flex-col gap-5 px-8 pb-[34px] pt-3">
-      <p className="text-[17px] leading-[1.6] text-ink-body">From the min/max thermometer in the {space.name.toLowerCase()}, since it was last reset.</p>
+      <p className="body-copy">From the min/max thermometer in the {space.name.toLowerCase()}, since it was last reset.</p>
       <Dial value={fToC(lo, units)} units={units} />
       <div className="flex flex-col gap-2">
         <span className="text-[16px] text-ink-soft">Coldest</span>

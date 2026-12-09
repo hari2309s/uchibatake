@@ -41,7 +41,7 @@ export function TaskDetail({ id }: { id: string }) {
       <BackBar href="/" label="Today" />
       <div className="rise flex flex-col gap-2 px-8 pt-1">
         <h1 className="font-mincho text-[30px] font-normal leading-[1.2] text-balance">{task.title}</h1>
-        {context ? <p className="text-[17px] leading-[1.6] text-ink-body">{context}</p> : null}
+        {context ? <p className="body-copy">{context}</p> : null}
         {assignee ? <p className="text-[16px] text-ink-soft">{assignee.name}&apos;s job</p> : null}
       </div>
       {rows.length ? (

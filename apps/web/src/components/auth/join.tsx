@@ -16,6 +16,7 @@ import { SHARING_KEY, type Sharing } from "@/lib/data/sync";
 import type { MemberMark } from "@uchibatake/core/types";
 import { supabase } from "@/lib/supabase";
 import { listWords } from "@uchibatake/core/words";
+import { StatusNote } from "@/components/ui/status-note";
 
 const FACING: Record<string, string> = { N: "North", NE: "North-east", E: "East", SE: "South-east", S: "South", SW: "South-west", W: "West", NW: "North-west" };
 const ROLE = {
@@ -28,7 +29,7 @@ function Calm({ title, body, children }: { title: string; body: string; children
     <Column className="page-enter items-center gap-2.5 px-8 pt-[130px] text-center">
       <BrokenEnso />
       <h1 className="pt-6 font-mincho text-[32px] font-normal">{title}</h1>
-      <p className="text-[17px] leading-[1.6] text-ink-body">{body}</p>
+      <p className="body-copy">{body}</p>
       <div className="mt-6 flex w-full flex-col gap-2.5">{children}</div>
     </Column>
   );
@@ -75,7 +76,7 @@ export function JoinRoute({ params }: { params: Promise<{ code: string }> }) {
     return (
       <Column className="page-enter px-8 pt-24">
         <h1 className="rise font-mincho text-[32px] font-normal leading-[1.2]">You&apos;re invited to a family&apos;s field</h1>
-        <p className="rise pt-4 text-[17px] leading-[1.6] text-ink-body" style={{ "--i": 1 } as React.CSSProperties}>
+        <p className="rise pt-4 body-copy" style={{ "--i": 1 } as React.CSSProperties}>
           Sign in to see it and join. Google or an email link: no password.
         </p>
         <div className="rise mt-auto flex flex-col gap-2.5 pb-[34px] pt-10" style={{ "--i": 2 } as React.CSSProperties}>
@@ -120,7 +121,7 @@ export function JoinRoute({ params }: { params: Promise<{ code: string }> }) {
   if (preview.already)
     return (
       <Calm title="You're already in this field" body={hasField ? "It isn't on this phone yet. Bringing it here replaces the field on this phone." : "It isn't on this phone yet."}>
-        {note ? <p role="status" className="text-[16px] text-ink-soft">{note}</p> : null}
+        <StatusNote>{note}</StatusNote>
         <Button
           disabled={busy}
           onClick={async () => {
@@ -166,12 +167,12 @@ export function JoinRoute({ params }: { params: Promise<{ code: string }> }) {
       <div className="rise px-8 pt-7" style={{ "--i": 6 } as React.CSSProperties}>
         <p className="text-[16px] text-ink-soft">You&apos;ll join as</p>
         <p className="pt-1 font-mincho text-[22px]">{role.label}</p>
-        <p className="pt-1 text-[17px] leading-[1.6] text-ink-body">{role.hint}</p>
+        <p className="pt-1 body-copy">{role.hint}</p>
         <p className="pt-2 text-[16px] text-ink-soft">{who} chose this.</p>
       </div>
       {hasField || preview.elsewhere ? (
         <div className="rise px-8 pt-6" style={{ "--i": 7 } as React.CSSProperties}>
-          <p className="text-[17px] leading-[1.6] text-ink-body">
+          <p className="body-copy">
             {hasField ? "Joining brings this field to your phone in place of the one here. " : ""}
             {preview.elsewhere ? "You'll leave the field you share now; if no one else is in it, its shared copy is removed. " : ""}
             You could export yours first (Settings › Export my field).
@@ -179,11 +180,7 @@ export function JoinRoute({ params }: { params: Promise<{ code: string }> }) {
         </div>
       ) : null}
       <div className="rise mt-auto flex flex-col gap-2.5 px-8 pt-8" style={{ "--i": 8 } as React.CSSProperties}>
-        {note ? (
-          <p role="status" className="text-[16px] text-ink-soft">
-            {note}
-          </p>
-        ) : null}
+        <StatusNote>{note}</StatusNote>
         <Button
           disabled={busy}
           onClick={async () => {

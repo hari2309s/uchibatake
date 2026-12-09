@@ -98,7 +98,7 @@ export function GrowGuide({ id }: { id: string }) {
       {crop.kidTip ? (
         <div className="rise mx-8 mt-6 flex flex-col gap-1.5 border-t border-rule pt-[18px]" style={{ "--i": 4 } as React.CSSProperties}>
           <span className="font-mincho text-[20px]">For the kids</span>
-          <span className="text-[17px] leading-[1.6] text-ink-body">{crop.kidTip}</span>
+          <span className="body-copy">{crop.kidTip}</span>
         </div>
       ) : null}
       <div className="rise flex flex-col gap-2.5 px-8 pt-6" style={{ "--i": 5 } as React.CSSProperties}>

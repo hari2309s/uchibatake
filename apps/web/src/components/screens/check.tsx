@@ -45,7 +45,7 @@ export function CheckPlant({ id }: { id: string }) {
       <div className="pb-10">
         <BackBar href={`/plants/${id}`} label="Back" />
         <h1 className="rise px-8 pt-2 font-mincho text-[30px] font-normal">Something looks wrong?</h1>
-        <p className="rise px-8 pt-4 text-[17px] leading-[1.6] text-ink-body" style={{ "--i": 1 } as React.CSSProperties}>
+        <p className="rise px-8 pt-4 body-copy" style={{ "--i": 1 } as React.CSSProperties}>
           {whyNot("offline", "photo-check")}
         </p>
       </div>
@@ -111,7 +111,7 @@ function CheckPlantFlow({ id }: { id: string }) {
         <BackBar href={`/plants/${p.id}`} label={name} />
         <div className="rise flex flex-col gap-3 px-8 pt-3">
           <h1 className="font-mincho text-[30px] font-normal">Something looks wrong?</h1>
-          <p className="text-[17px] leading-[1.6] text-ink-body">We don&apos;t have a checked list of problems for {name.toLowerCase()} yet, so we won&apos;t guess. A garden centre can look at a leaf with you.</p>
+          <p className="body-copy">We don&apos;t have a checked list of problems for {name.toLowerCase()} yet, so we won&apos;t guess. A garden centre can look at a leaf with you.</p>
         </div>
       </div>
     );
@@ -164,7 +164,7 @@ function CheckPlantFlow({ id }: { id: string }) {
                   </ol>
                 </>
               ) : (
-                <p className="text-[17px] leading-[1.6] text-ink-body">
+                <p className="body-copy">
                   We haven&apos;t checked the fixes for this one yet, so we won&apos;t guess.{" "}
                   {crop.sources[0] ? (
                     <a href={crop.sources[0].url} target="_blank" rel="noreferrer" className="underline underline-offset-4">
@@ -189,7 +189,7 @@ function CheckPlantFlow({ id }: { id: string }) {
             ) : null}
           </>
         ) : (
-          <p className="rise px-8 pt-5 text-[17px] leading-[1.6] text-ink-body">Nothing on our list for {crop.name.toLowerCase()} matches clearly. Look again in a few days; a fresh photo in daylight helps.</p>
+          <p className="rise px-8 pt-5 body-copy">Nothing on our list for {crop.name.toLowerCase()} matches clearly. Look again in a few days; a fresh photo in daylight helps.</p>
         )}
         <div className="rise flex flex-col gap-2.5 px-8 pt-8" style={{ "--i": 4 } as React.CSSProperties}>
           {job ? (

@@ -89,6 +89,13 @@
   --font-serif: var(--font-mincho);
 }
 
+/* Body text: the design's long-form size, spacing and ink. */
+@utility body-copy {
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--ink-body);
+}
+
 /* Washi grain: the same SVG noise as the design frames, in both themes. */
 .washi {
   background-color: var(--washi);

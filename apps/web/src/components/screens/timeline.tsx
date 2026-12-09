@@ -48,7 +48,7 @@ export function Timeline({ id }: { id: string }) {
       <BackBar href={`/plants/${p.id}`} label={name} />
       <div className="rise flex flex-col gap-2 px-8 pb-2.5">
         <h1 className="font-mincho text-[30px] font-normal leading-[1.2]">{name}, so far</h1>
-        <p className="text-[17px] leading-[1.6] text-ink-body">{[space?.name, `since ${shortDate(p.started_on)}`].filter(Boolean).join(" · ")}</p>
+        <p className="body-copy">{[space?.name, `since ${shortDate(p.started_on)}`].filter(Boolean).join(" · ")}</p>
       </div>
       <ol className="relative flex flex-col px-8 pt-3">
         <span aria-hidden className="absolute bottom-0 left-[96px] top-0 w-[1.5px] bg-rule" />

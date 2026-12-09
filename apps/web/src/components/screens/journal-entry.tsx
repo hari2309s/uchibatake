@@ -80,7 +80,7 @@ export function JournalEntryView({ id, editing: fromRoute = false }: { id: strin
       </div>
       <Sheet open={asking} onClose={() => setAsking(false)} title="Delete this page?">
         <div className="flex flex-col gap-4 px-8 pb-[34px] pt-3">
-          <p className="text-[17px] leading-[1.6] text-ink-body">It goes from the journal and the plant&apos;s story{entry.photo_ids.length ? ", with its photos" : ""}. The harvests stay.</p>
+          <p className="body-copy">It goes from the journal and the plant&apos;s story{entry.photo_ids.length ? ", with its photos" : ""}. The harvests stay.</p>
           <Button
             variant="outline"
             onClick={async () => {

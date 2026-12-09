@@ -176,7 +176,7 @@ export function RecipeView({ id }: { id: string }) {
           ))}
         </ol>
       </section>
-      {r.kids ? <p className="rise px-8 pt-6 text-[17px] leading-[1.6] text-ink-body">Children can help: {r.kids.charAt(0).toLowerCase() + r.kids.slice(1)}</p> : null}
+      {r.kids ? <p className="rise px-8 pt-6 body-copy">Children can help: {r.kids.charAt(0).toLowerCase() + r.kids.slice(1)}</p> : null}
       {r.mottainai ? <Mottainai className="rise mx-8 mt-6">{r.mottainai}</Mottainai> : null}
       {growing.length ? (
         <div className="rise px-8 pt-7" style={{ "--i": 5 } as React.CSSProperties}>

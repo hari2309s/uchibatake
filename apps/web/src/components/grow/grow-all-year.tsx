@@ -70,7 +70,7 @@ export function GrowAllYear({ spaceId }: { spaceId?: string }) {
         <h1 className="rise font-mincho text-[32px] font-normal leading-[1.25]" style={{ "--i": 1 } as React.CSSProperties}>
           {heading.title}
         </h1>
-        <p className="rise text-[17px] leading-[1.6] text-ink-body" style={{ "--i": 2 } as React.CSSProperties}>
+        <p className="rise body-copy" style={{ "--i": 2 } as React.CSSProperties}>
           {heading.line}
         </p>
       </div>
@@ -82,7 +82,7 @@ export function GrowAllYear({ spaceId }: { spaceId?: string }) {
       </div>
       {space && !hasShelter(space) && !isIndoors(space) ? (
         // MC12: no shelter yet.
-        <p className="rise px-8 pt-6 text-[17px] leading-[1.6] text-ink-body" style={{ "--i": 5 } as React.CSSProperties}>
+        <p className="rise px-8 pt-6 body-copy" style={{ "--i": 5 } as React.CSSProperties}>
           No shelter here yet. Most gardens can take a cloche or a row of fleece. It&apos;s a small start.
         </p>
       ) : null}

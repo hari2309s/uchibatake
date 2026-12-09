@@ -71,7 +71,7 @@ export function PermissionPage({ kind, onAllow, onNotNow }: { kind: PermissionKi
         <Drawing kind={kind} />
         <div className="rise flex flex-col gap-2" style={{ "--i": 2 } as React.CSSProperties}>
           <h1 className="font-mincho text-[34px] font-normal leading-[1.2] text-balance">{c.title}</h1>
-          <p className="text-[17px] leading-[1.6] text-ink-body text-pretty">{c.lede}</p>
+          <p className="body-copy text-pretty">{c.lede}</p>
         </div>
         <p className="rise text-[16px] leading-[1.55] text-ink-soft" style={{ "--i": 3 } as React.CSSProperties}>
           {c.detail}

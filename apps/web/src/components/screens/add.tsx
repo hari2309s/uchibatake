@@ -46,7 +46,7 @@ function OwnPlant({ name: initial, spaceId }: { name: string; spaceId?: string |
     <div className="rise flex flex-col gap-5 px-8 pt-6">
       <div className="flex flex-col gap-2">
         <h2 className="font-mincho text-[26px] font-normal">We don&apos;t know &lsquo;{initial}&rsquo; yet.</h2>
-        <p className="text-[17px] leading-[1.6] text-ink-body">Add it as your own plant. We&apos;ll keep its story with yours, and won&apos;t guess how to grow it.</p>
+        <p className="body-copy">Add it as your own plant. We&apos;ll keep its story with yours, and won&apos;t guess how to grow it.</p>
       </div>
       <Field label="Name" value={name} onChange={(e) => setName(e.target.value)} />
       {spaces.length ? (

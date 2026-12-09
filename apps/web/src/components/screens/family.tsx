@@ -164,7 +164,7 @@ export function Family() {
 
       <Section title="Invite someone" i={6} className="pt-[34px]">
         <div className="flex items-center justify-between gap-4 pt-2">
-          <p className="text-[17px] leading-[1.6] text-ink-body">A neighbour who waters when you&apos;re away?</p>
+          <p className="body-copy">A neighbour who waters when you&apos;re away?</p>
           <button type="button" onClick={() => setInviting(true)} className="tap min-h-11 flex-none text-[16px] font-medium underline underline-offset-4">
             Send a link
           </button>

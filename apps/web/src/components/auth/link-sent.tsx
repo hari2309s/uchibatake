@@ -47,7 +47,7 @@ export function LinkSent() {
         </div>
         <div className="flex flex-col gap-2">
           <h1 className="font-mincho text-[32px] font-normal leading-[1.2] text-balance">Check your email</h1>
-          <p className="text-[17px] leading-[1.6] text-ink-body text-pretty">
+          <p className="body-copy text-pretty">
             {info ? (
               <>
                 We sent a sign-in link to <strong className="font-medium text-ink">{info.email}</strong>. Tap it on this phone and you&apos;re in.

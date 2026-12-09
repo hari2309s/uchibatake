@@ -13,6 +13,8 @@ import { engineFor, inviteLink, isSharing, turnOnSharing } from "@/lib/data/shar
 import { AUTH_CONFIGURED } from "@/lib/supabase";
 import { useOfflineMode } from "@/lib/offline-mode";
 import { whyNot } from "@uchibatake/plans";
+import { StatusNote } from "@/components/ui/status-note";
+import { isOffline } from "@/lib/calm-words";
 
 const NEW = "new";
 type Role = "helper" | "editor";
@@ -45,7 +47,7 @@ export function InviteSheet({ open, onClose }: { open: boolean; onClose: () => v
     return (
       <Sheet open={open} onClose={close} title="Invite someone">
         <div className="flex flex-col gap-4 px-8 pb-[34px] pt-3">
-          <p className="text-[17px] leading-[1.6] text-ink-body">
+          <p className="body-copy">
             {offline
               ? whyNot("offline", "share-server")
               : session.kind === "demo"
@@ -63,7 +65,7 @@ export function InviteSheet({ open, onClose }: { open: boolean; onClose: () => v
   if (me?.role === "helper")
     return (
       <Sheet open={open} onClose={close} title="Invite someone">
-        <p className="px-8 pb-[34px] pt-3 text-[17px] leading-[1.6] text-ink-body">Invites come from whoever looks after the field. Ask them to send a link.</p>
+        <p className="px-8 pb-[34px] pt-3 body-copy">Invites come from whoever looks after the field. Ask them to send a link.</p>
       </Sheet>
     );
   // Adults who aren't on a phone of their own yet.
@@ -95,7 +97,7 @@ export function InviteSheet({ open, onClose }: { open: boolean; onClose: () => v
       if (engine && engine.getStatus().state !== "idle") throw new Error(engine.getStatus().note ?? "not shared");
       setLink(await inviteLink(role, memberId, me?.name ?? null));
     } catch {
-      setNote(typeof navigator !== "undefined" && !navigator.onLine ? "You're offline. Making a link needs a connection." : "We couldn't make the link just now. Try again in a moment.");
+      setNote(isOffline() ? "You're offline. Making a link needs a connection." : "We couldn't make the link just now. Try again in a moment.");
     } finally {
       setBusy(false);
     }
@@ -123,14 +125,10 @@ export function InviteSheet({ open, onClose }: { open: boolean; onClose: () => v
     <Sheet open={open} onClose={close} title={link ? "Your link is ready" : "Invite someone"}>
       {link ? (
         <div className="flex flex-col gap-4 px-8 pb-[34px] pt-3">
-          <p className="text-[17px] leading-[1.6] text-ink-body">Send it to them. It works once, for two weeks. They&apos;ll sign in, see your field, and join.</p>
+          <p className="body-copy">Send it to them. It works once, for two weeks. They&apos;ll sign in, see your field, and join.</p>
           <p className="break-all rounded-[4px] border border-rule px-3 py-2.5 text-[15px] text-ink-soft">{link}</p>
           <Button onClick={send}>{copied ? "Copied" : "Send the link"}</Button>
-          {note ? (
-            <p role="status" className="text-[16px] text-ink-soft">
-              {note}
-            </p>
-          ) : null}
+          <StatusNote>{note}</StatusNote>
         </div>
       ) : (
         <div className="flex flex-col gap-5 px-8 pb-[34px] pt-3">
@@ -155,11 +153,7 @@ export function InviteSheet({ open, onClose }: { open: boolean; onClose: () => v
           <Button onClick={make} disabled={busy}>
             {busy ? "Making the link…" : "Make the link"}
           </Button>
-          {note ? (
-            <p role="status" className="text-[16px] text-ink-soft">
-              {note}
-            </p>
-          ) : null}
+          <StatusNote>{note}</StatusNote>
         </div>
       )}
     </Sheet>

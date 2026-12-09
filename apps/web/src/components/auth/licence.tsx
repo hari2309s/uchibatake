@@ -11,6 +11,7 @@ import { Column } from "@/components/ui/shell";
 import { Sheet } from "@/components/ui/sheet";
 import { readSession, startGuest } from "@/lib/data/session";
 import { activate, forgetLicence, LICENCE_ON, useLicence, type ActivateResult } from "@/lib/licence";
+import { StatusNote } from "@/components/ui/status-note";
 
 type Problem = Extract<ActivateResult, { ok: false }>;
 
@@ -74,7 +75,7 @@ export function LicenceScreen() {
     router.push("/");
   };
 
-  const p = "text-[17px] leading-[1.6] text-ink-body";
+  const p = "body-copy";
   return (
     <Column className="page-enter pb-10">
       <BackBar href="/settings" label="Settings" />
@@ -107,11 +108,7 @@ export function LicenceScreen() {
             Paste the key from your receipt, or open the link in it on this phone.
           </p>
           <Field label="Your licence key" value={key} onChange={(e) => setKey(e.target.value)} autoComplete="off" autoCapitalize="off" spellCheck={false} placeholder="UCHI1-…" className="rise" />
-          {problem ? (
-            <p role="status" className="text-[16px] text-ink-soft">
-              {problemWords(problem)}
-            </p>
-          ) : null}
+          <StatusNote>{problem ? problemWords(problem) : null}</StatusNote>
           <Button variant="accent" disabled={busy || !key.trim()} onClick={switchOn}>
             {busy ? "Switching it on…" : "Switch on Offline"}
           </Button>

@@ -59,7 +59,7 @@ export function AuthCallback() {
     <Column className="items-center gap-2.5 px-8 pt-[130px] text-center">
       <BrokenEnso />
       <h1 className="pt-6 font-mincho text-[32px] font-normal">{failed === "link" ? "That link didn't work" : "Something slipped"}</h1>
-      <p className="text-[17px] leading-[1.6] text-ink-body">
+      <p className="body-copy">
         {failed === "link"
           ? "A sign-in link works once, for a little while, in the browser that asked for it. Nothing in your field has changed."
           : "You're signed in, but this browser wouldn't let us open your field. Nothing in your field has changed."}

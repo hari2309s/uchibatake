@@ -82,7 +82,7 @@ export function Home() {
         <section className="rise flex flex-col items-center gap-5 px-8 pt-12 text-center" style={{ "--i": 3 } as React.CSSProperties} aria-label="Your field is waiting">
           <Enso value={6} size={120} />
           <h2 className="font-mincho text-[30px] font-normal">Your field is waiting</h2>
-          <p className="max-w-[300px] text-[17px] leading-[1.6] text-ink-body">Start with one plant. We&apos;ll suggest one that suits the season and your space.</p>
+          <p className="max-w-[300px] body-copy">Start with one plant. We&apos;ll suggest one that suits the season and your space.</p>
           <div className="flex w-full flex-col gap-2.5 pt-2">
             <ButtonLink href="/add">Add your first plant</ButtonLink>
             {spaces?.length ? null : (
@@ -129,7 +129,7 @@ export function Home() {
           <Link href={`/recipes/${table.id}`} className="tap flex flex-col gap-3.5">
             <span className="text-[15px] uppercase tracking-[.16em] text-ink-soft">For the table this week</span>
             <span className="font-mincho text-[26px]">{table.name}</span>
-            <span className="text-[17px] leading-[1.6] text-ink-body">{table.line}</span>
+            <span className="body-copy">{table.line}</span>
             <span className="text-[16px] text-ink-soft">Ready from your field: {listWords(tableFor!.ready)}.</span>
             {table.mottainai ? <span className="text-[16px] leading-[1.55] text-ink-soft">Mottainai: {table.mottainai.charAt(0).toLowerCase() + table.mottainai.slice(1)}</span> : null}
           </Link>

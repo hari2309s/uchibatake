@@ -57,7 +57,7 @@ export function WinterSalads({ spaceId }: { spaceId: string }) {
       <BackBar href={`/spaces/${space.id}`} label={space.name} />
       <div className="flex flex-col gap-2 px-8 pt-3">
         <h1 className="rise font-mincho text-[30px] font-normal leading-[1.2]">Winter salads under the {what}</h1>
-        <p className="rise text-[17px] leading-[1.6] text-ink-body" style={{ "--i": 1 } as React.CSSProperties}>
+        <p className="rise body-copy" style={{ "--i": 1 } as React.CSSProperties}>
           Sow a little every 3 weeks, so there&apos;s always something to pick.
         </p>
       </div>
@@ -107,7 +107,7 @@ export function WinterSalads({ spaceId }: { spaceId: string }) {
           ) : null}
         </ol>
       ) : (
-        <p className="px-8 pt-6 text-[17px] leading-[1.6] text-ink-body">Nothing to sow under the {what} for the next few months here. Look again as the season turns.</p>
+        <p className="px-8 pt-6 body-copy">Nothing to sow under the {what} for the next few months here. Look again as the season turns.</p>
       )}
     </div>
   );

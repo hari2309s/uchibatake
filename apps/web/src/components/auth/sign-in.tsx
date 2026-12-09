@@ -65,7 +65,7 @@ export function SignIn({ openEmail = false }: { openEmail?: boolean }) {
       <EmailSheet open={emailOpen} onClose={() => setEmailOpen(false)} />
       <Sheet open={exploreOpen} onClose={() => setExploreOpen(false)} title="Explore without an account">
         <div className="flex flex-col gap-2.5 px-8 pb-[34px] pt-4">
-          <p className="pb-2 text-[17px] leading-[1.6] text-ink-body">Everything stays on this phone.</p>
+          <p className="pb-2 body-copy">Everything stays on this phone.</p>
           <Button
             onClick={() => {
               startGuest();

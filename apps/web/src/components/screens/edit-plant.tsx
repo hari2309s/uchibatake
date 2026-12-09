@@ -70,7 +70,7 @@ function EditPlantForm({ p, onDone, asking, setAsking }: { p: Planting; onDone: 
   if (asking)
     return (
       <div className="flex flex-col gap-4 px-8 pb-[34px] pt-3">
-        <p className="text-[17px] leading-[1.6] text-ink-body">
+        <p className="body-copy">
           It leaves the {spaces.find((s) => s.id === p.space_id)?.name.toLowerCase() ?? "field"}. Journal pages about it stay.
           {p.status === "growing" ? (
             <>

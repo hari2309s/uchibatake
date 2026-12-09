@@ -13,6 +13,8 @@ import { checkJoin, currentPairing, ensurePairing, getPairing, pairCode, phoneNa
 import { usePlan } from "@/lib/licence";
 import { QrCode, QrScan } from "./qr";
 import { openFieldFile } from "@/lib/family/file";
+import { StatusNote } from "@/components/ui/status-note";
+import { TRY_AGAIN } from "@/lib/calm-words";
 
 /*
  * Phone to phone, at home (ADR-0003). One phone shows its code; the other scans it and shows
@@ -44,7 +46,7 @@ const JOIN: Record<JoinProblem | "wrong-code" | "not-paired" | "other-field" | "
   "wrong-code": "That isn't the code to start with. Scan the code on the other phone's screen.",
   "not-paired": "This phone isn't paired with that field yet. On the family phone choose Pair another phone, and scan the code it shows.",
   "other-field": "That code is for a different field.",
-  oops: "That didn't work just now. Try again.",
+  oops: TRY_AGAIN,
 };
 
 export function PairScreen() {
@@ -156,7 +158,7 @@ export function PairScreen() {
     }
   };
 
-  const p = "text-[17px] leading-[1.6] text-ink-body";
+  const p = "body-copy";
   const allowed = plan === undefined || can(plan, "share-phone");
   return (
     <Column className="page-enter pb-10">
@@ -182,11 +184,7 @@ export function PairScreen() {
               Include photos
               <input type="checkbox" checked={photos} onChange={(e) => setPhotos(e.target.checked)} className="h-6 w-6 accent-[var(--ink)]" />
             </label>
-            {note ? (
-              <p role="status" className="text-[16px] text-ink-soft">
-                {note}
-              </p>
-            ) : null}
+            <StatusNote>{note}</StatusNote>
             {role === "show" ? (
               <Button variant="accent" onClick={() => void startShowing()}>
                 Show my code
@@ -209,11 +207,7 @@ export function PairScreen() {
           <>
             <p className={p}>{role === "show" ? "Scan the code the other phone is showing now." : "Scan the code on the family phone's screen."}</p>
             <QrScan onCode={scanned} label="The camera, to scan the other phone's code" />
-            {note ? (
-              <p role="status" className="text-[16px] text-ink-soft">
-                {note}
-              </p>
-            ) : null}
+            <StatusNote>{note}</StatusNote>
           </>
         ) : step === "reply" && code ? (
           <>
@@ -232,7 +226,7 @@ export function PairScreen() {
 function ProgressView({ progress, joined }: { progress: Progress; joined: boolean }) {
   const { db } = useData();
   const [fileNote, setFileNote] = useState<string | null>(null);
-  const p = "text-[17px] leading-[1.6] text-ink-body";
+  const p = "body-copy";
   if (progress.stage === "failed")
     return (
       <div role="status" className="flex flex-col gap-4">
@@ -252,7 +246,7 @@ function ProgressView({ progress, joined }: { progress: Progress; joined: boolea
                 if (!f) return;
                 void openFieldFile(db, f).then(
                   (r) => (r.ok ? location.replace("/") : setFileNote("That file couldn't be opened here. Ask for a new one from the family phone (Settings › Family phones).")),
-                  () => setFileNote("That didn't work just now. Try again.")
+                  () => setFileNote(TRY_AGAIN)
                 );
               }}
             />

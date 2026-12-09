@@ -21,6 +21,7 @@ import { BT_KEY, rememberDevice } from "@/lib/sensors/live";
 import { hourKey } from "@/lib/sensors/record";
 import { brightHours, latestHours, sensorName, soilWord, stateOf, stateWords } from "@uchibatake/core/sensor-words";
 import { useNow } from "@/lib/use-now";
+import { StatusNote } from "@/components/ui/status-note";
 
 /** SN07: the family's sensors, each state in words; then how it works and where readings go. */
 export function SensorsList() {
@@ -46,7 +47,7 @@ export function SensorsList() {
           ))}
         </ul>
       ) : (
-        <p className="rise px-8 pt-4 text-[17px] leading-[1.6] text-ink-body" style={{ "--i": 1 } as React.CSSProperties}>
+        <p className="rise px-8 pt-4 body-copy" style={{ "--i": 1 } as React.CSSProperties}>
           No sensors yet. They&apos;re optional: the forecast and your own readings do the same job.
         </p>
       )}
@@ -119,7 +120,7 @@ function SensorSheet({ sensor, space, onClose }: { sensor: Sensor; space: Space 
     <Sheet open onClose={onClose} title={sensorName(sensor, space)}>
       <div className="flex flex-col gap-5 px-8 pb-[34px] pt-3">
         {removed ? (
-          <p className="text-[17px] leading-[1.6] text-ink-body">Removed. Its readings stay with the space and in your export.</p>
+          <p className="body-copy">Removed. Its readings stay with the space and in your export.</p>
         ) : (
           <>
             <p className="text-[16px] leading-normal text-ink-soft">
@@ -138,11 +139,7 @@ function SensorSheet({ sensor, space, onClose }: { sensor: Sensor; space: Space 
                 Reconnect
               </button>
             ) : null}
-            {note ? (
-              <p role="status" className="text-[16px] text-ink-soft">
-                {note}
-              </p>
-            ) : null}
+            <StatusNote>{note}</StatusNote>
             <Button
               disabled={busy}
               onClick={async () => {
