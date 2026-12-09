@@ -360,11 +360,11 @@ export function Landing() {
               Your field stays yours
             </h2>
             <p {...rise(1)} className="max-w-[30em] text-[17px] leading-[1.6] text-ink-body">
-              Uchibatake is local-first software, after the essay by Ink &amp; Switch,{" "}
+              Your field lives on your phone, and works with no signal at the bottom of the garden. We built it this way after Ink &amp; Switch&apos;s essay,{" "}
               <a href="https://www.inkandswitch.com/essay/local-first/" target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">
                 Local-first software: You own your data, in spite of the cloud
               </a>
-              . The field on your phone is the real one: it works without a connection, and sharing, when you turn it on, keeps your family&apos;s phones in step.
+              .
             </p>
           </div>
           <ul className="m-0 flex min-w-0 flex-[2_1_460px] list-none flex-col border-t border-rule p-0">
