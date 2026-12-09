@@ -193,6 +193,7 @@ Vercel: set the root directory to `apps/web`, add the two `NEXT_PUBLIC_SUPABASE_
 | `pnpm lint` · `pnpm typecheck` | ESLint · TypeScript, across the workspace |
 | `pnpm check` | Lint, typecheck and build in one go |
 | `pnpm test` | Unit tests (every package and web) |
+| `pnpm test:db` | Every migration on a fresh Postgres, then the server's rules (`supabase/tests/rules.sql`); set `DATABASE_URL` to a Postgres 15+ it may create a database in |
 | `pnpm --filter @uchibatake/web sw` | Build the service worker alone (`src/sw/sw.ts` → `public/sw.js`; `dev` and `build` do it first) |
 | `pnpm licence:keygen` · `pnpm licence:issue` | The Offline licence's signing pair · issue one licence |
 | `pnpm e2e:install` · `pnpm test:e2e` | Install Playwright's browser · browser tests (phone and desktop, light and dark; build first) |
@@ -233,6 +234,7 @@ packages/licence/      the Offline licence: signed keys and phone activations (E
 packages/plans/        what each plan (trial, Field, Field+, Offline) includes, and what it may reach online
 supabase/migrations/   sharing between phones (tables, row level security, invites, family roles, account
                        deletion, readings), the closed-app daily note and the Offline licence
+supabase/tests/        the rules tested as each kind of person, on plain Postgres (shim.sql stands in for Supabase)
 ```
 
 Growing advice comes only from curated data with sources (each crop cites its pages); when we don't know, the

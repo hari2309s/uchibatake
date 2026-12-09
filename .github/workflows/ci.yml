@@ -54,3 +54,27 @@ jobs:
             apps/web/playwright-report
             apps/web/test-results
           retention-days: 7
+
+  database:
+    # Every migration on a fresh Postgres, then the server's rules tested as each kind of person
+    # (supabase/tests/rules.sql): who may read and write a field, invites, leaving, the daily note, licences.
+    name: Database rules
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: supabase/tests/run.sh
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
