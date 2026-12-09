@@ -27,3 +27,13 @@ test("import: empty phone takes the field; same field merges; another field is r
   assert.equal(planImport({ fieldId: "guest-1", empty: false, sharing: false }, "h1"), "different-field");
   assert.equal(planImport({ fieldId: "h1", empty: false, sharing: true }, "h1"), "sharing-on");
 });
+
+test("photoMime: JPEG, PNG, WebP and HEIC photos; JPEG when it doesn't say; never SVG or a page", async () => {
+  const { photoMime } = await import("../src/field-file.ts");
+  assert.equal(photoMime("image/jpeg"), "image/jpeg");
+  assert.equal(photoMime("image/JPEG"), "image/jpeg");
+  assert.equal(photoMime("image/heic"), "image/heic");
+  assert.equal(photoMime(undefined), "image/jpeg");
+  assert.equal(photoMime(""), "image/jpeg");
+  for (const bad of ["image/svg+xml", "text/html", "application/javascript", 5]) assert.equal(photoMime(bad), null, String(bad));
+});

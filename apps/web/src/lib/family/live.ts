@@ -1,8 +1,8 @@
-import type { Table } from "dexie";
-import { mergeRows, shared, SHARED_TABLES, type SharedTable } from "@uchibatake/core/merge";
+import { isRow, mergeRows, shared, SHARED_TABLES, type SharedTable } from "@uchibatake/core/merge";
 import { haves, toSend, type Have } from "@uchibatake/core/sync-plan";
+import { photoMime } from "@uchibatake/core/field-file";
 import type { Photo, Row, Settings } from "@uchibatake/core/types";
-import { getMeta, type FieldDB } from "../data/db";
+import { getMeta, rowTable as table, type FieldDB } from "../data/db";
 import { isEmptyField } from "../field-import";
 import { SETTINGS_KEY } from "@/sw/shared";
 import { checkProof, newNonce, prove, type Side } from "./keys";
@@ -49,13 +49,13 @@ type Msg =
   | { t: "have"; table: SharedTable; haves: Have[] }
   /** The end of it: its photos, whether it wants the other's, and (from a phone with the field) its settings. */
   | { t: "have-end"; photos: string[]; wantPhotos: boolean; settings?: Partial<Settings> }
-  | { t: "rows"; table: SharedTable; rows: Row[] }
+  /** Rows as the family sees them; checked on arrival (isRow), as anything from another phone is. */
+  | { t: "rows"; table: SharedTable; rows: unknown[] }
   | { t: "photo"; row: Omit<Photo, "blob">; size: number }
   | { t: "sent" }
   | { t: "done" }
   | { t: "bye"; why: SyncProblem };
 
-const table = (db: FieldDB, t: string) => (db as unknown as Record<string, Table<Row, string>>)[t];
 
 export class FamilySync {
   private pc = new RTCPeerConnection({ iceServers: [] });
@@ -72,7 +72,8 @@ export class FamilySync {
   private peerDone = false;
   private over = false;
   private incoming = new Map<SharedTable, Row[]>();
-  private photosIn: { row: Omit<Photo, "blob">; size: number; parts: Uint8Array[]; got: number }[] = [];
+  /** Photos coming in; `keep` false for one that isn't this field's image (its bytes still arrive, and are dropped). */
+  private photosIn: { row: Omit<Photo, "blob">; size: number; parts: Uint8Array[]; got: number; keep: boolean }[] = [];
   private progress: Progress = { stage: "waiting", sent: 0, got: 0, photos: 0 };
   private timer: ReturnType<typeof setTimeout> | null = null;
   private queue: Promise<void> = Promise.resolve();
@@ -237,12 +238,16 @@ export class FamilySync {
       return this.maybeSend();
     }
     if (m.t === "rows") {
-      if (!(SHARED_TABLES as readonly string[]).includes(m.table)) return;
-      this.incoming.set(m.table, [...(this.incoming.get(m.table) ?? []), ...m.rows]);
+      if (!(SHARED_TABLES as readonly string[]).includes(m.table) || !Array.isArray(m.rows)) return;
+      // Only rows of this family's field.
+      const rows = m.rows.filter((r): r is Row => isRow(r) && r.household_id === this.pairing.field);
+      this.incoming.set(m.table, [...(this.incoming.get(m.table) ?? []), ...rows]);
       return;
     }
     if (m.t === "photo") {
-      this.photosIn.push({ row: m.row, size: m.size, parts: [], got: 0 });
+      const mime = photoMime(m.row?.mime);
+      const keep = isRow(m.row) && m.row.household_id === this.pairing.field && !!mime;
+      this.photosIn.push({ row: { ...m.row, mime: mime ?? "image/jpeg" }, size: Number(m.size) || 0, parts: [], got: 0, keep });
       return;
     }
     if (m.t === "sent") {
@@ -278,8 +283,8 @@ export class FamilySync {
     if (!this.opts.join) {
       for (const t of SHARED_TABLES) {
         // Never this phone's own fields (the street address): only the row as the family sees it.
-        const rows = toSend(t, await table(this.db, t).toArray(), this.peerHaves.get(t) ?? []).map((r) => shared(t, r) as unknown as Row);
-        let chunk: Row[] = [];
+        const rows = toSend(t, await table(this.db, t).toArray(), this.peerHaves.get(t) ?? []).map((r) => shared(t, r));
+        let chunk: unknown[] = [];
         let size = 0;
         for (const r of rows) {
           const s = JSON.stringify(r).length;
@@ -340,7 +345,7 @@ export class FamilySync {
           got += r.taken;
         }
         for (const p of this.photosIn) {
-          if (p.got !== p.size || (await this.db.photos.get(p.row.id))) continue;
+          if (!p.keep || p.got !== p.size || (await this.db.photos.get(p.row.id))) continue;
           await this.db.photos.put({ ...(p.row as Photo), blob: new Blob(p.parts as BlobPart[], { type: p.row.mime }), dirty: 0 });
           photos++;
         }

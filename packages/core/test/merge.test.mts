@@ -1,5 +1,5 @@
 import { assert, test } from "./t.mts";
-import { decide, isSharedTable, mergeRows, shared, SHARED_TABLES, type SharedTable } from "../src/merge.ts";
+import { decide, isRow, isSharedTable, mergeRows, shared, SHARED_TABLES, type SharedTable } from "../src/merge.ts";
 import type { Row } from "../src/types.ts";
 
 type R = Row & Record<string, unknown>;
@@ -116,4 +116,13 @@ test("merge: the shared tables are the field's, never photos", () => {
   assert.equal(SHARED_TABLES.length, 13);
   assert.equal(isSharedTable("photos"), false);
   assert.equal(isSharedTable("sensor_hours"), true);
+});
+
+test("isRow: a row has an id, its field and its times; anything else from outside is left out", () => {
+  const ok = { id: "a", household_id: "h", updated_at: 1, deleted_at: null };
+  assert.equal(isRow(ok), true);
+  assert.equal(isRow({ ...ok, deleted_at: 5 }), true);
+  assert.equal(isRow({ ...ok, deleted_at: undefined }), true);
+  for (const bad of [null, "row", [ok], { ...ok, id: "" }, { ...ok, id: 3 }, { ...ok, id: "x".repeat(201) }, { ...ok, household_id: undefined }, { ...ok, updated_at: "1" }, { ...ok, updated_at: Infinity }, { ...ok, deleted_at: "yes" }])
+    assert.equal(isRow(bad), false, JSON.stringify(bad));
 });

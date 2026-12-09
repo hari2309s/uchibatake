@@ -1,4 +1,4 @@
-import { forgetFieldDB, SYNCED_TABLES, type FieldDB } from "./db";
+import { forgetFieldDB, rowTable, SYNCED_TABLES, type FieldDB } from "./db";
 import { live, nextStamp } from "./repo";
 import type { Row } from "@uchibatake/core/types";
 
@@ -45,7 +45,7 @@ export async function moveGuestIntoAccount(guest: FieldDB, account: FieldDB, gue
   // Read everything from the guest first: a transaction on the account database
   // commits as soon as it waits on anything else.
   const rowsByTable = new Map<string, Row[]>();
-  for (const name of SYNCED_TABLES) rowsByTable.set(name, (await guest[name].toArray()) as Row[]);
+  for (const name of SYNCED_TABLES) rowsByTable.set(name, await rowTable(guest, name).toArray());
   const settings = target ? undefined : await guest.meta.get("settings");
   // Half-way through onboarding: the answers come along (unless the account's field is already set up).
   const draft = target?.onboarded_at ? undefined : await guest.meta.get("onboarding");
@@ -62,17 +62,18 @@ export async function moveGuestIntoAccount(guest: FieldDB, account: FieldDB, gue
         if (target && name === "households") continue;
         if (target && name === "members" && idMap.has(r.id)) continue;
         if (name === "spaces" && spaceMap.has(r.id)) continue;
-        if (name === "tasks" && (r as unknown as { rule_key: string | null }).rule_key && accountRuleKeys.has((r as unknown as { rule_key: string }).rule_key)) continue;
-        const row: Record<string, unknown> = { ...r, household_id: target ? target.id : r.household_id, updated_at: nextStamp(r.updated_at), dirty: 1 };
+        const ruleKey = (r as Row & { rule_key?: string | null }).rule_key;
+        if (name === "tasks" && ruleKey && accountRuleKeys.has(ruleKey)) continue;
+        const row: Row & Record<string, unknown> = { ...r, household_id: target ? target.id : r.household_id, updated_at: nextStamp(r.updated_at), dirty: 1 };
         // People references follow the owner mapping.
         if ("picked_by" in row) row.picked_by = (row.picked_by as string[]).map((x) => mapId(x));
         for (const k of ["writer_id", "assignee_id", "done_by", "saved_by", "by"]) if (k in row) row[k] = mapId(row[k] as string | null);
         if ("space_id" in row) row.space_id = mapSpace(row.space_id as string | null);
         if ("space_ids" in row) row.space_ids = (row.space_ids as string[]).map((x) => mapSpace(x));
-        out.push(row as unknown as Row);
+        out.push(row);
       }
       // Rows keep their ids (UUIDs), so a repeated move is harmless.
-      await (account[name] as unknown as { bulkPut(rows: Row[]): Promise<unknown> }).bulkPut(out);
+      await rowTable(account, name).bulkPut(out);
       moved += out.length;
     }
     if (settings) await account.meta.put(settings);

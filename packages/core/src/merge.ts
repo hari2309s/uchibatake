@@ -24,9 +24,24 @@ const ALWAYS_LOCAL = ["dirty"];
 
 export const localOnlyFields = (t: SharedTable): readonly string[] => [...ALWAYS_LOCAL, ...(LOCAL_ONLY[t] ?? [])];
 
+/**
+ * Is this (from a file, another phone or the server) shaped like a field row? An id, the field it
+ * belongs to, and its times. Anything else is left out rather than written into the database.
+ */
+export function isRow(v: unknown): v is Row {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return false;
+  const r = v as Record<string, unknown>;
+  return (
+    typeof r.id === "string" && r.id.length > 0 && r.id.length <= 200 &&
+    typeof r.household_id === "string" &&
+    typeof r.updated_at === "number" && Number.isFinite(r.updated_at) &&
+    (r.deleted_at === undefined || r.deleted_at === null || (typeof r.deleted_at === "number" && Number.isFinite(r.deleted_at)))
+  );
+}
+
 /** A row as the family sees it: without this phone's own fields. */
 export function shared<T extends Row>(t: SharedTable, row: T): Record<string, unknown> {
-  const out: Record<string, unknown> = { ...(row as unknown as Record<string, unknown>) };
+  const out: Record<string, unknown> = Object.fromEntries(Object.entries(row));
   for (const k of localOnlyFields(t)) delete out[k];
   return out;
 }

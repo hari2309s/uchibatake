@@ -234,7 +234,8 @@ export function AddSpace() {
             size="sm"
             onClick={async () => {
               setNote(null);
-              const DOE = (window as unknown as { DeviceOrientationEvent?: { requestPermission?: () => Promise<string> } }).DeviceOrientationEvent;
+              // iOS asks before sharing the compass (requestPermission is Safari-only, so not in the DOM types).
+              const DOE = (typeof DeviceOrientationEvent === "undefined" ? undefined : DeviceOrientationEvent) as { requestPermission?: () => Promise<string> } | undefined;
               try {
                 if (DOE?.requestPermission && (await DOE.requestPermission()) !== "granted") return setNote("The compass wasn't allowed. Tap a direction on the ring instead.");
               } catch {

@@ -1,5 +1,5 @@
 import Dexie, { type Table } from "dexie";
-import type { Harvest, Household, JournalEntry, Member, Notice, Photo, Planting, Reading, Reminder, Seed, Sensor, SensorHour, Space, Task } from "@uchibatake/core/types";
+import type { Harvest, Household, JournalEntry, Member, Notice, Photo, Planting, Reading, Reminder, Row, Seed, Sensor, SensorHour, Space, Task } from "@uchibatake/core/types";
 
 /** Device-only key/value rows (settings, caches, onboarding progress). Never synced. */
 export interface MetaRow {
@@ -24,6 +24,13 @@ export const SYNCED_TABLES = [
   "sensor_hours",
 ] as const;
 export type SyncedTable = (typeof SYNCED_TABLES)[number];
+
+/**
+ * A field table by name, for code that works on every table alike (sync, import, moving phones,
+ * family phones). Each table holds its own kind of row; all of them are Rows, which is all this
+ * code relies on. The one place that view is taken.
+ */
+export const rowTable = (db: FieldDB, t: SyncedTable): Table<Row, string> => db[t] as unknown as Table<Row, string>;
 
 export class FieldDB extends Dexie {
   households!: Table<Household, string>;

@@ -1,7 +1,6 @@
-import type { Table } from "dexie";
-import { getMeta, setMeta, type FieldDB, type SyncedTable } from "./db";
+import { getMeta, rowTable, setMeta, type FieldDB, type SyncedTable } from "./db";
 import type { Role, Row } from "@uchibatake/core/types";
-import { SHARED_TABLES, type SharedTable } from "@uchibatake/core/merge";
+import { isRow, SHARED_TABLES, type SharedTable } from "@uchibatake/core/merge";
 
 /*
  * Sharing one family field between phones (opt-in, accounts only). Adapted
@@ -91,11 +90,11 @@ export function toRemote(t: SharedTable, row: Row): Omit<RemoteRow, "server_upda
   return { tbl: t, id: row.id, data, updated_at: row.updated_at, deleted: !!row.deleted_at };
 }
 
-/** A shared row → local, keeping this phone's own address. */
-export function fromRemote(r: RemoteRow, local: Row | undefined): Row {
-  const row = { ...r.data, id: r.id, updated_at: r.updated_at, dirty: 0 } as unknown as Row & { address?: unknown };
-  if (r.tbl === "households") row.address = (local as unknown as { address?: unknown } | undefined)?.address ?? null;
-  return row;
+/** A shared row → local, keeping this phone's own address. Null if it isn't shaped like a row. */
+export function fromRemote(r: RemoteRow, local: Row | undefined): Row | null {
+  const row: Record<string, unknown> = { ...r.data, id: r.id, updated_at: r.updated_at, dirty: 0 };
+  if (r.tbl === "households") row.address = (local as (Row & { address?: unknown }) | undefined)?.address ?? null;
+  return isRow(row) ? row : null;
 }
 
 /** Drops sub-millisecond digits so every engine parses it, then steps back a little. */
@@ -187,8 +186,8 @@ export class SyncEngine {
     }
   }
 
-  private table(t: SharedTable): Table<Row, string> {
-    return this.db[t] as unknown as Table<Row, string>;
+  private table(t: SharedTable) {
+    return rowTable(this.db, t);
   }
 
   private async push(sharing: Sharing): Promise<void> {
@@ -229,7 +228,11 @@ export class SyncEngine {
           list.forEach((r, i) => {
             const local = locals[i];
             if (!local || (local.dirty === 1 ? local.updated_at < r.updated_at : local.updated_at <= r.updated_at)) {
-              incoming.push(fromRemote(r, local));
+              // A row that isn't shaped like one of this field's rows is left out for good (the cursor
+              // moves on): reading it again wouldn't change it; a fixed version comes as a new write.
+              const row = fromRemote(r, local);
+              if (!row || row.household_id !== household) return;
+              incoming.push(row);
               // Only a new row or a newer version counts as news (the rewound cursor re-reads a few seconds).
               if (!local || local.updated_at < r.updated_at) this.moved++;
             }

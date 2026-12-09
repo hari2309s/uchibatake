@@ -136,3 +136,8 @@ test("sync pace: every minute while things change, backing off to 8 minutes whil
   const { nextWait } = await import("../src/components/app/sharer.tsx");
   assert.deepEqual([0, 1, 2, 3, 4, 10].map((q) => nextWait(q) / 60_000), [1, 2, 4, 8, 8, 8]);
 });
+
+test("fromRemote: a shared row that isn't shaped like a row is left out", () => {
+  assert.equal(fromRemote({ tbl: "spaces", id: "s", data: { name: "No field" }, updated_at: 1, deleted: false, server_updated_at: "x" }, undefined), null);
+  assert.ok(fromRemote({ tbl: "spaces", id: "s", data: { household_id: "h", name: "Balcony", deleted_at: null }, updated_at: 1, deleted: false, server_updated_at: "x" }, undefined));
+});

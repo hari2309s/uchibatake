@@ -1,13 +1,13 @@
 import { track } from "../analytics";
 import { AUTH_CONFIGURED, supabase } from "../supabase";
 import { offlineMode } from "../offline-mode";
-import { getMeta, setMeta, type FieldDB } from "./db";
+import { getMeta, rowTable, setMeta, type FieldDB } from "./db";
 import { createInvite, deleteAccount, joinWith, myField, revokeInvites, share, type Membership } from "./remote";
 import { supabaseRemote } from "./remote";
 import { live, update } from "./repo";
 import type { Session } from "./session";
 import { forgetSharing, LAST_SHARED_KEY, RemoteError, SHARED_TABLES, SHARING_KEY, SyncEngine, type Remote, type Sharing } from "./sync";
-import type { Role, Row } from "@uchibatake/core/types";
+import type { Role } from "@uchibatake/core/types";
 
 /*
  * Sharing, as the app uses it: on and off, a new phone finding its field,
@@ -50,7 +50,7 @@ const client = async () => {
 /** Every shared row counts as changed, so the next sync sends the whole field. */
 async function markAllDirty(db: FieldDB) {
   await db.transaction("rw", SHARED_TABLES.map((t) => db[t]), async () => {
-    for (const t of SHARED_TABLES) await (db[t] as unknown as { toCollection(): { modify(c: Partial<Row>): Promise<number> } }).toCollection().modify({ dirty: 1 });
+    for (const t of SHARED_TABLES) await rowTable(db, t).toCollection().modify({ dirty: 1 });
   });
 }
 

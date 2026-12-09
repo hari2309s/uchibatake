@@ -3,7 +3,7 @@ import { assert, test } from "./t.mts";
 import { FieldDB, setMeta } from "../src/lib/data/db.ts";
 import { create, getSettings, live, update } from "../src/lib/data/repo.ts";
 import { seedDemo } from "../src/lib/demo/seed.ts";
-import { exportField } from "../src/lib/export.ts";
+import { exportField, zip } from "../src/lib/export.ts";
 import { importField } from "../src/lib/field-import.ts";
 import { unzip } from "../src/lib/unzip.ts";
 import type { Household, New, Space } from "@uchibatake/core/types";
@@ -104,4 +104,38 @@ test("empty field: the family set up in onboarding and a deleted photo leave it 
   assert.equal(await isEmptyField(phone), true);
   await create(phone.plantings, { crop_id: "kale", own_name: null, nickname: null, space_id: "s", start_method: "plant", started_on: "2026-12-07", status: "growing", ended_on: null, lost_cause: null, quantity_note: null } as never, h);
   assert.equal(await isEmptyField(phone), false);
+});
+
+test("import: rows that aren't rows, and photos that aren't images, stay out", async () => {
+  const { readFieldJson } = await import("@uchibatake/core/field-file");
+  const data = readFieldJson({ format: "uchibatake-field-1", spaces: [{ id: "s1", household_id: "h", updated_at: 1, deleted_at: null }, { id: "s2" }, "nonsense"] });
+  assert.deepEqual((data as { tables: { spaces: { id: string }[] } }).tables.spaces.map((r) => r.id), ["s1"]);
+  // A file whose photos say they're web pages: the field comes in, those photos don't.
+  const from = await demo();
+  const h = (await live(from.households))[0].id;
+  await from.photos.put({ id: "ph1", household_id: h, created_at: 1, updated_at: 1, deleted_at: null, dirty: 0, blob: new Blob([new Uint8Array([1, 2, 3])], { type: "image/jpeg" }), mime: "image/jpeg", width: 1, height: 1, owner_table: "plantings", owner_id: "p" });
+  const good = await importField(await emptyPhone(), await exportField(from));
+  assert.equal((good as { photos: number }).photos, 1, "an image comes in");
+  const files = (await unzip(await exportField(from)))!;
+  const json = JSON.parse(new TextDecoder().decode(files.get("field.json")));
+  assert.equal(json.photos.length, 1);
+  for (const p of json.photos) p.mime = "text/html";
+  files.set("field.json", new TextEncoder().encode(JSON.stringify(json)));
+  const to = await emptyPhone();
+  const r = await importField(to, zip([...files].map(([name, data]) => ({ name, data }))));
+  assert.equal(r.ok, true);
+  assert.equal((r as { photos: number }).photos, 0);
+  assert.equal(await to.photos.count(), 0);
+});
+
+test("import: a row filed under another household doesn't come in", async () => {
+  const files = (await unzip(await exportField(await demo())))!;
+  const json = JSON.parse(new TextDecoder().decode(files.get("field.json")));
+  const stray = json.spaces[0].id;
+  json.spaces[0].household_id = "someone-else";
+  files.set("field.json", new TextEncoder().encode(JSON.stringify(json)));
+  const to = await emptyPhone();
+  assert.equal((await importField(to, zip([...files].map(([name, data]) => ({ name, data }))))).ok, true);
+  assert.equal(await to.spaces.get(stray), undefined);
+  assert.equal(await to.spaces.count(), json.spaces.length - 1);
 });

@@ -1,5 +1,5 @@
 import type { SharedTable } from "./merge.ts";
-import { SHARED_TABLES } from "./merge.ts";
+import { isRow, SHARED_TABLES } from "./merge.ts";
 import type { Row, Settings } from "./types.ts";
 
 /*
@@ -24,11 +24,24 @@ export function readFieldJson(json: unknown): FieldData | { newer: true } | null
   const d = json as Record<string, unknown> | null;
   if (!d || typeof d !== "object" || typeof d.format !== "string" || !d.format.startsWith("uchibatake-field-")) return null;
   if (d.format !== FIELD_FORMAT) return { newer: true };
-  const isRow = (r: unknown): r is Row => !!r && typeof r === "object" && typeof (r as Row).id === "string" && typeof (r as Row).updated_at === "number";
   const tables: Partial<Record<SharedTable, Row[]>> = {};
   for (const t of SHARED_TABLES) if (Array.isArray(d[t])) tables[t] = (d[t] as unknown[]).filter(isRow);
   const photos = Array.isArray(d.photos) ? (d.photos as unknown[]).filter((p): p is Row & { file: string } => isRow(p) && typeof (p as { file?: unknown }).file === "string") : [];
   return { format: d.format, exported_at: typeof d.exported_at === "string" ? d.exported_at : undefined, settings: (d.settings as Partial<Settings>) ?? undefined, tables, photos };
+}
+
+/** The image types a photo may be (the app takes JPEGs; phones may hand over these too). Never SVG, which can carry script. */
+const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"];
+
+/**
+ * A photo's type, from a file or another phone: one of PHOTO_TYPES (lowercased), a JPEG when it
+ * doesn't say, or null for anything else (left out).
+ */
+export function photoMime(v: unknown): string | null {
+  if (v === undefined || v === null || v === "") return "image/jpeg";
+  if (typeof v !== "string") return null;
+  const m = v.toLowerCase();
+  return PHOTO_TYPES.includes(m) ? m : null;
 }
 
 /** The field a file is of (its household row's id), or null. */

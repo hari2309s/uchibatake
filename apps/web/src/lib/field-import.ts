@@ -1,8 +1,7 @@
-import type { Table } from "dexie";
-import { planImport, readFieldJson, fieldIdOf, type FieldData } from "@uchibatake/core/field-file";
+import { planImport, photoMime, readFieldJson, fieldIdOf, type FieldData } from "@uchibatake/core/field-file";
 import { mergeRows, SHARED_TABLES } from "@uchibatake/core/merge";
 import type { Photo, Row } from "@uchibatake/core/types";
-import { getMeta, type FieldDB } from "./data/db";
+import { getMeta, rowTable as table, type FieldDB } from "./data/db";
 import { householdId, live, setSettings } from "./data/repo";
 import { SHARING_KEY } from "./data/sync";
 import { unzip } from "./unzip";
@@ -14,8 +13,6 @@ import { unzip } from "./unzip";
  * - A different field, while this phone has one: refused, in words. Two families' fields never mix.
  * Photos come too, the ones this phone doesn't have. Family field files (encrypted) use the same.
  */
-
-const table = (db: FieldDB, t: string) => (db as unknown as Record<string, Table<Row, string>>)[t];
 
 export type ImportProblem = "not-a-field" | "newer" | "different-field" | "sharing-on";
 export type ImportResult = { ok: true; kind: "adopted" | "merged"; changes: number; photos: number } | { ok: false; problem: ImportProblem };
@@ -68,7 +65,8 @@ export async function applyField(db: FieldDB, data: FieldData, files: Map<string
       await db.photos.clear();
     }
     for (const t of SHARED_TABLES) {
-      const incoming = data.tables[t] ?? [];
+      // Only the field's own rows: nothing filed under another household comes in.
+      const incoming = (data.tables[t] ?? []).filter((r) => r.household_id === fileField);
       if (!incoming.length) continue;
       const locals = await table(db, t).bulkGet(incoming.map((r) => r.id));
       // Marked to share on, as anything made here is (an account that later shares sends it).
@@ -79,10 +77,14 @@ export async function applyField(db: FieldDB, data: FieldData, files: Map<string
     // Photos: the ones this phone doesn't have yet (a photo never changes once taken).
     for (const p of data.photos) {
       const bytes = files.get(p.file);
-      if (!bytes || p.deleted_at || (await db.photos.get(p.id))) continue;
+      if (!bytes || p.deleted_at || p.household_id !== fileField || (await db.photos.get(p.id))) continue;
       const { file: _file, ...row } = p;
       void _file;
-      await db.photos.put({ ...(row as unknown as Photo), blob: new Blob([bytes as BlobPart], { type: (row as { mime?: string }).mime ?? "image/jpeg" }), dirty: 0 });
+      const meta = row as Row & Partial<Omit<Photo, "blob">>;
+      // Only an image: the file says what the bytes are, and anything else is left out.
+      const mime = photoMime(meta.mime);
+      if (!mime) continue;
+      await db.photos.put({ ...(meta as Omit<Photo, "blob">), mime, blob: new Blob([bytes as BlobPart], { type: mime }), dirty: 0 });
       photos++;
     }
   });
