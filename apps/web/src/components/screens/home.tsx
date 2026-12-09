@@ -52,7 +52,7 @@ export function Home() {
 
   return (
     <div className="pb-6">
-      <Link href="/year" aria-label="The growing year" className="tap block">
+      <Link href="/year" className="tap block">
         <SeasonHeader household={household} settings={settings} today={today} />
       </Link>
       {/* The ring above opens it too; this says so plainly. */}

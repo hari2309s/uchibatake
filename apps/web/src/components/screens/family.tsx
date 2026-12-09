@@ -78,8 +78,9 @@ export function Family() {
             <li key={m.id} className="rise border-t border-rule last:border-b" style={{ "--i": i + 1 } as React.CSSProperties}>
               {/* Owners and editors open the person (and a child's jobs from there); otherwise children open their jobs (M14). */}
               {canManage ? (
-                <button type="button" onClick={() => setEditing({ member: m })} className="tap flex min-h-[62px] w-full items-center gap-3.5 text-left" aria-label={`${m.name}: change or take out`}>
+                <button type="button" onClick={() => setEditing({ member: m })} className="tap flex min-h-[62px] w-full items-center gap-3.5 text-left">
                   {row}
+                  <span className="sr-only">: change or take out</span>
                 </button>
               ) : m.kind === "child" ? (
                 <Link href={`/kid/${m.id}`} className="tap flex min-h-[62px] items-center gap-3.5" aria-label={`${m.name}'s jobs`}>

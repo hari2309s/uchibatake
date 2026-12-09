@@ -3,10 +3,13 @@ import { defineConfig, devices } from "@playwright/test";
 /**
  * Browser tests against the production build. Build first (`pnpm build`),
  * then `pnpm test:e2e`. Every flow on a phone (390×844) and on desktop, in light;
- * dark only for what looks different in the dark (the kit, every screen, the landing page).
+ * dark only for what looks different in the dark (the kit, every screen, the landing page,
+ * accessibility).
  */
 const PORT = 3124;
-const DARK = /(kit|screens|landing)\.spec\.ts$/;
+const DARK = /(kit|screens|landing|a11y)\.spec\.ts$/;
+// Accessibility is checked on the phone (light and dark): the colours and names are the same on desktop.
+const PHONE_ONLY = /a11y\.spec\.ts$/;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -20,8 +23,8 @@ export default defineConfig({
   projects: [
     { name: "phone-light", use: { ...devices["iPhone 13"], defaultBrowserType: "chromium", viewport: { width: 390, height: 844 }, colorScheme: "light" } },
     { name: "phone-dark", use: { ...devices["iPhone 13"], defaultBrowserType: "chromium", viewport: { width: 390, height: 844 }, colorScheme: "dark" }, testMatch: DARK },
-    { name: "desktop-light", use: { viewport: { width: 1440, height: 900 }, colorScheme: "light" } },
-    { name: "desktop-dark", use: { viewport: { width: 1440, height: 900 }, colorScheme: "dark" }, testMatch: DARK },
+    { name: "desktop-light", use: { viewport: { width: 1440, height: 900 }, colorScheme: "light" }, testIgnore: PHONE_ONLY },
+    { name: "desktop-dark", use: { viewport: { width: 1440, height: 900 }, colorScheme: "dark" }, testMatch: DARK, testIgnore: PHONE_ONLY },
   ],
   webServer: {
     command: `pnpm start --port ${PORT}`,

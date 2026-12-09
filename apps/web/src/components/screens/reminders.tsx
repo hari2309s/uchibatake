@@ -51,7 +51,7 @@ export function Reminders() {
   const row = (time: string, title: string, done: boolean, key: string, i: number, r?: Reminder) => (
     <li key={key} className="rise border-b border-rule" style={{ "--i": i } as React.CSSProperties}>
       {r ? (
-        <button type="button" className={`tap ${grid}`} onClick={() => setOpen(r)} aria-label={`${title}, ${time}${done ? ", done" : ""}`}>
+        <button type="button" className={`tap ${grid}`} onClick={() => setOpen(r)}>
           {cells(time, title, done)}
         </button>
       ) : (

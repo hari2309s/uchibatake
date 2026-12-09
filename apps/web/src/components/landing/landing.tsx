@@ -226,7 +226,7 @@ export function Landing() {
   return (
     <div ref={root} className="relative min-h-dvh overflow-x-clip">
       <header className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-x-7 gap-y-3 border-b border-rule px-[clamp(20px,4vw,48px)] py-[18px]">
-        <a href="#top" aria-label="Uchibatake, home" className="flex min-h-11 items-center gap-3 no-underline">
+        <a href="#top" className="flex min-h-11 items-center gap-3 no-underline">
           <Logo />
           <span className="flex flex-col leading-[1.15]">
             <span className="font-mincho text-[20px] font-bold" lang="ja">

@@ -202,7 +202,7 @@ export function SeasonEnd({ id }: { id: string }) {
               {pickers.map((m, i) => (
                 <div key={m.id} className="flex flex-col items-center gap-2">
                   <Avatar mark={m.mark} size={44} />
-                  <div className="flex max-w-[78px] flex-wrap justify-center gap-[3px]" aria-label={`${m.name}: ${t!.pickers[m.id]} pickings`}>
+                  <div role="img" className="flex max-w-[78px] flex-wrap justify-center gap-[3px]" aria-label={`${m.name}: ${t!.pickers[m.id]} ${t!.pickers[m.id] === 1 ? "picking" : "pickings"}`}>
                     {Array.from({ length: t!.pickers[m.id] }, (_, k) => (
                       <span key={k} className="pop flex h-[22px] w-[22px] items-center justify-center rounded-[3px] bg-shu font-mincho text-[15px] leading-none text-on-ink" style={{ animationDelay: `${500 + (i * 4 + k) * 60}ms` }} aria-hidden>
                         収

@@ -132,7 +132,7 @@ export function YearRing({ now, table, sow, pick, inset = "mx-8" }: { now: numbe
           {MICROSEASONS.map((m, k) => {
             const [h1, k1] = P(k, 96);
             const [h2, k2] = P(k, 166);
-            return <line key={`t${k}`} x1={h1} y1={k1} x2={h2} y2={k2} stroke="transparent" strokeWidth="14" className="cursor-pointer" onClick={() => select(k)} aria-label={m.english} />;
+            return <line key={`t${k}`} x1={h1} y1={k1} x2={h2} y2={k2} stroke="transparent" strokeWidth="14" className="cursor-pointer" onClick={() => select(k)} aria-hidden />;
           })}
           {/* The season's words in the middle, crossfading when the season changes. */}
           <g key={seasonAt?.id ?? term.english} className="yr-centre" style={{ animationDelay: sel === null && turn === null ? "900ms" : "0ms" }}>

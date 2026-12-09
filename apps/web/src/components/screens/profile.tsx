@@ -58,7 +58,8 @@ export function Profile() {
         <h1 className="max-w-[300px] font-mincho text-[32px] font-normal leading-[1.15]">{household.name}</h1>
         <p className="text-[16px] text-ink-soft">Growing together since {since}</p>
       </div>
-      <Link href="/family" className="rise grid gap-1 px-6 pt-6" style={{ gridTemplateColumns: `repeat(${Math.min(6, members.length)}, minmax(0, 1fr))`, "--i": 1 } as React.CSSProperties} aria-label="Our family">
+      <Link href="/family" className="rise grid gap-1 px-6 pt-6" style={{ gridTemplateColumns: `repeat(${Math.min(6, members.length)}, minmax(0, 1fr))`, "--i": 1 } as React.CSSProperties}>
+        <span className="sr-only">Our family: </span>
         {members.slice(0, 6).map((m) => (
           <span key={m.id} className="flex flex-col items-center gap-1.5">
             <Avatar mark={m.mark} size={48} selected={m.role === "owner"} quiet={m.role !== "owner"} />

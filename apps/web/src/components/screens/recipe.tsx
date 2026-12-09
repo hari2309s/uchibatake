@@ -140,7 +140,7 @@ export function RecipeView({ id }: { id: string }) {
           {field.map((f) => (
             <li key={f.crop} className="flex items-baseline justify-between gap-3 border-t border-rule py-3 last:border-b">
               <span className="flex items-baseline gap-2.5 text-[17px]">
-                {f.planting ? <span aria-label="from your field" className="inline-block h-2 w-2 flex-none translate-y-[-2px] rounded-full bg-shu" /> : <span className="inline-block h-2 w-2 flex-none" />}
+                {f.planting ? <span role="img" aria-label="from your field" className="inline-block h-2 w-2 flex-none translate-y-[-2px] rounded-full bg-shu" /> : <span className="inline-block h-2 w-2 flex-none" />}
                 {cropById(f.crop)?.name}, {f.amount}
               </span>
               <span className="text-right text-[16px] text-ink-soft">{f.space ? f.space.name : "not growing now"}</span>
