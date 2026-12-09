@@ -1,5 +1,5 @@
 import { issueActivation, readLicence } from "@uchibatake/licence";
-import { clientIp, rateLimiter, sameOrigin } from "@/lib/server/guard";
+import { gate, rateLimiter, readJson, refuse } from "@/lib/server/guard";
 import { licenceServer, SEAT } from "@/lib/server/licence";
 
 /*
@@ -12,14 +12,14 @@ import { licenceServer, SEAT } from "@/lib/server/licence";
 const allowed = rateLimiter(10, 10 * 60_000);
 
 export type ActivateProblem = "not-set-up" | "key" | "full" | "refunded" | "unknown" | "slow-down" | "later";
-const fail = (problem: ActivateProblem, status: number) => Response.json({ problem }, { status });
+const fail = (problem: ActivateProblem, status: number) => refuse(problem, status);
 
 export async function POST(req: Request) {
-  if (!sameOrigin(req)) return Response.json({ problem: "forbidden" }, { status: 403 });
-  if (!allowed(clientIp(req))) return fail("slow-down", 429);
+  const refused = gate(req, { origin: true, limit: allowed });
+  if (refused) return refused;
   const server = licenceServer();
   if (!server) return fail("not-set-up", 503);
-  const body = (await req.json().catch(() => null)) as { key?: unknown; seat?: unknown } | null;
+  const body = await readJson(req, 4_000);
   if (typeof body?.key !== "string" || body.key.length > 2000 || typeof body.seat !== "string" || !SEAT.test(body.seat)) return fail("key", 400);
   const licence = await readLicence(body.key, server.publicKey);
   if (!licence) return fail("key", 400);

@@ -1,0 +1,53 @@
+import { assert, test } from "./t.mts";
+import { gate, rateLimiter, readJson, refuse, sameSecret } from "../src/lib/server/guard.ts";
+
+const post = (body: BodyInit | null, headers: Record<string, string> = {}) =>
+  new Request("https://uchibatake.app/api/x", { method: "POST", body, headers: { host: "uchibatake.app", ...headers }, duplex: "half" } as RequestInit);
+
+test("server: a body is read only if it's a JSON object no bigger than asked", async () => {
+  assert.deepEqual(await readJson(post('{"key":"a"}'), 100), { key: "a" });
+  assert.equal(await readJson(post("x".repeat(200)), 100), null, "too big");
+  assert.equal(await readJson(post(JSON.stringify({ a: "x".repeat(200) }), { "content-length": "999999" }), 100), null, "says it's too big");
+  // A body that doesn't say its size: reading stops once it's too big.
+  const stream = new ReadableStream({ start(c) { for (let i = 0; i < 50; i++) c.enqueue(new TextEncoder().encode("xxxxxxxxxx")); c.close(); } });
+  assert.equal(await readJson(post(stream), 100), null, "streamed, too big");
+  assert.equal(await readJson(post("not json"), 100), null);
+  assert.equal(await readJson(post("[1,2]"), 100), null, "an array isn't an object");
+  assert.equal(await readJson(post("null"), 100), null);
+  assert.equal(await readJson(post(null), 100), null, "no body");
+});
+
+test("server: only this app's pages get in, a few times per window, and a refusal is calm", async () => {
+  assert.equal(gate(post("{}"), { origin: true })?.status, 403, "no origin");
+  assert.equal(gate(post("{}", { origin: "https://elsewhere.example" }), { origin: true })?.status, 403);
+  assert.equal(gate(post("{}", { origin: "https://uchibatake.app" }), { origin: true }), null);
+  const limit = rateLimiter(2, 60_000);
+  const from = { origin: "https://uchibatake.app", "x-forwarded-for": "1.2.3.4" };
+  assert.equal(gate(post("{}", from), { origin: true, limit }), null);
+  assert.equal(gate(post("{}", from), { origin: true, limit }), null);
+  const third = gate(post("{}", from), { origin: true, limit });
+  assert.equal(third?.status, 429);
+  assert.deepEqual(await third!.json(), { problem: "slow-down" });
+  assert.equal(gate(post("{}", { ...from, "x-forwarded-for": "5.6.7.8" }), { origin: true, limit }), null, "another address has its own count");
+  const r = refuse("later", 503);
+  assert.equal(r.headers.get("cache-control"), "no-store");
+  assert.deepEqual(await r.json(), { problem: "later" });
+});
+
+test("server: secrets compare whole", () => {
+  assert.equal(sameSecret("abc", "abc"), true);
+  assert.equal(sameSecret("abc", "abd"), false);
+  assert.equal(sameSecret("abc", "abcd"), false);
+  assert.equal(sameSecret("", "abc"), false);
+});
+
+test("server: the photo check refuses other sites and oversized photos before anything else", async () => {
+  process.env.GROQ_API_KEY = "test-only";
+  const { POST } = await import("../src/app/api/diagnose/route.ts");
+  assert.equal((await POST(post("{}"))).status, 403);
+  const own = { origin: "https://uchibatake.app", "x-forwarded-for": "9.9.9.9" };
+  const big = await POST(post(JSON.stringify({ cropId: "kale", image: "data:image/jpeg;base64," + "A".repeat(2_100_000) }), own));
+  assert.equal(big.status, 400);
+  assert.deepEqual(await big.json(), { problem: "bad-request" });
+  delete process.env.GROQ_API_KEY;
+});

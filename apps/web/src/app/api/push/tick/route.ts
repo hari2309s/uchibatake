@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import webpush from "web-push";
 import { CATCH_UP_MIN, isDue } from "@uchibatake/core/push-time";
+import { refuse, sameSecret } from "@/lib/server/guard";
 
 /*
  * The daily note while the app is closed. Called every 15 minutes by Supabase
@@ -39,23 +40,15 @@ const PUSH_HOST = /^https:\/\/(fcm\.googleapis\.com|android\.googleapis\.com|upd
 
 export const maxDuration = 60;
 
-function sameSecret(a: string, b: string): boolean {
-  const x = new TextEncoder().encode(a);
-  const y = new TextEncoder().encode(b);
-  let diff = x.length ^ y.length;
-  for (let i = 0; i < Math.max(x.length, y.length); i++) diff |= (x[i] ?? 0) ^ (y[i] ?? 0);
-  return diff === 0;
-}
-
 export async function POST(req: Request) {
   const secret = process.env.UCHI_CRON_SECRET;
-  if (!secret || !sameSecret(req.headers.get("x-cron-secret") ?? "", secret)) return new Response("Forbidden", { status: 403 });
+  if (!secret || !sameSecret(req.headers.get("x-cron-secret") ?? "", secret)) return refuse("forbidden", 403);
   const pub = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
   const priv = process.env.VAPID_PRIVATE_KEY;
   const subject = process.env.VAPID_SUBJECT;
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SECRET_KEY;
-  if (!pub || !priv || !subject || !url || !key) return new Response("Not set up", { status: 503 });
+  if (!pub || !priv || !subject || !url || !key) return refuse("not-set-up", 503);
   webpush.setVapidDetails(subject, pub, priv);
   const admin = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 
@@ -99,7 +92,7 @@ export async function POST(req: Request) {
     if (picked.error) {
       // The function isn't there yet (migration not run): read every row, as before.
       if (picked.error.code === "PGRST202" || /function .*uchi_push_due/i.test(picked.error.message)) fromDb = false;
-      else return new Response("Couldn't read", { status: 500 });
+      else return refuse("later", 500);
       break;
     }
     const page = (picked.data ?? []) as Sub[];
@@ -112,7 +105,7 @@ export async function POST(req: Request) {
   after = "00000000-0000-0000-0000-000000000000";
   for (;;) {
     const { data, error } = await admin.from("uchi_push").select("id,endpoint,p256dh,auth,hour,minute,tz,last_sent_on").gt("id", after).order("id").limit(PAGE);
-    if (error) return new Response("Couldn't read", { status: 500 });
+    if (error) return refuse("later", 500);
     const page = (data ?? []) as Sub[];
     if (!page.length) break;
     after = page[page.length - 1].id;

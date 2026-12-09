@@ -1,5 +1,5 @@
 import { cropById } from "@uchibatake/content";
-import { rateLimiter, sameOrigin } from "@/lib/server/guard";
+import { gate, rateLimiter, readJson, refuse } from "@/lib/server/guard";
 
 /*
  * Plant diagnosis (07a → 07b), server side only: keys never reach the
@@ -34,24 +34,16 @@ function provider(): Provider | null {
 }
 
 export async function POST(req: Request) {
+  const refused = gate(req, { origin: true, limit: allowed });
+  if (refused) return refused;
   const p = provider();
-  if (!p) return Response.json({ error: "no-model" }, { status: 503 });
-  if (!sameOrigin(req)) return Response.json({ error: "forbidden" }, { status: 403 });
-  const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "local";
-  if (!allowed(ip)) return Response.json({ error: "slow-down" }, { status: 429 });
-
-  let raw: unknown;
-  try {
-    raw = await req.json();
-  } catch {
-    return Response.json({ error: "bad-request" }, { status: 400 });
-  }
-  if (!raw || typeof raw !== "object") return Response.json({ error: "bad-request" }, { status: 400 });
-  const body = raw as { cropId?: unknown; symptoms?: unknown; image?: unknown };
+  if (!p) return refuse("no-model", 503);
+  const body = await readJson(req, MAX_IMAGE_CHARS + 4_000);
+  if (!body) return refuse("bad-request", 400);
   const crop = typeof body.cropId === "string" ? cropById(body.cropId) : undefined;
   const problems = crop?.problems ?? [];
   if (!crop || !problems.length || typeof body.image !== "string" || !body.image.startsWith("data:image/") || body.image.length > MAX_IMAGE_CHARS) {
-    return Response.json({ error: "bad-request" }, { status: 400 });
+    return refuse("bad-request", 400);
   }
   const image = body.image;
   const symptoms = (Array.isArray(body.symptoms) ? body.symptoms : []).filter((s): s is string => typeof s === "string" && Object.hasOwn(SYMPTOM_WORDS, s)).map((s) => SYMPTOM_WORDS[s]);
@@ -79,7 +71,7 @@ export async function POST(req: Request) {
       }),
       signal: AbortSignal.timeout(25_000),
     });
-    if (!res.ok) return Response.json({ error: "model-unavailable" }, { status: 502 });
+    if (!res.ok) return refuse("model-unavailable", 502);
     const j = await res.json();
     const text: string = j.choices?.[0]?.message?.content ?? "";
     const json = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
@@ -89,6 +81,6 @@ export async function POST(req: Request) {
     const seen = typeof json.seen === "string" ? json.seen.slice(0, 200) : null;
     return Response.json({ likely, also, seen, by: p.name });
   } catch {
-    return Response.json({ error: "model-unavailable" }, { status: 502 });
+    return refuse("model-unavailable", 502);
   }
 }
