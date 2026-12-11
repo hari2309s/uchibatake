@@ -46,6 +46,18 @@ test("FAQ: a question opens its answer, and closes again", async ({ page }) => {
   await expect(q).toHaveAttribute("aria-expanded", "false");
 });
 
+test("not growing yet: a calendar reminder for the next 1 March, made on the phone", async ({ page }) => {
+  await page.clock.setFixedTime(new Date(2026, 11, 11, 9, 0));
+  await page.goto("/welcome");
+  const day = page.getByLabel("Remind me on");
+  await expect(day).toHaveValue("2027-03-01");
+  const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Add to my calendar" }).click()]);
+  expect(file.suggestedFilename()).toBe("uchibatake-reminder.ics");
+  const text = await (await file.createReadStream()).toArray().then((c) => Buffer.concat(c).toString());
+  expect(text).toContain("DTSTART;VALUE=DATE:20270301");
+  expect(text).toContain("DTEND;VALUE=DATE:20270302");
+});
+
 test("the demo link opens Sam & Rosie's field in the app", async ({ page }) => {
   await page.clock.setFixedTime(new Date(2026, 10, 23, 9, 0));
   await page.goto("/welcome");

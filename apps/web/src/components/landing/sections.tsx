@@ -2,6 +2,8 @@
 
 import { MICROSEASONS, microseasonFor, SEASON_TABLES } from "@uchibatake/content";
 import { useMemo, useState } from "react";
+import { track } from "@/lib/analytics";
+import { useToday } from "@/lib/use-today";
 import { Avatar } from "@/components/ui/avatar";
 import { cn } from "@/components/ui/cn";
 import { MonthBand } from "@/components/ui/month-band";
@@ -249,6 +251,84 @@ export function Family() {
             </div>
           ))}
         </div>
+      </div>
+    </section>
+  );
+}
+
+const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+/** An all-day calendar event (RFC 5545) for the visitor's own calendar app: nothing is sent anywhere. */
+function calendarFile(on: string, url: string): Blob {
+  const day = on.replaceAll("-", "");
+  const next = new Date(`${on}T12:00:00`);
+  next.setDate(next.getDate() + 1);
+  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+  const lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Uchibatake//Reminder//EN",
+    "BEGIN:VEVENT",
+    `UID:${day}-${Math.random().toString(36).slice(2)}@uchibatake`,
+    `DTSTAMP:${stamp}`,
+    `DTSTART;VALUE=DATE:${day}`,
+    `DTEND;VALUE=DATE:${ymd(next).replaceAll("-", "")}`,
+    "SUMMARY:Have a look at Uchibatake",
+    `DESCRIPTION:See what can start where you live: ${url}`,
+    `URL:${url}`,
+    "END:VEVENT",
+    "END:VCALENDAR",
+  ];
+  return new Blob([lines.join("\r\n") + "\r\n"], { type: "text/calendar;charset=utf-8" });
+}
+
+/** For visitors with nothing growing (often in winter): what starting now means, or a reminder in their own calendar. */
+export function NotGrowingYet() {
+  // Today is known only after hydration (the page is prerendered). Default: the next 1 March.
+  const today = useToday();
+  const [picked, setPicked] = useState("");
+  const [added, setAdded] = useState(false);
+  const tomorrow = useMemo(() => {
+    if (!today) return undefined;
+    const d = new Date(`${today}T12:00:00`);
+    d.setDate(d.getDate() + 1);
+    return ymd(d);
+  }, [today]);
+  const on = picked || (today ? `${Number(today.slice(0, 4)) + (today.slice(5) < "03-01" ? 0 : 1)}-03-01` : "");
+  const add = () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(calendarFile(on, `${window.location.origin}/`));
+    a.download = "uchibatake-reminder.ics";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    setAdded(true);
+    track("landing_cta", { cta: "calendar_reminder" });
+  };
+  return (
+    <section className={cn(section, "flex flex-wrap gap-x-20 gap-y-9")}>
+      <div className="flex min-w-0 flex-[1_1_360px] flex-col gap-5">
+        <h2 {...rise(0)} className={h2}>
+          Nothing growing yet?
+        </h2>
+        <p {...rise(1)} className={cn(lead, "max-w-[34em]")}>
+          Winter is a fine time to begin. Tell it about your windowsill, balcony or garden, and it says what can start now where you live, and when the rest can. Anything that has to wait gets a reminder in the app for the day it can start.
+        </p>
+      </div>
+      <div {...rise(2)} className="flex min-w-0 flex-[1_1_320px] flex-col gap-4 border-t border-rule pt-6">
+        <p className="body-copy">Not ready to start? Put a day in your own calendar to look again.</p>
+        <label className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[17px]">
+          <span>Remind me on</span>
+          <input type="date" min={tomorrow} value={on} onChange={(e) => {
+              if (e.target.value) setPicked(e.target.value);
+              setAdded(false);
+            }} className="h-11 border-b-[1.5px] border-ink bg-transparent font-mincho text-[18px] text-ink" />
+        </label>
+        <button type="button" onClick={add} disabled={!on} className="tap flex min-h-11 items-center self-start rounded-[3px] border border-ink px-4 text-[17px]">
+          Add to my calendar
+        </button>
+        <p className="text-[16px] text-ink-soft" aria-live="polite">
+          {added ? "Opened in your calendar app, or saved with your downloads." : "The day stays with you: it's a small file for your own calendar app."}
+        </p>
       </div>
     </section>
   );
