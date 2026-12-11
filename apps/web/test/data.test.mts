@@ -20,13 +20,16 @@ test("story year: the latest 23 November that has come", () => {
   assert.equal(storyYear(new Date(2027, 6, 16)), 2026);
 });
 
-test("demo: one household, six people with the kids' marks, six spaces", async () => {
+test("demo: one household, six people with the kids' marks, seven spaces (one a pond with carp)", async () => {
   const db = await demoDb();
   assert.equal((await live(db.households)).length, 1);
   const members = await live(db.members);
   assert.deepEqual(members.sort((a, b) => a.sort - b.sort).map((m) => m.name), ["Sam", "Rosie", "Ida", "Mira", "Jules", "Noor"]);
   assert.deepEqual(members.filter((m) => m.kind === "child").map((m) => m.mark.kind).sort(), ["bean", "leaf", "sprout"]);
-  assert.deepEqual((await live(db.spaces)).map((s) => s.name).sort(), ["Back balcony", "Back garden", "Hallway rack", "Kitchen light shelf", "Kitchen windowsill", "Lean-to greenhouse"]);
+  assert.deepEqual((await live(db.spaces)).map((s) => s.name).sort(), ["Back balcony", "Back garden", "Back garden pond", "Hallway rack", "Kitchen light shelf", "Kitchen windowsill", "Lean-to greenhouse"]);
+  const fish = await live(db.fish);
+  assert.deepEqual(fish.map((f) => [f.space_id, f.fish_id, f.count]), [["demo-pond", "common-carp", 8]]);
+  assert.ok((await live(db.water_checks)).length > 0);
 });
 
 test("demo: what's growing in each space matches 02 Home", async () => {
