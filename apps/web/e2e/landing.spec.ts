@@ -11,13 +11,13 @@ test("the landing page: the headline, and every way in leads to the app", async 
   expect(errors).toEqual([]);
 });
 
-test("pricing: EU, UK and US, yearly by default, and paying stays closed until payments open", async ({ page }) => {
+test("pricing: EU, UK and Japan, yearly by default, and paying stays closed until payments open", async ({ page }) => {
   await page.goto("/welcome#pricing");
   const pricing = page.locator("#pricing");
   const region = pricing.getByRole("radiogroup", { name: "Region" });
   await expect(region.getByRole("radio")).toHaveCount(3);
   await expect(region.getByRole("radio", { name: "EU €" })).toHaveAttribute("aria-checked", "true");
-  await expect(pricing.getByText(/Japan|Korea|¥|₩/)).toHaveCount(0);
+  await expect(pricing.getByText(/Korea|₩|US \$|\$\d/)).toHaveCount(0);
   const field = pricing.getByRole("article").filter({ hasText: "The whole garden, on your phone" });
   const offline = pricing.getByRole("article").filter({ hasText: "Pay once, keep it" });
   await expect(field).toContainText("€39 / year");
@@ -27,9 +27,9 @@ test("pricing: EU, UK and US, yearly by default, and paying stays closed until p
   await region.getByRole("radio", { name: "UK £" }).click();
   await expect(field).toContainText("£4.49 / month");
   await expect(offline).toContainText("£69 once");
-  await region.getByRole("radio", { name: "US $" }).click();
-  await expect(field).toContainText("$4.99 / month");
-  await expect(offline).toContainText("$79 once");
+  await region.getByRole("radio", { name: "Japan ¥" }).click();
+  await expect(field).toContainText("¥800 / month");
+  await expect(offline).toContainText("¥11,800 once");
   await expect(pricing.getByRole("button", { name: "Start with Field" })).toBeDisabled();
   await expect(pricing.getByRole("button", { name: "Buy Offline" })).toBeDisabled();
   await expect(pricing.getByRole("link", { name: "Try Field+ free for 14 days" })).toHaveAttribute("href", "/");
