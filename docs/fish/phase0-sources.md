@@ -10,13 +10,15 @@ Researched 2026-12-11.
 - **EU-IAS** — EU list of invasive alien species of Union concern (Implementing Regulation 2016/1141 as amended, latest 2025/1422, in force 7 Aug 2025).
 - **UK-ILFA** — GOV.UK, "Introduce or keep non-native fish, lobsters and crayfish" (England and Wales; updated 15 Oct 2026).
 - **JP-IAS** — 環境省「特定外来生物等一覧」and 外来生物法 規制内容 (env.go.jp/nature/intro).
-- **POND-FEED** — pond-keeping guides (JBL PROPOND, Pond Planet, RSPCA winter fish care). Secondary sources: owner to accept or replace.
+- **POND-FEED** — pond-keeping guides (JBL PROPOND, Pond Planet, RSPCA winter fish care). Accepted by the owner (2026-12-11) as the feeding-by-temperature source.
+- **FAO-CARP** — FAO Cultured Aquatic Species fact sheet, *Cyprinus carpio* (2009): fao.org/fishery/docs/CDrom/aquaculture/I1129m/file/en/en_commoncarp.htm
+- **JP-KHV** — prefectural 内水面漁場管理委員会指示 on koi herpesvirus (e.g. Tokyo, Saitama, Shizuoka, Hokkaido pages).
 
 ## 1. Is it allowed? (FI02)
 
 | Fish | EU | UK (England & Wales) | Japan |
 |---|---|---|---|
-| Common carp *Cyprinus carpio* | Not on the Union list (EU-IAS) | No licence needed (UK-ILFA) | Not 特定外来生物 (JP-IAS) |
+| Common carp *Cyprinus carpio* | Not on the Union list (EU-IAS) | No licence needed (UK-ILFA) | Not 特定外来生物 (JP-IAS). Koi herpesvirus rules: see below |
 | Rainbow trout *Oncorhynchus mykiss* | Not on the Union list | No licence needed (except anadromous steelhead) | Not 特定外来生物 |
 | Nile tilapia *Oreochromis niloticus* | Not on the Union list | Not on the no-licence list → **licence from the Fish Health Inspectorate** (needs confirming against the GOV.UK species checklist) | Not 特定外来生物 |
 | Pond loach / ドジョウ *Misgurnus anguillicaudatus* | **On the Union list since 2025: can't be kept** | Covered by the EU-derived rules? **TO CHECK** | Not 特定外来生物 (native) |
@@ -26,6 +28,13 @@ Researched 2026-12-11.
 Never suggest (on a banned list in at least one market):
 - **EU:** pumpkinseed, black bullhead, northern snakehead, mummichog, both mosquitofish, pond loach, Amur sleeper, topmouth gudgeon, white perch, striped eel catfish.
 - **Japan:** all Lepomis (bluegill), black basses, gars, pikes, European perch, pikeperch, ruffe, round goby, channel catfish, and the others on the 30-species list.
+
+**Japan, koi herpesvirus (JP-KHV):** there is no national ban on keeping bought carp. Prefectural fisheries commissions forbid taking live carp out of, or releasing carp into, rivers and lakes (details differ by prefecture and are renewed yearly). Prefectures advise:
+- don't buy carp with an unknown history
+- never release kept carp
+- report unusual deaths
+
+For Japan, FI02 and FI06 say: buy from a shop or farm that knows where the fish came from, never take carp from a river, and never release them.
 
 National rules inside the EU (e.g. the Netherlands) and Scotland/Northern Ireland: **NO SOURCE yet**. FI02 says "check locally" there.
 
@@ -45,7 +54,13 @@ National rules inside the EU (e.g. the Netherlands) and Scotland/Northern Irelan
 | Rainbow trout | 10–18 °C | 14–16 °C (15 °C best) | 1,000 g in 14–16 months | Growth falls above 21 °C. Needs high oxygen and better water than carp, backup air pumps, and frequent checks |
 | Nile tilapia | 14–36 °C | 27–30 °C | 600 g in 6–8 months | Doesn't feed or grow below 17 °C; dies below 12 °C → **indoor heated tank only** in all three markets |
 
-**Important:** FAO's growth times assume the best temperatures. There is **NO SOURCE** for growth in an unheated outdoor pond or tub in Amsterdam, London or Tokyo, so "Harvest in ‹months›" and the design's "meals a year" (6–10 pond, 3–4 tub) **stay off-screen** until sourced.
+**Outdoors (decided 2026-12-11: option c, with a source found under option a).** FAO589's growth times assume the best temperatures, so they're used only for heated indoor tanks. For unheated water, FAO-CARP says:
+- "Growth is much slower in the temperate zone: here the fish reach the 1 to 2 kg body weight after 2 to 4 rearing seasons."
+- "one-summer old fish (20-100 g) must be reared up to 250-400 g in the second year"
+
+Screen wording: "Slow outdoors: in cool climates, carp take 2 to 4 summers to reach 1–2 kg. Ready when about 500–600 g." No harvest date is promised. These are pond-farm figures; a small tub won't do better.
+
+Still **NO SOURCE**: outdoor growth for trout, and the design's "meals a year" (6–10 pond, 3–4 tub). Those stay off-screen. The search for better sources (option a) continues in the background.
 
 ## 4. How many fish (FI03, FI04) — FAO589
 
@@ -72,7 +87,7 @@ National rules inside the EU (e.g. the Netherlands) and Scotland/Northern Irelan
 ## 7. Feeding (FI09)
 
 - **Rate (FAO589 §7.2):** 1–2% of body weight a day when growing (a 100 g fish eats 1–2 g). Adjust to appetite and temperature, and stop feeding if they stop eating.
-- **By water temperature (POND-FEED, secondary):** cut back below about 10 °C, stop below about 4–5 °C, restart when the water holds 10 °C in spring. Measure the water, not the air.
+- **By water temperature (POND-FEED, accepted):** cut back below about 10 °C, stop below about 4–5 °C, restart when the water holds 10 °C in spring. Measure the water, not the air.
 - **Design:** FI09's bands (<5 don't feed; 5–12 a pinch every 2–3 days; 12–20 once a day; >20 twice) partly match. The 12 and 20 °C bands and the "2–3 days" have **NO SOURCE**.
 
 ## 8. Winter (FI14) — mostly NO SOURCE
@@ -86,12 +101,15 @@ National rules inside the EU (e.g. the Netherlands) and Scotland/Northern Irelan
 - **The owner needs to download the guide and share the text** (or a copy with page numbers).
 - Until then, Phase C (harvest) has no content, and FI12b's steps aren't shown.
 
-## Open questions for the owner
+## Decisions (2026-12-11)
 
-1. **Outdoor eating fish:** there's no sourced growth data for unheated outdoor water in these climates. Options:
-   - (a) find extension or university sources for carp in temperate ponds
-   - (b) launch fish as "keep and care" first, with harvest only for indoor heated tanks
-   - (c) present outdoor growth as "slow; ready when about 500–600 g", with no time promised
-2. **Accept POND-FEED** (retailer/hobby guides) as the feeding-by-temperature source, or find an institutional one.
-3. **Japan:** check the KHV (koi herpesvirus) rules on moving and keeping carp before suggesting carp there.
-4. **Tilapia in England and Wales:** confirm against the GOV.UK species checklist (xlsx) that a licence is needed.
+1. Outdoor eating fish: option (c), "slow; ready at about 500–600 g", with no timeline, plus FAO-CARP's "2 to 4 summers to 1–2 kg" for carp. Keep looking for more sources (option a).
+2. POND-FEED accepted for feeding by temperature.
+3. Japan's koi herpesvirus rules checked: carp allowed, with the buy/never-release wording above.
+
+## Still open
+
+- Tilapia in England and Wales: confirm against the GOV.UK species checklist (xlsx) that a licence is needed.
+- Pond loach in the UK after 2025, the Netherlands' national rules, Scotland and Northern Ireland: "check locally" until sourced.
+- Harvest guidance: the owner to download the HSA *Humane Harvesting of Fish* guide.
+- Minimum overwintering depth, and whether a tub freezes through: no source yet.
