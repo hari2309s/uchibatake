@@ -113,9 +113,10 @@ test("merge: three phones editing and deleting at random end up with the same fi
 });
 
 test("merge: the shared tables are the field's, never photos", () => {
-  assert.equal(SHARED_TABLES.length, 13);
+  assert.equal(SHARED_TABLES.length, 15);
   assert.equal(isSharedTable("photos"), false);
   assert.equal(isSharedTable("sensor_hours"), true);
+  assert.equal(isSharedTable("water_checks"), true);
 });
 
 test("isRow: a row has an id, its field and its times; anything else from outside is left out", () => {

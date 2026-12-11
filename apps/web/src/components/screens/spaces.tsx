@@ -3,7 +3,9 @@
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageLoader } from "@/components/ui/page-loader";
 import Link from "next/link";
-import { useHousehold, usePlantings, useSpaces } from "@/lib/data/hooks";
+import { useFish, useHousehold, usePlantings, useSpaces } from "@/lib/data/hooks";
+import { fishById } from "@uchibatake/content";
+import { fishLine, waterLine } from "@uchibatake/core/fish";
 import { SUN_WORDS, spaceLine } from "@uchibatake/core/space-words";
 import { listWords } from "@uchibatake/core/words";
 import { plantName } from "./parts";
@@ -13,6 +15,7 @@ export function Spaces() {
   const household = useHousehold();
   const spaces = useSpaces();
   const plantings = usePlantings();
+  const fish = useFish();
   if (!spaces) return <PageLoader />;
   if (!spaces.length)
     return (
@@ -43,10 +46,12 @@ export function Spaces() {
                 </span>
               </span>
               <span className="flex flex-wrap gap-x-[18px] text-[16px] text-ink-soft">
-                <span>{spaceLine(s)}</span>
-                {s.sun && !s.rack ? <span>{SUN_WORDS[s.sun]}</span> : null}
+                <span>{s.type === "water" ? waterLine(s) : spaceLine(s)}</span>
+                {s.sun && !s.rack && s.type !== "water" ? <span>{SUN_WORDS[s.sun]}</span> : null}
               </span>
-              {names ? (
+              {s.type === "water" ? (
+                <span className="text-[16px] text-ink-soft">{fishLine(fish ?? [], s.id, (id) => fishById(id)?.name) ?? "No fish here yet."}</span>
+              ) : names ? (
                 <span className="flex items-center gap-2.5 text-[16px]">
                   <span aria-hidden className="h-3 w-3 flex-none rounded-full bg-ink" />
                   {names}
@@ -66,7 +71,7 @@ export function Spaces() {
         <Link href="/fish" className="rise tap flex min-h-16 items-center justify-between border-t border-rule pt-1.5" style={{ "--i": spaces.length + 1 } as React.CSSProperties}>
           <span className="flex flex-col gap-0.5">
             <span className="text-[17px] font-medium">Fish, alongside the plants</span>
-            <span className="text-[16px] text-ink-soft">Read how it works. Setting up comes later.</span>
+            <span className="text-[16px] text-ink-soft">How it really is, and a pond or tub of your own.</span>
           </span>
           <span aria-hidden className="text-ink-soft">›</span>
         </Link>

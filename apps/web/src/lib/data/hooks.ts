@@ -1,12 +1,13 @@
 "use client";
 
+import { useMemo } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { getSettings, live } from "./repo";
 import { tasksForDay } from "@uchibatake/core/queries";
 import { parseIsoDate } from "@uchibatake/core/dates";
 import { useData } from "./provider";
 import type { FieldDB } from "./db";
-import type { Harvest, Household, JournalEntry, Member, Planting, Reading, Reminder, Seed, Sensor, SensorHour, Settings, Space, Task } from "@uchibatake/core/types";
+import type { FishStock, Harvest, Household, JournalEntry, Member, Planting, Reading, Reminder, Seed, Sensor, SensorHour, Settings, Space, Task, WaterCheck } from "@uchibatake/core/types";
 
 /**
  * useLiveQuery that starts from the last result for the same query on this
@@ -44,6 +45,12 @@ export function useMembers(): Member[] | undefined {
 export function useSpaces(): Space[] | undefined {
   const { db } = useData();
   return useCached(db, "spaces", async () => (await live(db.spaces)).sort(bySort), [db]);
+}
+
+/** Spaces for plants: every space but water ones (fish live there, FI03). */
+export function usePlantSpaces(): Space[] | undefined {
+  const spaces = useSpaces();
+  return useMemo(() => spaces?.filter((x) => x.type !== "water"), [spaces]);
 }
 
 export function useSpace(id: string): Space | null | undefined {
@@ -118,6 +125,18 @@ export function useSeeds(): Seed[] | undefined {
 export function useReadings(spaceId: string): Reading[] | undefined {
   const { db } = useData();
   return useCached(db, `readings:${spaceId}`, async () => (await db.readings.where("space_id").equals(spaceId).toArray()).filter((r) => !r.deleted_at).sort((a, b) => b.on.localeCompare(a.on) || b.updated_at - a.updated_at), [db, spaceId]);
+}
+
+/** Fish in water spaces (all of them, or one space's), newest first. */
+export function useFish(spaceId?: string): FishStock[] | undefined {
+  const { db } = useData();
+  return useCached(db, `fish:${spaceId ?? "*"}`, async () => (await live(db.fish)).filter((f) => !spaceId || f.space_id === spaceId).sort((a, b) => b.home_on.localeCompare(a.home_on)), [db, spaceId]);
+}
+
+/** A water space's checks, newest first. */
+export function useWaterChecks(spaceId: string): WaterCheck[] | undefined {
+  const { db } = useData();
+  return useCached(db, `water_checks:${spaceId}`, async () => (await db.water_checks.where("space_id").equals(spaceId).toArray()).filter((c) => !c.deleted_at).sort((a, b) => b.on.localeCompare(a.on) || b.updated_at - a.updated_at), [db, spaceId]);
 }
 
 /** All readings, by space (MC02's "measured" reasons). */

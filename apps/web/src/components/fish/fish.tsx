@@ -72,7 +72,7 @@ export function FishIntro() {
           </svg>
           <span className="flex flex-col gap-0.5">
             <span className="text-[17px] font-medium">Just looking for now</span>
-            <span className="text-[16px] text-ink-soft">Read how it works. Setting up a pond or tub comes later.</span>
+            <span className="text-[16px] text-ink-soft">Read how it works. No setup needed.</span>
           </span>
         </li>
       </ul>
@@ -225,8 +225,13 @@ export function FishKinds() {
         </div>
       ) : null}
       <p className="rise px-7 pt-4 text-[16px] text-ink-soft" style={i(outdoors.length + 3)}>
-        How many fish suit your water comes when you set up a pond or tub.
+        How many fish suit your water shows once you add a pond or tub.
       </p>
+      <div className="rise px-7 pt-5" style={i(outdoors.length + 4)}>
+        <ButtonLink href="/fish/new" variant="outline" className="w-full">
+          Add a pond or tub
+        </ButtonLink>
+      </div>
     </div>
   );
 }

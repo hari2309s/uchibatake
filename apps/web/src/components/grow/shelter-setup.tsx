@@ -9,7 +9,7 @@ import { cn } from "@/components/ui/cn";
 import { Hitokoto } from "@/components/ui/notes";
 import { PageLoader } from "@/components/ui/page-loader";
 import { Stepper } from "@/components/ui/stepper";
-import { useHousehold, useMembers, useSettings, useSpaces } from "@/lib/data/hooks";
+import { useHousehold, useMembers, useSettings, usePlantSpaces } from "@/lib/data/hooks";
 import { meOf } from "@/lib/data/me";
 import { useData } from "@/lib/data/provider";
 import { addReading, update } from "@/lib/data/repo";
@@ -37,7 +37,7 @@ export function ShelterSetup() {
   const router = useRouter();
   const params = useSearchParams();
   const household = useHousehold();
-  const spaces = useSpaces();
+  const spaces = usePlantSpaces();
   const settings = useSettings();
   const members = useMembers();
   const { forecast } = useForecastState();

@@ -9,7 +9,7 @@ import type { Row } from "./types.ts";
  */
 
 /** The tables a family shares (server sync uses the same list). Photos' bytes never travel in rows. */
-export const SHARED_TABLES = ["households", "members", "spaces", "plantings", "tasks", "harvests", "journal_entries", "seeds", "reminders", "notices", "readings", "sensors", "sensor_hours"] as const;
+export const SHARED_TABLES = ["households", "members", "spaces", "plantings", "tasks", "harvests", "journal_entries", "seeds", "reminders", "notices", "readings", "sensors", "sensor_hours", "fish", "water_checks"] as const;
 export type SharedTable = (typeof SHARED_TABLES)[number];
 
 export const isSharedTable = (t: string): t is SharedTable => (SHARED_TABLES as readonly string[]).includes(t);

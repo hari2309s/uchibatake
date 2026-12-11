@@ -1,5 +1,5 @@
 import Dexie, { type Table } from "dexie";
-import type { Harvest, Household, JournalEntry, Member, Notice, Photo, Planting, Reading, Reminder, Row, Seed, Sensor, SensorHour, Space, Task } from "@uchibatake/core/types";
+import type { FishStock, Harvest, Household, JournalEntry, Member, Notice, Photo, Planting, Reading, Reminder, Row, Seed, Sensor, SensorHour, Space, Task, WaterCheck } from "@uchibatake/core/types";
 
 /** Device-only key/value rows (settings, caches, onboarding progress). Never synced. */
 export interface MetaRow {
@@ -22,6 +22,8 @@ export const SYNCED_TABLES = [
   "readings",
   "sensors",
   "sensor_hours",
+  "fish",
+  "water_checks",
 ] as const;
 export type SyncedTable = (typeof SYNCED_TABLES)[number];
 
@@ -47,6 +49,8 @@ export class FieldDB extends Dexie {
   readings!: Table<Reading, string>;
   sensors!: Table<Sensor, string>;
   sensor_hours!: Table<SensorHour, string>;
+  fish!: Table<FishStock, string>;
+  water_checks!: Table<WaterCheck, string>;
   meta!: Table<MetaRow, string>;
 
   constructor(name: string, options?: ConstructorParameters<typeof Dexie>[1]) {
@@ -83,6 +87,8 @@ export class FieldDB extends Dexie {
             else delete t.open_due;
           })
       );
+    // v5: fish in water spaces and the family's water checks (FI06, FI08).
+    this.version(5).stores({ fish: "id, space_id, dirty", water_checks: "id, space_id, on, dirty" });
     // Every write keeps open_due right, including rows arriving from another phone.
     this.tasks.hook("creating", (_key, t) => {
       const d = openDue(t);

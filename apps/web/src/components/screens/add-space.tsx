@@ -22,7 +22,7 @@ import { startsNow } from "@uchibatake/core/plan";
 import { FACING_WORDS, SIZE_WORDS, SUN_WORDS } from "@uchibatake/core/space-words";
 import { useToday } from "@/lib/use-today";
 
-const NAMES: Record<SpaceType, string> = { balcony: "Balcony", windowsill: "Windowsill", rack: "Vertical rack", backyard: "Back garden", greenhouse: "Greenhouse" };
+const NAMES: Record<SpaceType, string> = { balcony: "Balcony", windowsill: "Windowsill", rack: "Vertical rack", backyard: "Back garden", greenhouse: "Greenhouse", water: "Pond or tub" };
 const DIRS: Facing[] = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
 
 type Step = "type" | "facing" | "extras" | "sun" | "size" | "done";

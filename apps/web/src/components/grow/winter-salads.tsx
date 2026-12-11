@@ -5,7 +5,7 @@ import { useState } from "react";
 import { BackBar } from "@/components/ui/bars";
 import { cn } from "@/components/ui/cn";
 import { PageLoader } from "@/components/ui/page-loader";
-import { useHousehold, usePlantings, useSpace, useSpaces } from "@/lib/data/hooks";
+import { useHousehold, usePlantings, useSpace, usePlantSpaces } from "@/lib/data/hooks";
 import { useData } from "@/lib/data/provider";
 import { addTask } from "@/lib/data/repo";
 import { Seal } from "@/components/ui/seal";
@@ -25,7 +25,7 @@ export function WinterSalads({ spaceId }: { spaceId: string }) {
   const { db } = useData();
   const space = useSpace(spaceId);
   const household = useHousehold();
-  const spaces = useSpaces();
+  const spaces = usePlantSpaces();
   const plantings = usePlantings();
   const today = useToday();
   const [added, setAdded] = useState<string[]>([]);

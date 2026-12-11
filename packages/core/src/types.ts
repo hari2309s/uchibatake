@@ -65,7 +65,9 @@ export interface Member extends Row {
   sort: number;
 }
 
-export type SpaceType = "balcony" | "windowsill" | "rack" | "backyard" | "greenhouse";
+export type SpaceType = "balcony" | "windowsill" | "rack" | "backyard" | "greenhouse" | "water";
+/** A water space for fish (FI03): a pond, a tub, or a tub with plants growing on top. */
+export type WaterKind = "pond" | "tub" | "tub-plants";
 export type Facing = "N" | "NE" | "E" | "SE" | "S" | "SW" | "W" | "NW";
 export type Sun = "full" | "part" | "shade";
 export type Container = "pots" | "troughs" | "grow-bags" | "rail-planters";
@@ -100,6 +102,8 @@ export interface Space extends Row {
     ph?: number | null;
   } | null;
   greenhouse: { heated: "no" | "frost" | "warm"; vents: ("roof" | "side")[] } | null;
+  /** Water spaces only (FI03): the kind, its size, power for an air pump, and when it was filled (FI05). */
+  water?: { kind: WaterKind; litres: number | null; depth_cm: number | null; pump: "yes" | "no" | "unsure"; filled_on: string | null } | null;
   /** Microclimate (MC03): the protections the family has or made, and a warm wall behind it. */
   shelter?: { protections: ProtectionId[]; warm_wall: boolean } | null;
   /** Indoors (MC05): how cold the room gets at night, as the family told us (°C). */
@@ -168,7 +172,7 @@ export interface Harvest extends Row {
   photo_ids: string[];
 }
 
-export type SealKind = "済" | "収" | "種" | "芽";
+export type SealKind = "済" | "収" | "種" | "芽" | "魚";
 
 export interface JournalEntry extends Row {
   writer_id: string;
@@ -258,6 +262,34 @@ export interface Reading extends Row {
   /** Who read it (a member), or null. */
   by: string | null;
   source: "typed" | "sensor";
+}
+
+/** Fish in a water space (FI06): how many of which kind came home, and how it ended (FI15). */
+export interface FishStock extends Row {
+  space_id: string;
+  /** Catalogue fish ("common-carp"). */
+  fish_id: string;
+  count: number;
+  /** "YYYY-MM-DD" they came home. */
+  home_on: string;
+  /** Members who let them in. */
+  by: string[];
+  status: "home" | "ended";
+  ended_on: string | null;
+  end: "harvested" | "rehomed" | "died" | null;
+}
+
+/** A water check from a test kit (FI08). Values in mg/L; temperature in °C. Null: not measured. */
+export interface WaterCheck extends Row {
+  space_id: string;
+  /** "YYYY-MM-DD". */
+  on: string;
+  temp: number | null;
+  ammonia: number | null;
+  nitrite: number | null;
+  nitrate: number | null;
+  ph: number | null;
+  by: string | null;
 }
 
 /** What a sensor tells you (SN01). */

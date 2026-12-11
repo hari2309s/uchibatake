@@ -1,5 +1,7 @@
 "use client";
 
+import { WaterSpace } from "@/components/fish/water";
+
 import { ShelterBlock } from "@/components/grow/shelter-block";
 import { SensorBlock } from "./sensor-views";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -80,6 +82,7 @@ export function SpaceDetail({ id }: { id: string }) {
   const today = useToday();
   if (space === null) return <BackBar href="/spaces" label="Spaces" />;
   if (!space || !today) return <PageLoader back={{ href: "/spaces", label: "Spaces" }} />;
+  if (space.type === "water") return <WaterSpace space={space} />;
   const growing = (plantings ?? []).filter((p) => p.status === "growing");
   const ended = (plantings ?? []).filter((p) => p.status !== "growing");
   const facts: [string, string][] = [];

@@ -10,7 +10,7 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { ChoiceList, Chips } from "@/components/ui/choice";
 import { Hitokoto } from "@/components/ui/notes";
 import { companionNote } from "@uchibatake/core/companions";
-import { useHousehold, usePlantings, useSpaces } from "@/lib/data/hooks";
+import { useHousehold, usePlantings, usePlantSpaces } from "@/lib/data/hooks";
 import { useData } from "@/lib/data/provider";
 import { addPlanting, addTask, update } from "@/lib/data/repo";
 import type { StartMethod } from "@uchibatake/core/types";
@@ -45,7 +45,7 @@ export function StartPlant({ cropId, step }: { cropId: string; step: "start" | "
   const { db } = useData();
   const crop = cropById(cropId);
   const household = useHousehold();
-  const spaces = useSpaces();
+  const spaces = usePlantSpaces();
   const plantings = usePlantings();
   const today = useToday();
   // This screen mounts after the field has opened (in the browser), so session storage is there to read.

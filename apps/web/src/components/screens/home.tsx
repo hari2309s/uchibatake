@@ -3,7 +3,8 @@
 import { MonthsCard } from "@/components/grow/months-card";
 import { SensorNotices } from "./sensor-views";
 import { PageLoader } from "@/components/ui/page-loader";
-import { regionOf } from "@uchibatake/content";
+import { fishById, regionOf } from "@uchibatake/content";
+import { fishLine, waterLine } from "@uchibatake/core/fish";
 import { placeOf } from "@/lib/place-climate";
 import Link from "next/link";
 import { TodayList } from "@/components/app/today-list";
@@ -12,7 +13,7 @@ import { recipeForThisWeek } from "./recipe";
 import { ButtonLink } from "@/components/ui/button";
 import { Enso } from "@/components/ui/enso";
 import { NoticeRow } from "@/components/ui/notice";
-import { useHousehold, usePlantings, useSettings, useSpaces, useTasksForDay } from "@/lib/data/hooks";
+import { useFish, useHousehold, usePlantings, useSettings, useSpaces, useTasksForDay } from "@/lib/data/hooks";
 import { useData } from "@/lib/data/provider";
 import { useLiveQuery } from "dexie-react-hooks";
 import { live } from "@/lib/data/repo";
@@ -35,6 +36,7 @@ export function Home() {
   const household = useHousehold();
   const settings = useSettings();
   const spaces = useSpaces();
+  const fish = useFish();
   const plantings = usePlantings();
   const tasks = useTasksForDay(today ?? "");
   const notice = useLiveQuery(async () => (today ? (await live(db.notices)).find((n) => n.for_date === today) : undefined), [db, today]);
@@ -101,7 +103,7 @@ export function Home() {
                 <div key={s.id} className="rise flex flex-col gap-[18px] border border-rule bg-card p-5" style={{ "--i": si } as React.CSSProperties}>
                   <Link href={`/spaces/${s.id}`} className="tap flex items-baseline justify-between gap-3">
                     <span className="font-mincho text-[21px]">{s.name}</span>
-                    <span className="text-right text-[16px] text-ink-soft">{spaceLine(s)}</span>
+                    <span className="text-right text-[16px] text-ink-soft">{s.type === "water" ? waterLine(s) : spaceLine(s)}</span>
                   </Link>
                   {here.length ? (
                     <div className="grid grid-cols-2 gap-x-3 gap-y-4">
@@ -110,7 +112,7 @@ export function Home() {
                       ))}
                     </div>
                   ) : (
-                    <span className="text-[16px] text-ink-soft">Nothing growing here yet.</span>
+                    <span className="text-[16px] text-ink-soft">{s.type === "water" ? (fishLine(fish ?? [], s.id, (id) => fishById(id)?.name) ?? "No fish here yet.") : "Nothing growing here yet."}</span>
                   )}
                 </div>
               );

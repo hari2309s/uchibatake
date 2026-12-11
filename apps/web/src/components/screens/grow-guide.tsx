@@ -10,7 +10,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { MonthStrip } from "@/components/ui/month-strip";
 import { Hitokoto } from "@/components/ui/notes";
 import { StepView } from "@/components/ui/step-view";
-import { useHousehold, usePlantings, useSpaces } from "@/lib/data/hooks";
+import { useHousehold, usePlantings, usePlantSpaces } from "@/lib/data/hooks";
 import { companionNote } from "@uchibatake/core/companions";
 import { DIFFICULTY_WORDS, potWords, spacingWords, SUN_NEED_WORDS } from "@uchibatake/core/fit";
 import { useToday } from "@/lib/use-today";
@@ -22,7 +22,7 @@ export function GrowGuide({ id }: { id: string }) {
   // Arriving from a space ("Good to grow there now"): carry it to "Where, and when?".
   const spaceParam = useSearchParams().get("space");
   const household = useHousehold();
-  const spaces = useSpaces();
+  const spaces = usePlantSpaces();
   const plantings = usePlantings();
   const today = useToday();
   const backHref = spaceParam ? `/add?space=${encodeURIComponent(spaceParam)}` : "/add";

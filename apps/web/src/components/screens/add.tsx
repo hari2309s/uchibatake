@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Chips } from "@/components/ui/choice";
 import { Enso } from "@/components/ui/enso";
 import { Field } from "@/components/ui/field";
-import { useHousehold, useSpaces } from "@/lib/data/hooks";
+import { useHousehold, usePlantSpaces } from "@/lib/data/hooks";
 import { useData } from "@/lib/data/provider";
 import { addPlanting } from "@/lib/data/repo";
 import { DIFFICULTY_WORDS, rankSpaces } from "@uchibatake/core/fit";
@@ -35,7 +35,7 @@ function seasonProgress(c: Crop, md: string, place: Place | null): number {
 function OwnPlant({ name: initial, spaceId }: { name: string; spaceId?: string | null }) {
   const { db } = useData();
   const router = useRouter();
-  const spaces = useSpaces();
+  const spaces = usePlantSpaces();
   const today = useToday();
   const [name, setName] = useState(initial);
   const [picked, setSpace] = useState<string[]>([]);
@@ -70,7 +70,7 @@ function OwnPlant({ name: initial, spaceId }: { name: string; spaceId?: string |
 /** 06 Add plant / M07 search / M08 no results. */
 export function AddPlant() {
   const household = useHousehold();
-  const spaces = useSpaces();
+  const spaces = usePlantSpaces();
   const today = useToday();
   const [q, setQ] = useState("");
   // Opened from a space ("Add a plant" on an empty space): suggestions for it, and the plant goes there.

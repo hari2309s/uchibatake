@@ -36,6 +36,10 @@ export interface Fish {
   best: [number, number];
   /** Where it can live in these markets: outdoors in ponds and tubs, or a heated tank indoors only. */
   where: "outdoors" | "indoors-heated";
+  /** The weight it's ready at, in grams (FAO 589 Table 7.1; carp: the low end of 500–600 g). */
+  harvestG: number;
+  /** Harmful above, mg/L (FAO 589 Table 7.1). */
+  limits: { ammonia: number; nitrite: number };
   /** Growth, in words from the source. */
   growth: string;
   /** One plain line on why it suits, or what it needs. */
@@ -51,6 +55,8 @@ export const FISH: Fish[] = [
     survives: [4, 34],
     best: [25, 30],
     where: "outdoors",
+    harvestG: 500,
+    limits: { ammonia: 1, nitrite: 1 },
     growth: "Slow outdoors: in cool climates, 2 to 4 summers to reach 1–2 kg. Ready when about 500–600 g.",
     note: "Hardy in cold water, and copes with water that isn't perfect.",
     sources: [FAO_AQUAPONICS, FAO_CARP],
@@ -62,6 +68,8 @@ export const FISH: Fish[] = [
     survives: [10, 18],
     best: [14, 16],
     where: "outdoors",
+    harvestG: 1000,
+    limits: { ammonia: 0.5, nitrite: 0.3 },
     growth: "About 1 kg in 14–16 months, in cool water.",
     note: "Needs cool water full of air, a backup air pump, and clean water checked often. Growth falls above 21°.",
     sources: [FAO_AQUAPONICS],
@@ -73,6 +81,8 @@ export const FISH: Fish[] = [
     survives: [14, 36],
     best: [27, 30],
     where: "indoors-heated",
+    harvestG: 600,
+    limits: { ammonia: 2, nitrite: 1 },
     growth: "About 600 g in 6–8 months, in warm water.",
     note: "Only in a heated tank indoors: it stops eating below 17° and dies below 12°.",
     sources: [FAO_AQUAPONICS],

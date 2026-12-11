@@ -65,7 +65,7 @@ Still **NO SOURCE**: outdoor growth for trout, and the design's "meals a year" (
 ## 4. How many fish (FI03, FI04) — FAO589
 
 - **Hard ceiling:** never more than 20 kg of fish per 1,000 L of water (§7.3.3).
-- **Low-density units:** 1–5 kg per 1,000 L (§4.x), against 10–20 kg in commercial units.
+- **Low-density units:** 1–5 kg per 1,000 L (§4.5.4), against 10–20 kg in commercial units.
 - **Suggestion:** use the low-density range for families. Fish count = litres × density ÷ harvest weight. The formula is derived, but every input is sourced.
 - **Air:** 5–8 L of air per minute per 1,000 L, from at least 2 air stones (§7.3.3).
 

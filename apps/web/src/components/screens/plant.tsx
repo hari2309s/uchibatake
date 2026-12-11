@@ -1,5 +1,6 @@
 "use client";
 
+import type { SealKind } from "@/components/ui/seal";
 import { PhotoFrame } from "@/components/ui/photo";
 import { usePhotos } from "@/components/ui/photo-picker";
 import { useRouter } from "next/navigation";
@@ -45,7 +46,7 @@ export function PlantDetail({ id, editing: fromRoute = false }: { id: string; ed
   const centre =
     g.closed ? ["Done", "for the season"] : g.readyInDays === 0 ? ["Ready", "to pick"] : g.readyInDays === null ? ["Growing", ""] : g.readyInDays < 14 ? [String(g.readyInDays), "days to go"] : [String(Math.round(g.readyInDays / 7)), "weeks to go"];
 
-  type Moment = { on: string; seal?: "収" | "芽" | "種" | "済"; text: string };
+  type Moment = { on: string; seal?: SealKind; text: string };
   const pages = (journal ?? []).filter((j) => j.planting_ids.includes(p.id));
   const told = new Set(pages.filter((j) => j.seal === "収").map((j) => j.written_on));
   const story: Moment[] = [

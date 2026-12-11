@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { ChoiceList } from "@/components/ui/choice";
 import { Field } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
-import { useHousehold, useSpaces } from "@/lib/data/hooks";
+import { useHousehold, usePlantSpaces } from "@/lib/data/hooks";
 import { useData } from "@/lib/data/provider";
 import { removePlanting, update } from "@/lib/data/repo";
 import type { Planting } from "@uchibatake/core/types";
@@ -38,7 +38,7 @@ export function EditPlantSheet({ planting, open, onClose, atOwnAddress = false }
 function EditPlantForm({ p, onDone, asking, setAsking }: { p: Planting; onDone: () => void; asking: boolean; setAsking: (v: boolean) => void }) {
   const { db } = useData();
   const router = useRouter();
-  const spaces = useSpaces();
+  const spaces = usePlantSpaces();
   const household = useHousehold();
   const today = useToday();
   const [name, setName] = useState<string | null>(null);

@@ -7,7 +7,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { MonthBand } from "@/components/ui/month-band";
 import { Hitokoto } from "@/components/ui/notes";
 import { PageLoader } from "@/components/ui/page-loader";
-import { useHousehold, usePlantings, useSettings, useSpaces } from "@/lib/data/hooks";
+import { useHousehold, usePlantings, useSettings, usePlantSpaces } from "@/lib/data/hooks";
 import { deg } from "@uchibatake/core/forecast";
 import { FACING_WORDS, isIndoors } from "@uchibatake/core/space-words";
 import { familyCrops, hasShelter, yearPlan } from "@uchibatake/core/microclimate";
@@ -18,7 +18,7 @@ import { Climate, MONTH_NAMES, climateKind, cropNames, joinPlans } from "./share
 /** MC01 Grow all year (for one space, or the whole field from Profile); MC13 / MC14 in cold and hot places. */
 export function GrowAllYear({ spaceId }: { spaceId?: string }) {
   const household = useHousehold();
-  const spaces = useSpaces();
+  const spaces = usePlantSpaces();
   const plantings = usePlantings();
   const settings = useSettings();
   const today = useToday();

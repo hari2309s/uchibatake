@@ -4,7 +4,7 @@ import { cropById, eatByMonth, inWindows, protectionById, shelteredWindows, type
 import Link from "next/link";
 import { useMemo } from "react";
 import { cn } from "@/components/ui/cn";
-import { useHousehold, usePlantings, useSpaces } from "@/lib/data/hooks";
+import { useHousehold, usePlantings, usePlantSpaces } from "@/lib/data/hooks";
 import { Enso } from "@/components/ui/enso";
 import { Seal } from "@/components/ui/seal";
 import { isIndoors } from "@uchibatake/core/space-words";
@@ -23,7 +23,7 @@ export const inWindowsSafe = (md: string, w: { from: string; to: string }) => in
 /** MC11 on Home: something to pick every month, the next gap, and what could close it. */
 export function MonthsCard() {
   const household = useHousehold();
-  const spaces = useSpaces();
+  const spaces = usePlantSpaces();
   const plantings = usePlantings();
   const today = useToday();
   // Worked out once per change to the field (not on every render of Home).

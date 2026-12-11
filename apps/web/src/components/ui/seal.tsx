@@ -1,9 +1,9 @@
 import { cn } from "./cn";
 
-/** The four hanko seals: 済 done, 収 harvest, 種 seeds, 芽 first sprout. */
-export type SealKind = "済" | "収" | "種" | "芽";
+/** The hanko seals: 済 done, 収 harvest, 種 seeds, 芽 first sprout, 魚 first fish home (FI06). */
+export type SealKind = "済" | "収" | "種" | "芽" | "魚";
 
-export const SEAL_NAMES: Record<SealKind, string> = { 済: "Done", 収: "Harvest", 種: "Seeds", 芽: "First sprout" };
+export const SEAL_NAMES: Record<SealKind, string> = { 済: "Done", 収: "Harvest", 種: "Seeds", 芽: "First sprout", 魚: "First fish home" };
 
 /** Font size per seal size, as set in the frames. */
 const SEAL_FONT: Record<number, number> = { 24: 16, 28: 16, 30: 17, 34: 18, 36: 20, 44: 24, 48: 22, 88: 50 };
