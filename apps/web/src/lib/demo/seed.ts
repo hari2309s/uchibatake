@@ -3,7 +3,7 @@ import type { FieldDB } from "../data/db";
 import { setMeta } from "../data/db";
 import { demoHours, demoSensors } from "./sensors";
 import { DEMO_AREA, DEMO_GROW } from "./place";
-import { DEFAULT_SETTINGS, type Harvest, type Household, type JournalEntry, type Member, type Notice, type Planting, type Reading, type Reminder, type Seed, type Space, type Task } from "@uchibatake/core/types";
+import { DEFAULT_SETTINGS, type Harvest, type Household, type JournalEntry, type Member, type Notice, type Planting, type Reading, type Reminder, type Seed, type Space, type Task, type FishStock, type WaterCheck } from "@uchibatake/core/types";
 
 /*
  * The demo: Sam & Rosie's family in De Pijp, Amsterdam (Ida; Mira, Jules,
@@ -16,7 +16,7 @@ import { DEFAULT_SETTINGS, type Harvest, type Household, type JournalEntry, type
 
 export const DEMO_HOUSEHOLD = "demo-household";
 export const M = { sam: "demo-sam", rosie: "demo-rosie", ida: "demo-ida", mira: "demo-mira", jules: "demo-jules", noor: "demo-noor" } as const;
-export const S = { garden: "demo-garden", balcony: "demo-balcony", sill: "demo-sill", rack: "demo-rack", lightShelf: "demo-light-shelf", greenhouse: "demo-greenhouse" } as const;
+export const S = { garden: "demo-garden", balcony: "demo-balcony", sill: "demo-sill", rack: "demo-rack", lightShelf: "demo-light-shelf", greenhouse: "demo-greenhouse", pond: "demo-pond" } as const;
 export const P = {
   leeks: "demo-leeks",
   garlic: "demo-garlic",
@@ -125,6 +125,11 @@ export async function seedDemo(db: FieldDB, now: Date = new Date()): Promise<voi
       ...space(S.greenhouse, 5, { name: "Lean-to greenhouse", type: "greenhouse", facing: "S", sun_checks: null, sun: "full", size: "m", size_note: "Against the back wall", containers: ["grow-bags"], ground: null, plan: [] }),
       greenhouse: { heated: "no", vents: ["roof"] },
     },
+    // FI16b: the back garden pond, filled with rainwater in June; carp since August.
+    {
+      ...space(S.pond, 6, { name: "Back garden pond", type: "water", facing: null, sun_checks: null, sun: "part", size: null, size_note: null, containers: [], ground: null, plan: [] }),
+      water: { kind: "pond", litres: 1800, depth_cm: 90, pump: "yes", filled_on: d("06-01") },
+    },
   ];
 
   const planting = (id: string, p: Partial<Planting> & Pick<Planting, "crop_id" | "space_id" | "start_method" | "started_on">): Planting => ({
@@ -227,6 +232,8 @@ export async function seedDemo(db: FieldDB, now: Date = new Date()): Promise<voi
     ...e,
   });
   const journal: JournalEntry[] = [
+    entry(d("06-01"), M.sam, "Filled the pond with rainwater, and let it settle for the summer.", { title: "The pond is filled", space_ids: [S.pond] }),
+    entry(d("08-12"), M.rosie, "8 common carp into the back garden pond, let in by Rosie and Jules.", { title: "Our first fish are home", seal: "魚", space_ids: [S.pond] }),
     entry(d("09-10"), M.rosie, "Young plants into the big balcony box, planted by Jules and Mira.", { title: "Planted", seal: "芽", planting_ids: [P.kale], space_ids: [S.balcony] }),
     entry(d("10-02"), M.rosie, "Mira found the first caterpillars.", { title: "Growing", planting_ids: [P.kale] }),
     entry(d("10-28"), M.sam, "Full and dark, and taller than Noor.", { title: "Full and dark", planting_ids: [P.kale] }),
@@ -389,11 +396,28 @@ export async function seedDemo(db: FieldDB, now: Date = new Date()): Promise<voi
     ] as const
   ).map(([ago, low, high, outside, by]) => ({ ...base, id: `demo-reading-${ago}`, space_id: S.balcony, on: addDays(today, -ago), low, high, outside_low: outside, by, source: "typed" as const }));
 
+  // The pond: 8 carp (it holds up to 18 grown, at 5 kg per 1,000 L), home since August, and its water checks:
+  // settling in June and July (nitrite gone, nitrate rising), then now and then with the fish.
+  const fish: FishStock[] = [{ ...base, id: "demo-fish-carp", space_id: S.pond, fish_id: "common-carp", count: 8, home_on: d("08-12"), by: [M.rosie, M.jules], status: "home", ended_on: null, end: null }];
+  const waterChecks: WaterCheck[] = (
+    [
+      [d("06-10"), 19, 2, 0, 0, 7.6, M.sam],
+      [d("06-25"), 21, 1.5, 2, 5, 7.4, M.sam],
+      [d("07-10"), 22, 1, 0.5, 10, 7.4, M.ida],
+      [d("07-24"), 22, 0.5, 0, 15, 7.3, M.ida],
+      [d("07-31"), 21, 0.25, 0, 25, 7.3, M.ida],
+      [d("09-15"), 17, 0, 0, 20, 7.4, M.ida],
+      [d("10-20"), 11, 0, 0, 15, 7.4, M.ida],
+      [addDays(today, -12), 7, 0, 0, 15, 7.4, M.ida],
+      [addDays(today, -5), 6, 0, 0, 10, 7.5, M.ida],
+    ] as const
+  ).map(([on, temp, ammonia, nitrite, nitrate, ph, by]) => ({ ...base, id: `demo-water-${on}`, space_id: S.pond, on, temp, ammonia, nitrite, nitrate, ph, by }));
+
   // The greenhouse and rack sensors, with a day of readings (lib/demo/sensors.ts).
   const sensors = demoSensors(base, today);
   const sensed = demoHours(sensors, now);
 
-  await db.transaction("rw", [db.households, db.members, db.spaces, db.plantings, db.harvests, db.journal_entries, db.seeds, db.tasks, db.reminders, db.notices, db.readings, db.sensors, db.sensor_hours, db.meta], async () => {
+  await db.transaction("rw", [db.households, db.members, db.spaces, db.plantings, db.harvests, db.journal_entries, db.seeds, db.tasks, db.reminders, db.notices, db.readings, db.sensors, db.sensor_hours, db.fish, db.water_checks, db.meta], async () => {
     await db.households.put(household);
     await db.members.bulkPut(members);
     await db.spaces.bulkPut(spaces);
@@ -407,6 +431,8 @@ export async function seedDemo(db: FieldDB, now: Date = new Date()): Promise<voi
     await db.readings.bulkPut([...readings, ...sensed.readings]);
     await db.sensors.bulkPut(sensors);
     await db.sensor_hours.bulkPut(sensed.hours);
+    await db.fish.bulkPut(fish);
+    await db.water_checks.bulkPut(waterChecks);
     await setMeta(db, "settings", DEFAULT_SETTINGS);
     await setMeta(db, "demoSeededOn", today);
   });

@@ -29,6 +29,7 @@ export const SCREENS: [string, string][] = [
   ["/settings", "Settings"],
   ["/spaces", "Your spaces"],
   ["/spaces/demo-balcony", "Back balcony"],
+  ["/spaces/demo-pond", "Back garden pond"],
   ["/spaces/demo-rack/feed", "Measure the water"],
   ["/spaces/demo-balcony/sheltered", "Your year, sheltered"],
   ["/spaces/demo-greenhouse/winter-salads", "Winter salads under the greenhouse"],

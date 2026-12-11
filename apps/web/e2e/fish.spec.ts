@@ -5,6 +5,12 @@ test("fish, just looking: from Spaces to the rules, the fish that suit, and wint
   const errors = pageErrors(page);
   await openDemo(page);
   await page.goto("/spaces");
+  // Sam & Rosie keep 8 carp in the back garden pond.
+  await expect(page.getByRole("link", { name: /Back garden pond/ })).toContainText("8 common carp");
+  await page.getByRole("link", { name: /Back garden pond/ }).click();
+  await expect(page.getByRole("heading", { name: "Back garden pond" })).toBeVisible();
+  await expect(page.getByText("1,800 litres · 90 cm deep · air pump").first()).toBeVisible();
+  await page.goto("/spaces");
   await page.getByRole("link", { name: /Fish, alongside the plants/ }).click();
   await expect(page.getByRole("heading", { name: "Fish, alongside the plants" })).toBeVisible();
   // No meals-a-year promise: there's no source for it.
