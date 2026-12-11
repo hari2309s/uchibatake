@@ -4,8 +4,8 @@ import { addTask, create, householdId, live, update } from "./data/repo";
 import type { Household, Space, SpaceType } from "@uchibatake/core/types";
 import { seasonsFromNormals, type GrowClimate } from "@uchibatake/content";
 import type { ClimateSummary } from "@uchibatake/core/climate";
-import type { FirstSeason } from "@uchibatake/core/plan";
 import { seasonTableFor } from "@uchibatake/core/place";
+import { ANY_WINDOWSILL, type FirstSeason } from "@uchibatake/core/plan";
 
 export interface Answers {
   where: SpaceType[];
@@ -87,13 +87,14 @@ export async function finishOnboarding(db: FieldDB, a: Answers, plan: FirstSeaso
     );
   }
 
-  for (const item of plan.items) {
+  for (const item of plan.meanwhile ? [...plan.items, plan.meanwhile] : plan.items) {
+    const anywhere = item.space.key === ANY_WINDOWSILL.key;
     await addTask(db, {
-      title: item.title,
+      title: anywhere ? `${item.title} on a windowsill` : item.title,
       detail: item.line,
       how: null,
-      why: "From your first-season plan: it can start now.",
-      space_id: spaceKey(hid, item.space.type),
+      why: anywhere ? "From your first-season plan: something quick to watch indoors." : "From your first-season plan: it can start now.",
+      space_id: anywhere ? null : spaceKey(hid, item.space.type),
       planting_ids: [],
       due_on: today,
       due_time: null,

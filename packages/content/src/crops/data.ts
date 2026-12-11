@@ -177,6 +177,7 @@ const BASE: Crop[] = [
     spacingCm: 80,
     pot: { depthCm: 50, widthCm: 50 },
     start: { seed: { ok: true, why: "Possible, but slow to get going." }, plant: { ok: true, why: "A crown or young plant is quickest." }, scraps: NO_SCRAPS },
+    firstPickYear: 2,
     windows: {
       temperate: {
         plantOut: [w("11-01", "03-31")],

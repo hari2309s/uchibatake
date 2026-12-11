@@ -29,7 +29,12 @@ export interface FirstSeason {
   items: PlanItem[];
   /** Favourites that can't start yet, with when they can: "Tomatoes and basil … from late May". */
   later: { crops: Crop[]; from: string; line: string } | null;
+  /** When no chosen space is indoors: one quick thing for any windowsill, so there's something to watch within weeks. */
+  meanwhile: PlanItem | null;
 }
+
+/** Not one of the family's spaces: a task for it has no space. */
+export const ANY_WINDOWSILL: PlanSpace = { key: "any-windowsill", type: "windowsill", name: "Any windowsill" };
 
 const INDOORS: SpaceType[] = ["windowsill", "rack"];
 const EASE: Record<NonNullable<Crop["difficulty"]> | "unknown", number> = { "very-easy": 0, easy: 1, unknown: 2, "some-care": 3 };
@@ -84,7 +89,8 @@ function describe(crop: Crop, how: PlanItem["how"], md: string, place: Place): {
     parts.push(allYear ? `${verb} any time${how === "sowIndoors" ? ", indoors" : ""}.` : end ? `${verb} before ${dateWords(end)}.` : `${verb} now.`);
   }
   const h = w?.harvest?.find((x) => !(x.from === "01-01" && x.to === "12-31"));
-  if (how !== "scraps" && h) {
+  // A crop that isn't picked in its first year (rhubarb) gets its picking rule, never "Ready from April".
+  if (how !== "scraps" && h && !(crop.firstPickYear && crop.firstPickYear > 1)) {
     // The next harvest window after today.
     const until = (from: string) => (almanacDay(from) - almanacDay(md) + 366) % 366;
     const next = (w?.harvest ?? []).map((x) => x.from).sort((a, b) => until(a) - until(b))[0];
@@ -142,5 +148,16 @@ export function firstSeason(opts: { spaces: PlanSpace[]; today: string; place: P
     const plural = crops.length > 1 || pluralName(crops[0].name);
     later = { crops, from: first.from, line: `${capitalise(names)} ${plural ? "come" : "comes"} later. Here that's from ${dateWords(first.from)}, and we'll remind you.` };
   }
-  return { items, later };
+  // Outdoor spaces only, and nothing to pick within about two months: one indoor quick win
+  // (pea shoots, or scraps in a glass), so a winter start isn't only waiting.
+  const soon = (i: PlanItem) => {
+    if (i.how === "scraps") return true;
+    if (i.crop.firstPickYear && i.crop.firstPickYear > 1) return false;
+    if (i.crop.daysToFirstPick !== undefined) return i.crop.daysToFirstPick <= 60;
+    return (windowsFor(i.crop, place)?.harvest ?? []).some((h) => h.from !== "01-01" && daysUntil(h.from) > 0 && daysUntil(h.from) <= 60);
+  };
+  const indoorChosen = spaces.some((s) => INDOORS.includes(s.type));
+  const quick = spaces.length > 0 && !indoorChosen && !items.some(soon) ? ranked(ANY_WINDOWSILL)[0] : undefined;
+  const meanwhile = quick ? { crop: quick.c, space: ANY_WINDOWSILL, how: quick.how, ...describe(quick.c, quick.how, md, place) } : null;
+  return { items, later, meanwhile };
 }

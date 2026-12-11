@@ -29,7 +29,7 @@ export function FirstSeasonView({ draft, today, onBegin }: { draft: Draft; today
   const seasons = table ? AMSTERDAM : summary ? seasonsFromNormals(summary.normals, draft.place?.name || "here") : null;
   const plan = useMemo(() => {
     const spaces = draft.where.map((type) => ({ key: type, type, name: SPACE_NAMES[type] }));
-    return place ? firstSeason({ spaces, today, place, likes: draft.likes, region: regionOf(draft.place?.country) }) : { items: [], later: null };
+    return place ? firstSeason({ spaces, today, place, likes: draft.likes, region: regionOf(draft.place?.country) }) : { items: [], later: null, meanwhile: null };
   }, [place, draft.where, today, draft.likes, draft.place?.country]);
   const eyebrow = [seasons ? seasonFor(seasons, today.slice(5)).season.name : null, draft.place?.name || null, draft.people > 1 ? `${numberWord(draft.people)} of us` : "just me"].filter(Boolean).join(" · ");
 
@@ -95,6 +95,16 @@ export function FirstSeasonView({ draft, today, onBegin }: { draft: Draft; today
             </li>
           ))}
         </ol>
+      ) : null}
+      {plan.meanwhile ? (
+        <div className="rise flex flex-col gap-1 px-8 pt-5" style={{ "--i": plan.items.length + 2 } as React.CSSProperties}>
+          <span className="text-[16px] text-ink-soft">Something quick to watch meanwhile, indoors:</span>
+          <div className="flex items-baseline justify-between gap-3 border-t border-rule pt-3">
+            <span className="font-mincho text-[22px]">{plan.meanwhile.crop.name}</span>
+            <span className="text-[16px] text-ink-soft">{plan.meanwhile.space.name}</span>
+          </div>
+          <span className="text-[16px] leading-normal text-ink-body">{plan.meanwhile.line}</span>
+        </div>
       ) : null}
       {plan.later ? (
         <p className="rise px-8 pl-[70px] pt-4 text-[16px] leading-normal text-ink-soft" style={{ "--i": plan.items.length + 2 } as React.CSSProperties}>

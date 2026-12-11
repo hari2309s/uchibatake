@@ -69,6 +69,8 @@ export interface Crop {
   start: { seed: Applies; plant: Applies; scraps: Applies };
   /** Days from sowing to the first picking, the shortest the source gives. Unset when the source doesn't say. */
   daysToFirstPick?: number;
+  /** The year after planting that picking starts, when it isn't the first (rhubarb: nothing in year one, so 2). */
+  firstPickYear?: number;
   /** The verb for starting it, when "Sow" is wrong ("Plant the cloves of" → "Plant garlic"). */
   sowVerb?: string;
   /** RHS dates for mild maritime places (key "temperate"). */
