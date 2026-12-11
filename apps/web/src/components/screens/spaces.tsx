@@ -63,6 +63,13 @@ export function Spaces() {
           </span>
           Add a space
         </Link>
+        <Link href="/fish" className="rise tap flex min-h-16 items-center justify-between border-t border-rule pt-1.5" style={{ "--i": spaces.length + 1 } as React.CSSProperties}>
+          <span className="flex flex-col gap-0.5">
+            <span className="text-[17px] font-medium">Fish, alongside the plants</span>
+            <span className="text-[16px] text-ink-soft">Read how it works. Setting up comes later.</span>
+          </span>
+          <span aria-hidden className="text-ink-soft">›</span>
+        </Link>
         <div className="rise flex min-h-16 items-center justify-between border-t border-rule pt-1.5 text-ink-faint" style={{ "--i": spaces.length + 1 } as React.CSSProperties}>
           <span className="flex flex-col gap-0.5">
             <span className="text-[17px] font-medium">Farm or allotment</span>
