@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
 import { addDays, isoDate, parseIsoDate } from "@uchibatake/core/dates";
 import { useToday } from "@/lib/use-today";
-import { capitalise, numberWord } from "@uchibatake/core/words";
+import { capitalise, numberWord, WEEKDAYS } from "@uchibatake/core/words";
 
 /** 13a Reminders: today's notice, today, this week, and how we remind you. */
 export function Reminders() {
@@ -142,7 +142,7 @@ export function Reminders() {
         </div>
         <div className="flex min-h-[60px] items-center justify-between border-b border-rule">
           <span className="text-[17px]">Daily round</span>
-          <span className="text-[16px] text-ink-soft">{settings?.dailyRound ? `Once, at ${settings.dailyRound}` : "Off"}</span>
+          <span className="text-[16px] text-ink-soft">{settings?.dailyRound ? (settings.noteWeekday !== null ? `${WEEKDAYS[settings.noteWeekday]}s, at ${settings.dailyRound}` : `Once, at ${settings.dailyRound}`) : "Off"}</span>
         </div>
         {/* True of the code: notes on the phone are set in Settings (lib/notify.ts, lib/push.ts). */}
         <p className="pt-3 text-[16px] leading-normal text-ink-soft">

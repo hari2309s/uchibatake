@@ -255,7 +255,7 @@ async function dailyNote() {
         if (typeof tonight === "number") lowTonight = tonight;
       }
     }
-    const note = closedAppNote({ tasks, notices, today, units: settings.units === "F" ? "F" : "C", frostWarnings, lowTonight });
+    const note = closedAppNote({ tasks, notices, today, units: settings.units === "F" ? "F" : "C", frostWarnings, lowTonight, weekly: typeof settings.noteWeekday === "number" });
     // The app won't send today's daily note again; its evening frost warning (jobs before dark) still comes.
     const sent = (meta.find((m) => m.key === NOTES_SENT_KEY)?.value ?? {}) as Record<string, string>;
     await idbPut(db, META_STORE, { key: NOTES_SENT_KEY, value: { ...sent, daily: today } });

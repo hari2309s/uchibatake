@@ -29,6 +29,8 @@ interface Sub {
   minute: number;
   tz: string;
   last_sent_on: string | null;
+  /** 0–6 for a weekly note (local day); null or absent: every day. */
+  weekday?: number | null;
 }
 
 const PAGE = 1000;

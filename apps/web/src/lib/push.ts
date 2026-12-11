@@ -81,9 +81,18 @@ async function syncPushNow(db: FieldDB, session: Session): Promise<void> {
   const j = sub.toJSON();
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
   // Claimed again once a day too, in case the server dropped the row (a failed send, another account).
-  const claim = `${session.id}|${sub.endpoint}|${wake!.hour}:${wake!.minute}|${tz}|${new Date().toDateString()}`;
+  const weekday = settings.noteWeekday;
+  const claim = `${session.id}|${sub.endpoint}|${wake!.hour}:${wake!.minute}|${tz}|${weekday ?? "daily"}|${new Date().toDateString()}`;
   if ((await getMeta<string>(db, PUSH_ON_KEY)) === claim) return;
-  const { error } = await sb!.rpc("uchi_claim_push", { p_endpoint: sub.endpoint, p_p256dh: j.keys?.p256dh ?? "", p_auth: j.keys?.auth ?? "", p_hour: wake!.hour, p_minute: wake!.minute, p_tz: tz });
+  const args = { p_endpoint: sub.endpoint, p_p256dh: j.keys?.p256dh ?? "", p_auth: j.keys?.auth ?? "", p_hour: wake!.hour, p_minute: wake!.minute, p_tz: tz };
+  let { error } = await sb!.rpc("uchi_claim_push", weekday === null ? args : { ...args, p_weekday: weekday });
+  // Before the weekly migration (20261211) the server knows no weekday: claim daily for now.
+  // The stored claim then differs from the weekly one, so the next sync asks again.
+  if (error && weekday !== null) {
+    ({ error } = await sb!.rpc("uchi_claim_push", args));
+    await setMeta(db, PUSH_ON_KEY, error ? null : `${claim}|daily-for-now`);
+    return;
+  }
   await setMeta(db, PUSH_ON_KEY, error ? null : claim);
 }
 

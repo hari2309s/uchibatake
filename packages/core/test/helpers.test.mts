@@ -40,12 +40,17 @@ test("push time: due once a day, in the family's own time zone, within the catch
   const sub = { hour: 8, minute: 0, tz: "Europe/Amsterdam", last_sent_on: null };
   // 07:30 UTC is 08:30 in Amsterdam in winter.
   const at = new Date(Date.UTC(2026, 11, 5, 7, 30));
-  assert.deepEqual(localNow(at, "Europe/Amsterdam"), { minutes: 8 * 60 + 30, date: "2026-12-05" });
+  assert.deepEqual(localNow(at, "Europe/Amsterdam"), { minutes: 8 * 60 + 30, date: "2026-12-05", weekday: 6 });
   assert.equal(isDue(sub, at).due, true);
   assert.equal(isDue({ ...sub, last_sent_on: "2026-12-05" }, at).due, false, "already sent today");
   assert.equal(isDue(sub, new Date(Date.UTC(2026, 11, 5, 6, 59))).due, false, "too early");
   assert.equal(isDue(sub, new Date(at.getTime() + CATCH_UP_MIN * 60_000)).due, false, "too late to catch up");
   assert.equal(localNow(at, "Not/AZone").minutes, 7 * 60 + 30, "an unknown zone reads as UTC");
+  // Once a week: only on its local day (2026-12-05 is a Saturday).
+  assert.equal(isDue({ ...sub, weekday: 6 }, at).due, true, "weekly, on its day");
+  assert.equal(isDue({ ...sub, weekday: 0 }, at).due, false, "weekly, another day");
+  // 23:30 UTC on Saturday is already Sunday in Amsterdam.
+  assert.equal(localNow(new Date(Date.UTC(2026, 11, 5, 23, 30)), "Europe/Amsterdam").weekday, 0);
 });
 
 test("spaces: indoors, and one short line for each kind", () => {

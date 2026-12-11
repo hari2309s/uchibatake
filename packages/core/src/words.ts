@@ -26,3 +26,6 @@ export function listWords(items: string[]): string {
 
 /** A crop name that takes a plural verb: "broad beans", "pumpkins and squash" (the catalogue's names ending in s are plurals). */
 export const pluralName = (name: string) => name.endsWith("s") || / and /.test(name);
+
+/** Days of the week, Sunday first (Date.getDay). */
+export const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const;

@@ -31,3 +31,16 @@ test("settings: the theme button in the header cycles, and the page follows", as
   await expect(page.getByRole("button", { name: /^Theme: light/ })).toBeVisible();
   await expect.poll(bg).toBe("rgb(244, 240, 230)");
 });
+
+test("settings: the note can come once a week, on a chosen day, and Profile says so", async ({ page, context }) => {
+  await context.grantPermissions(["notifications"]);
+  await openDemo(page);
+  await page.goto("/settings");
+  await tap(page.getByRole("radio", { name: "Once a week" }));
+  await page.getByLabel("Day of the week").selectOption("Saturday");
+  await page.reload();
+  await expect(page.getByRole("radio", { name: "Once a week" })).toBeChecked();
+  await expect(page.getByLabel("Day of the week")).toHaveValue("6");
+  await page.goto("/profile");
+  await expect(page.getByText(/^Saturdays, \d\d:\d\d$/)).toBeVisible();
+});

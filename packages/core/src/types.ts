@@ -229,6 +229,8 @@ export interface Settings {
   seasonLead: "local" | "japan";
   quietHours: { from: string; to: string };
   dailyRound: string | null;
+  /** The daily note once a week instead: 0–6 (Sunday first, as Date.getDay). Null: every day. */
+  noteWeekday: number | null;
   frostWarnings: boolean;
 }
 
@@ -237,6 +239,7 @@ export const DEFAULT_SETTINGS: Settings = {
   seasonLead: "local",
   quietHours: { from: "21:00", to: "07:00" },
   dailyRound: "08:00",
+  noteWeekday: null,
   frostWarnings: true,
 };
 

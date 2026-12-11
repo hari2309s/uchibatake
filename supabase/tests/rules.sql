@@ -208,6 +208,15 @@ select t.ok((select count(*) from public.uchi_push_due('2026-12-09 07:55+01', 60
 select t.ok((select count(*) from public.uchi_push_due('2026-12-09 09:30+01', 60)) = 0, 'not after the catch-up window');
 update public.uchi_push set last_sent_on = '2026-12-09';
 select t.ok((select count(*) from public.uchi_push_due('2026-12-09 08:20+01', 60)) = 0, 'once a day');
+-- Once a week: only on its local day (2026-12-09 is a Wednesday, dow 3).
+update public.uchi_push set last_sent_on = null, weekday = 3;
+select t.ok((select count(*) from public.uchi_push_due('2026-12-09 08:05+01', 60)) = 1, 'a weekly note is due on its day');
+select t.ok((select count(*) from public.uchi_push_due('2026-12-10 08:05+01', 60)) = 0, 'and not on other days');
+update public.uchi_push set weekday = null;
+reset role; select set_config('request.jwt.claim.sub', :'sam', false); set role authenticated;
+select public.uchi_claim_push('https://fcm.googleapis.com/fcm/send/abc', 'k', 'a', 8, 0, 'Europe/Amsterdam', 4);
+reset role; set role service_role;
+select t.ok((select weekday from public.uchi_push) = 4, 'a phone can choose its weekday');
 reset role; select set_config('request.jwt.claim.sub', :'rosie', false); set role authenticated;
 select public.uchi_claim_push('https://fcm.googleapis.com/fcm/send/abc', 'k2', 'a2', 9, 15, 'UTC');
 reset role;

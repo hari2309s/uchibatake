@@ -36,6 +36,7 @@ import { importField, type ImportProblem } from "@/lib/field-import";
 import { FamilySection } from "@/components/family/family-section";
 import { StatusNote } from "@/components/ui/status-note";
 import { NOTHING_CHANGED, isOffline } from "@/lib/calm-words";
+import { WEEKDAYS } from "@uchibatake/core/words";
 
 const head = "px-8 pt-7 text-[15px] font-normal uppercase tracking-[.16em] text-ink-soft";
 
@@ -163,6 +164,22 @@ export function SettingsView() {
             <Switch label="Daily note" checked={!!settings.dailyRound && allowed} onChange={(on) => (on ? withNotes(() => set({ dailyRound: settings.dailyRound ?? "08:00" })) : set({ dailyRound: null }))} />
           </span>
         </Row>
+        {settings.dailyRound && allowed ? (
+          <Row label="How often" i={4}>
+            <span className="flex flex-wrap items-center justify-end gap-2">
+              <Segmented label="How often" value={settings.noteWeekday === null ? "day" : "week"} onChange={(v) => set({ noteWeekday: v === "day" ? null : (settings.noteWeekday ?? 0) })} options={[{ value: "day", label: "Every day" }, { value: "week", label: "Once a week" }]} />
+              {settings.noteWeekday !== null ? (
+                <select aria-label="Day of the week" value={settings.noteWeekday} onChange={(e) => set({ noteWeekday: Number(e.target.value) })} className="h-11 bg-transparent font-mincho text-[18px] text-ink">
+                  {WEEKDAYS.map((d, i) => (
+                    <option key={d} value={i}>
+                      {d}
+                    </option>
+                  ))}
+                </select>
+              ) : null}
+            </span>
+          </Row>
+        ) : null}
         <Row label="Frost warnings" i={5}>
           <Switch label="Frost warnings" checked={settings.frostWarnings && allowed} onChange={(on) => (on ? withNotes(() => set({ frostWarnings: true })) : set({ frostWarnings: false }))} />
         </Row>
@@ -178,7 +195,9 @@ export function SettingsView() {
           {!allowed
             ? "Notes are off on this phone. Turn one on above to allow them."
             : pushOn
-              ? "The daily note comes even when Uchibatake is closed, at the time you chose (with a frost line if tonight freezes). The evening frost warning comes while the app is open. Never during quiet hours."
+              ? settings.noteWeekday !== null && settings.dailyRound
+                ? `The weekly note comes even when Uchibatake is closed, on ${WEEKDAYS[settings.noteWeekday]}s at the time you chose (with a frost line if that night freezes). Frost warnings on other nights come while the app is open. Never during quiet hours.`
+                : "The daily note comes even when Uchibatake is closed, at the time you chose (with a frost line if tonight freezes). The evening frost warning comes while the app is open. Never during quiet hours."
               : "Notes arrive while Uchibatake is open or running on this phone. Never during quiet hours."}
           {offline ? ` ${whyNot("offline", "closed-app-notes")}` : null}
         </p>

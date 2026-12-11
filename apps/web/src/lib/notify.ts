@@ -1,13 +1,13 @@
 import { getMeta, setMeta, type FieldDB } from "./data/db";
 import { getSettings, live } from "./data/repo";
 import { isoDate } from "@uchibatake/core/dates";
-import { clockMinutes as minutes, frostWarningBody, isQuiet, jobsLine, openToday } from "@uchibatake/core/notes";
+import { clockMinutes as minutes, frostWarningBody, isQuiet, jobsLine, openThisWeek, openToday, weekLine } from "@uchibatake/core/notes";
 import { NOTES_SENT_KEY } from "@/sw/shared";
 
 export { isQuiet };
 
 /*
- * Gentle notes (M05): one a day at the hour the family chose, and a warning
+ * Gentle notes (M05): one a day (or once a week) at the hour the family chose, and a warning
  * when there's frost tonight. Never during quiet hours, never more than that,
  * and only after they've allowed notes. Without a push server (that comes
  * with sync), notes are sent while Uchibatake is open or running on the phone.
@@ -48,8 +48,13 @@ async function checkInner(db: FieldDB, now: Date): Promise<void> {
   const sent = (await getMeta<Record<string, string>>(db, NOTES_SENT_KEY)) ?? {};
 
   if (settings.dailyRound && sent.daily !== today && now.getHours() * 60 + now.getMinutes() >= minutes(settings.dailyRound)) {
-    const line = jobsLine(openToday(await db.tasks.toArray(), today));
-    if (line) await show("Today in the field", line, "daily", "/");
+    // Once a week instead, when chosen: only on that day, about the week ahead.
+    const weekly = settings.noteWeekday !== null;
+    if (!weekly || now.getDay() === settings.noteWeekday) {
+      const tasks = await db.tasks.toArray();
+      const line = weekly ? weekLine(openThisWeek(tasks, today)) : jobsLine(openToday(tasks, today));
+      if (line) await show(weekly ? "This week in the field" : "Today in the field", line, "daily", weekly ? "/week" : "/");
+    }
     sent.daily = today;
   }
 

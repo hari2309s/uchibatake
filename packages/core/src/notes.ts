@@ -1,3 +1,4 @@
+import { addDays } from "./dates.ts";
 import { deg } from "./forecast.ts";
 import { tasksForDay } from "./queries.ts";
 import type { Notice, Settings, Task } from "./types.ts";
@@ -34,6 +35,23 @@ export function jobsLine(open: Pick<Task, "title">[]): string | null {
   return `${open.length} small things today. No rush.`;
 }
 
+/** The jobs still open over the coming week, today included (each once). */
+export function openThisWeek(tasks: Task[], today: string): Task[] {
+  const seen = new Map<string, Task>();
+  for (let i = 0; i < 7; i++) for (const t of tasksForDay(tasks, addDays(today, i))) if (!t.done_at) seen.set(t.id, t);
+  return [...seen.values()];
+}
+
+/** The weekly note's line, or null when the week is empty. */
+export function weekLine(open: Pick<Task, "title">[]): string | null {
+  if (!open.length) return null;
+  if (open.length === 1) {
+    const t = open[0].title;
+    return `One small thing this week: ${t.charAt(0).toLowerCase()}${t.slice(1)}.`;
+  }
+  return `${open.length} small things this week. No rush.`;
+}
+
 /** The evening frost warning's line ("Down to −2°. 2 things before dark."). */
 export function frostWarningBody(notice: Pick<Notice, "low" | "checklist">, units: "C" | "F" | undefined): string {
   const left = notice.checklist.filter((c) => !c.done_at).length;
@@ -51,10 +69,12 @@ export interface Note {
  * so with no jobs it says the field is resting. Frost leads: today's frost notice, or the
  * forecast's low tonight (lowTonight), when frost warnings are on.
  */
-export function closedAppNote(input: { tasks: Task[]; notices: Notice[]; today: string; units: "C" | "F"; frostWarnings: boolean; lowTonight: number | null }): Note {
-  const jobs = jobsLine(openToday(input.tasks, input.today)) ?? "Nothing to do today. The field is resting.";
+export function closedAppNote(input: { tasks: Task[]; notices: Notice[]; today: string; units: "C" | "F"; frostWarnings: boolean; lowTonight: number | null; weekly?: boolean }): Note {
+  const jobs = input.weekly
+    ? (weekLine(openThisWeek(input.tasks, input.today)) ?? "Nothing to do this week. The field is resting.")
+    : (jobsLine(openToday(input.tasks, input.today)) ?? "Nothing to do today. The field is resting.");
   const notice = input.notices.find((n) => !n.deleted_at && n.kind === "frost" && n.for_date === input.today);
   const low = !input.frostWarnings ? null : notice && notice.low !== null ? notice.low : input.lowTonight;
   if (low !== null && low <= 0) return { title: "Frost tonight", body: `Down to ${deg(low, input.units)}. ${jobs}`, url: notice ? `/notice/${notice.id}` : "/" };
-  return { title: "Today in the field", body: jobs, url: "/" };
+  return input.weekly ? { title: "This week in the field", body: jobs, url: "/week" } : { title: "Today in the field", body: jobs, url: "/" };
 }

@@ -1,5 +1,5 @@
 import { assert, test } from "./t.mts";
-import { closedAppNote, frostWarningBody, isQuiet, jobsLine, openToday } from "../src/notes.ts";
+import { closedAppNote, frostWarningBody, isQuiet, jobsLine, openThisWeek, openToday, weekLine } from "../src/notes.ts";
 import type { Notice, Task } from "../src/types.ts";
 
 const task = (id: string, over: Partial<Task> = {}): Task =>
@@ -41,4 +41,15 @@ test("notes: quiet hours, including across midnight", () => {
   assert.equal(isQuiet(new Date(2026, 11, 6, 6, 59), q), true);
   assert.equal(isQuiet(new Date(2026, 11, 6, 7, 0), q), false);
   assert.equal(isQuiet(new Date(2026, 11, 6, 13, 0), { from: "12:00", to: "14:00" }), true);
+});
+
+test("notes: the weekly note counts the week ahead, and still never says nothing", () => {
+  const tasks = [task("a"), task("b", { due_on: "2026-12-12" }), task("c", { due_on: "2026-12-13" }), task("d", { done_at: 1 })];
+  assert.deepEqual(openThisWeek(tasks, today).map((t) => t.id).sort(), ["a", "b"]);
+  assert.equal(weekLine([]), null);
+  assert.equal(weekLine([{ title: "Sow pea shoots" }]), "One small thing this week: sow pea shoots.");
+  const base = { tasks, notices: [] as Notice[], today, units: "C" as const, frostWarnings: true, lowTonight: null, weekly: true };
+  assert.deepEqual(closedAppNote(base), { title: "This week in the field", body: "2 small things this week. No rush.", url: "/week" });
+  assert.equal(closedAppNote({ ...base, tasks: [] }).body, "Nothing to do this week. The field is resting.");
+  assert.equal(closedAppNote({ ...base, lowTonight: -1 }).title, "Frost tonight");
 });
