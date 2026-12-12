@@ -17,6 +17,7 @@ import { Sharer } from "./sharer";
 import { ClimateBackfill } from "./climate-backfill";
 import { SensorReaderGate } from "./sensor-reader-gate";
 import { LicenceCheck } from "./licence-check";
+import { KeepField } from "./keep-field";
 import { ConsentNote } from "./consent-note";
 import { setMode } from "@/lib/analytics";
 import { Redirect } from "./redirect";
@@ -103,6 +104,7 @@ function Field({ path, children }: { path: string; children: React.ReactNode }) 
       <ClimateBackfill />
       <SensorReaderGate />
       <LicenceCheck />
+      <KeepField />
     </Column>
     </ForecastProvider>
   );

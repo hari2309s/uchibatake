@@ -21,7 +21,7 @@ import { download, exportField } from "@/lib/export";
 import { notesAllowed } from "@/lib/notify";
 import { isoDate } from "@uchibatake/core/dates";
 import { deleteAccountEverywhere } from "@/lib/data/sharing";
-import { RemoteError } from "@/lib/data/sync";
+import { RemoteError, SHARING_KEY } from "@/lib/data/sync";
 import { AUTH_CONFIGURED } from "@/lib/supabase";
 import { SharingSection } from "./sharing-section";
 import { PUSH_ON_KEY } from "@/lib/push";
@@ -37,6 +37,7 @@ import { FamilySection } from "@/components/family/family-section";
 import { StatusNote } from "@/components/ui/status-note";
 import { NOTHING_CHANGED, isOffline } from "@/lib/calm-words";
 import { WEEKDAYS } from "@uchibatake/core/words";
+import { useKept } from "@/lib/keep";
 
 const head = "px-8 pt-7 text-[15px] font-normal uppercase tracking-[.16em] text-ink-soft";
 
@@ -72,6 +73,9 @@ export function SettingsView() {
   const [importNote, setImportNote] = useState<string | null>(null);
   const offline = useOfflineMode();
   const plan = usePlan();
+  const kept = useKept();
+  // The note about the browser clearing the field is for a field on this phone alone, not one shared to the family.
+  const shared = useLiveQuery(async () => !!(await getMeta(db, SHARING_KEY)), [db]);
   if (!settings || !household) return <PageLoader />;
   const set = (p: Partial<S>) => void setSettings(db, p);
   // A note only counts as on when the phone allows notes: otherwise the switch shows off, and turning it on asks.
@@ -256,6 +260,10 @@ export function SettingsView() {
         >
           Export my field <span className="text-[16px] text-ink-soft">{busy ? "Putting it together…" : "Journal, harvests, readings, photos ›"}</span>
         </button>
+        {/* lib/keep.ts: shown only when the browser has said it may clear what's kept here, and nothing else holds a copy. */}
+        {session.kind !== "demo" && shared === false && kept === "not-kept" ? (
+          <p className="pb-1 pt-2 text-[15px] leading-normal text-ink-soft">This browser hasn&apos;t promised to keep your field, so it may clear it to free up space. Export it now and then to keep a copy.</p>
+        ) : null}
         {session.kind !== "demo" ? (
           <>
             <label className="rise tap flex min-h-14 w-full cursor-pointer items-center justify-between border-b border-rule text-[17px]" style={{ "--i": 9 } as React.CSSProperties}>
