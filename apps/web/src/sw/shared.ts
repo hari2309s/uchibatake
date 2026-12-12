@@ -12,3 +12,11 @@ export const META_STORE = "meta";
 export const SETTINGS_KEY = "settings";
 /** Which notes were sent which day ({ daily: "YYYY-MM-DD", frost: …, "rem:<id>": … }). */
 export const NOTES_SENT_KEY = "notesSent";
+
+/** The field's stores the closed-app note reads (Dexie table names in lib/data/db.ts). */
+export const TASKS_STORE = "tasks";
+export const NOTICES_STORE = "notices";
+export const HOUSEHOLDS_STORE = "households";
+export const PLANTINGS_STORE = "plantings";
+/** The tasks index of open jobs by the day they're due (a later snooze wins); done, skipped and deleted jobs aren't in it. */
+export const OPEN_DUE_INDEX = "open_due";

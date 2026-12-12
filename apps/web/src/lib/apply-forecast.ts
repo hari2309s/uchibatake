@@ -57,8 +57,8 @@ export async function applyForecast(db: FieldDB, f: Forecast, householdId: strin
   }
   await shelterRhythm(db, f, spaces, plantings, today, units, r.frostTonight);
   if (r.rainedToday) {
-    for (const t of await live(db.tasks)) {
-      if (t.done_at || t.skipped_at || t.due_on > today || !/^water/i.test(t.title)) continue;
+    for (const t of await db.tasks.where("due_on").belowOrEqual(today).toArray()) {
+      if (t.deleted_at || t.done_at || t.skipped_at || !/^water/i.test(t.title)) continue;
       if (!OUTDOOR(spaces.find((s) => s.id === t.space_id))) continue;
       await update(db.tasks, t.id, { skipped_at: Date.now(), why: "It rained today. The rain has it." });
     }
@@ -89,7 +89,7 @@ async function shelterRhythm(db: FieldDB, f: Forecast, spaces: Space[], planting
   }
   // The thermometer: where readings were kept in the last two weeks.
   const since = new Date(parseIsoDate(today).getTime() - 14 * 86_400_000).toISOString().slice(0, 10);
-  const recent = (await live(db.readings)).filter((x) => x.on >= since && x.source === "typed");
+  const recent = (await db.readings.where("on").aboveOrEqual(since).toArray()).filter((x) => !x.deleted_at && x.source === "typed");
   const members = await live(db.members);
   const child = members.filter((m) => m.kind === "child").sort((a, b) => (a.age ?? 99) - (b.age ?? 99))[0];
   for (const sid of [...new Set(recent.map((x) => x.space_id))]) {

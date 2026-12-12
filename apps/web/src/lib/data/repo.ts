@@ -135,8 +135,9 @@ export async function addPlanting(db: FieldDB, planting: New<Planting>) {
 
 /** Open jobs that were only about this plant go; shared ones just stop naming it. */
 async function clearOpenJobs(db: FieldDB, id: string): Promise<void> {
-  for (const t of await db.tasks.toArray()) {
-    if (t.deleted_at || t.done_at || !t.planting_ids.includes(id)) continue;
+  // Open jobs only, by index: done ones keep their story, and the list of every job ever made isn't read.
+  for (const t of await db.tasks.orderBy("open_due").toArray()) {
+    if (!t.planting_ids.includes(id)) continue;
     if (t.planting_ids.length === 1) await remove(db.tasks, t.id);
     else await update(db.tasks, t.id, { planting_ids: t.planting_ids.filter((x) => x !== id) });
   }

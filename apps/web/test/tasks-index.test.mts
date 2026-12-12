@@ -7,6 +7,9 @@ import { tasksForDay } from "@uchibatake/core/queries";
 import { seedDemo } from "../src/lib/demo/seed.ts";
 import { memoByKey } from "@uchibatake/core/memo";
 import type { Task } from "@uchibatake/core/types";
+import { openThisWeek, openToday } from "@uchibatake/core/notes";
+import { addDays } from "@uchibatake/core/dates";
+import { HOUSEHOLDS_STORE, META_STORE, NOTICES_STORE, OPEN_DUE_INDEX, PLANTINGS_STORE, TASKS_STORE } from "../src/sw/shared.ts";
 
 let n = 0;
 async function demo() {
@@ -88,4 +91,22 @@ test("memo: same inputs give the remembered result; the oldest is forgotten past
   f(3);
   f(1);
   assert.equal(calls, 4, "1 was forgotten after 2 and 3");
+});
+
+test("the service worker's store and index names are the field's own", async () => {
+  const db = await demo();
+  const idb = db.backendDB();
+  for (const store of [TASKS_STORE, NOTICES_STORE, HOUSEHOLDS_STORE, PLANTINGS_STORE, META_STORE]) assert.ok(idb.objectStoreNames.contains(store), store);
+  assert.ok(idb.transaction(TASKS_STORE).objectStore(TASKS_STORE).indexNames.contains(OPEN_DUE_INDEX));
+});
+
+test("the closed-app note's week of open jobs, read by index, is the same as from every job", async () => {
+  const db = await demo();
+  const all = await db.tasks.toArray();
+  for (const today of ["2026-11-20", "2026-11-23", "2026-11-28", "2026-12-10"]) {
+    const indexed = await db.tasks.where(OPEN_DUE_INDEX).belowOrEqual(addDays(today, 6)).toArray();
+    const ids = (ts: Task[]) => ts.map((t) => t.id).sort();
+    assert.deepEqual(ids(openThisWeek(indexed, today)), ids(openThisWeek(all, today)), today);
+    assert.deepEqual(ids(openToday(indexed, today)), ids(openToday(all, today)), today);
+  }
 });

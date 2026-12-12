@@ -17,11 +17,11 @@
  *   (@uchibatake/core/notes), from the phone's own field.
  * Each deploy registers a new worker (?build=…); the last build's caches go once it takes over.
  */
-import { isoDate } from "@uchibatake/core/dates";
+import { addDays, isoDate } from "@uchibatake/core/dates";
 import { closedAppNote } from "@uchibatake/core/notes";
 import type { Household, Notice, Planting, Settings, Task } from "@uchibatake/core/types";
 import { pageFor } from "../routes";
-import { META_STORE, NOTES_SENT_KEY, SETTINGS_KEY, STATE_CACHE, STATE_URL } from "./shared";
+import { HOUSEHOLDS_STORE, META_STORE, NOTES_SENT_KEY, NOTICES_STORE, OPEN_DUE_INDEX, PLANTINGS_STORE, SETTINGS_KEY, STATE_CACHE, STATE_URL, TASKS_STORE } from "./shared";
 
 declare const self: ServiceWorkerGlobalScope;
 /** Every page of the app, from the app folder at build time (scripts/build-sw.mjs). */
@@ -207,6 +207,17 @@ function idbAll<T>(db: IDBDatabase, store: string): Promise<T[]> {
   });
 }
 
+/** Rows whose `index` key is at most `upTo`; every row if the field is older than the index. */
+function idbUpTo<T>(db: IDBDatabase, store: string, index: string, upTo: string): Promise<T[]> {
+  return new Promise((resolve) => {
+    if (!db.objectStoreNames.contains(store)) return resolve([]);
+    const os = db.transaction(store).objectStore(store);
+    const req = os.indexNames.contains(index) ? os.index(index).getAll(IDBKeyRange.upperBound(upTo)) : os.getAll();
+    req.onsuccess = () => resolve((req.result as T[]) || []);
+    req.onerror = () => resolve([]);
+  });
+}
+
 function idbPut(db: IDBDatabase, store: string, value: unknown): Promise<void> {
   return new Promise((resolve) => {
     try {
@@ -233,10 +244,11 @@ async function dailyNote() {
   try {
     const today = isoDate(new Date());
     const [tasks, notices, households, plantings, meta] = await Promise.all([
-      idbAll<Task>(db, "tasks"),
-      idbAll<Notice>(db, "notices"),
-      idbAll<Household>(db, "households"),
-      idbAll<Planting>(db, "plantings"),
+      // Only open jobs due this coming week: the note never looks further, and done ones don't count.
+      idbUpTo<Task>(db, TASKS_STORE, OPEN_DUE_INDEX, addDays(today, 6)),
+      idbAll<Notice>(db, NOTICES_STORE),
+      idbAll<Household>(db, HOUSEHOLDS_STORE),
+      idbAll<Planting>(db, PLANTINGS_STORE),
       idbAll<MetaRow>(db, META_STORE),
     ]);
     const settings = (meta.find((m) => m.key === SETTINGS_KEY)?.value ?? {}) as Partial<Settings>;
