@@ -14,7 +14,7 @@ export async function GET(req: Request) {
   if (refused) return refused;
   const id = new URL(req.url).searchParams.get("id") ?? "";
   if (!ID.test(id)) return refuse("id", 400);
-  const server = licenceServer();
+  const server = await licenceServer();
   if (!server) return refuse("not-set-up", 503);
   const { data, error } = await server.db.rpc("uchi_licence_refunded", { p_licence: id });
   if (error) return refuse("later", 503);

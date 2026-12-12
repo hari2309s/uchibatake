@@ -1,6 +1,6 @@
 "use client";
 
-import { findKey, readActivation, readLicence, seatHash, type Licence } from "@uchibatake/licence";
+import { findKey, readActivation, readLicence, seatHash, unverifiedActivation, type Licence } from "@uchibatake/licence";
 import type { Plan } from "@uchibatake/plans";
 import { useEffect, useState } from "react";
 import { deviceId } from "./sensors/device";
@@ -12,24 +12,30 @@ export { offlineMode, useOfflineMode } from "./offline-mode";
 /*
  * The Offline licence on this phone (packages/licence for the format).
  *
- * - Kept in this browser only: the key and this phone's activation. Both are checked
- *   against the public key the app ships with, every time the app starts: no server.
+ * - Kept in this browser only: the key and this phone's activation. Each is checked
+ *   against its public key, both shipped with the app (the licence pair signs keys, the
+ *   activation pair signs activations: docs/adr/0004), every time the app starts: no server.
  * - Activating needs a connection once: the key and this phone's seat (a hash of its
  *   random id and the licence id) go to /api/licence/activate.
  * - Now and then, when the phone is online anyway, it asks /api/licence/status whether
  *   the licence was refunded (the licence id only). At most once a week; never needed
  *   to keep working.
+ * - If the activation pair is ever replaced, this phone's activation stops checking out;
+ *   the next time it's online it asks for a new one by itself (the same seat, so no
+ *   phone is counted twice).
  * - Offline mode: a phone with an activation talks to no service of ours but the refund
  *   check: no analytics, no account or sharing, no push. The weather still comes when
  *   there's a connection.
  */
 
 export const LICENCE_PUBLIC_KEY = process.env.NEXT_PUBLIC_LICENCE_PUBLIC_KEY ?? "";
-/** True when this build can check licences. */
-export const LICENCE_ON = !!LICENCE_PUBLIC_KEY;
+export const ACTIVATION_PUBLIC_KEY = process.env.NEXT_PUBLIC_LICENCE_ACTIVATION_PUBLIC_KEY ?? "";
+/** True when this build can check licences: both public keys, and two different pairs (the server refuses one pair for both). */
+export const LICENCE_ON = !!LICENCE_PUBLIC_KEY && !!ACTIVATION_PUBLIC_KEY && LICENCE_PUBLIC_KEY !== ACTIVATION_PUBLIC_KEY;
 
 const KEY = LICENCE_STORE;
 const CHECK_EVERY_MS = 7 * 24 * 3_600_000;
+const RENEW_EVERY_MS = 24 * 3_600_000;
 
 interface Stored {
   key: string;
@@ -37,6 +43,8 @@ interface Stored {
   /** When the refund check last answered (ms). */
   checkedAt?: number;
   refunded?: boolean;
+  /** When this phone last asked for a new activation by itself (ms). */
+  renewTriedAt?: number;
 }
 
 function read(): Stored | null {
@@ -88,7 +96,7 @@ export function licenceState(): Promise<LicenceState> {
     const licence = await readLicence(s.key, LICENCE_PUBLIC_KEY);
     if (!licence) return { kind: "invalid" };
     const seat = await seatHash(deviceId(), licence.id);
-    if (!(await readActivation(s.activation, LICENCE_PUBLIC_KEY, { licence: licence.id, seat }))) return { kind: "invalid" };
+    if (!(await readActivation(s.activation, ACTIVATION_PUBLIC_KEY, { licence: licence.id, seat }))) return { kind: "invalid" };
     return s.refunded ? { kind: "refunded", licence } : { kind: "active", licence };
   })();
   return verified;
@@ -125,6 +133,15 @@ export async function activate(input: string): Promise<ActivateResult> {
   const key = findKey(input);
   const licence = key ? await readLicence(key, LICENCE_PUBLIC_KEY) : null;
   if (!key || !licence) return { ok: false, problem: "key" };
+  const r = await askForActivation(key, licence);
+  if (!r.ok) return r;
+  write({ key, activation: r.activation, checkedAt: Date.now() });
+  stopAnalytics();
+  return { ok: true, licence };
+}
+
+/** The server's activation for this phone's seat, checked with the activation public key before it's believed. */
+async function askForActivation(key: string, licence: Licence): Promise<{ ok: true; activation: string } | Extract<ActivateResult, { ok: false }>> {
   const seat = await seatHash(deviceId(), licence.id);
   let res: Response;
   try {
@@ -133,15 +150,44 @@ export async function activate(input: string): Promise<ActivateResult> {
     return { ok: false, problem: "offline" };
   }
   const body = (await res.json().catch(() => null)) as { activation?: string; problem?: string } | null;
-  if (res.ok && body?.activation && (await readActivation(body.activation, LICENCE_PUBLIC_KEY, { licence: licence.id, seat }))) {
-    write({ key, activation: body.activation, checkedAt: Date.now() });
-    stopAnalytics();
-    return { ok: true, licence };
-  }
+  if (res.ok && body?.activation && (await readActivation(body.activation, ACTIVATION_PUBLIC_KEY, { licence: licence.id, seat }))) return { ok: true, activation: body.activation };
   const p = body?.problem;
   if (p === "full") return { ok: false, problem: "full", seats: licence.seats };
   if (p === "refunded" || p === "unknown" || p === "not-set-up" || p === "key") return { ok: false, problem: p };
   return { ok: false, problem: "later" };
+}
+
+/**
+ * After the activation pair is replaced (docs/adr/0004): this phone's own activation (this
+ * licence, this phone's seat) no longer checks out, so it asks for a new one. Quiet, online
+ * only, at most once a day after a real answer (a dropped connection tries again when the
+ * phone is next online). Only for this phone's own seat, which the server already counts:
+ * an activation copied from another phone never takes a seat by itself (pasting the key does).
+ * One at a time (the app asks on opening and on coming online).
+ */
+let renewing: Promise<void> | null = null;
+export function renewActivation(now = Date.now()): Promise<void> {
+  renewing ??= renewOnce(now).finally(() => (renewing = null));
+  return renewing;
+}
+
+async function renewOnce(now: number): Promise<void> {
+  const s = read();
+  if (!s || s.refunded || !LICENCE_ON) return;
+  if (s.renewTriedAt && now - s.renewTriedAt >= 0 && now - s.renewTriedAt < RENEW_EVERY_MS) return;
+  if (typeof navigator !== "undefined" && !navigator.onLine) return;
+  if ((await licenceState()).kind !== "invalid") return;
+  const licence = await readLicence(s.key, LICENCE_PUBLIC_KEY);
+  if (!licence) return; // not one of our keys: only pasting a right one helps
+  const kept = unverifiedActivation(s.activation);
+  if (!kept || kept.lic !== licence.id || kept.seat !== (await seatHash(deviceId(), licence.id))) return;
+  // Marked before asking, so other tabs wait too.
+  write({ ...s, renewTriedAt: now });
+  const r = await askForActivation(s.key, licence);
+  if (r.ok) write({ key: s.key, activation: r.activation, checkedAt: now });
+  else if (r.problem === "refunded") write({ ...s, renewTriedAt: now, checkedAt: now, refunded: true });
+  // No connection after all: not a real answer, so the next time online tries again.
+  else if (r.problem === "offline") write(s);
 }
 
 /** Takes the licence off this phone (its seat stays counted: phones can't free one offline). */

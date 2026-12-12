@@ -1,5 +1,5 @@
 import { assert, test } from "./t.mts";
-import { findKey, fromB64url, issueActivation, issueLicence, newKeyPair, newLicenceId, readActivation, readLicence, seatHash, toB64url } from "../src/index.ts";
+import { findKey, fromB64url, issueActivation, issueLicence, newKeyPair, newLicenceId, publicKeyOf, readActivation, unverifiedActivation, readLicence, seatHash, toB64url } from "../src/index.ts";
 
 const us = await newKeyPair();
 const them = await newKeyPair();
@@ -62,4 +62,20 @@ test("a licence that isn't one is refused when issued", async () => {
   await assert.rejects(() => issueLicence({ ...licence, seats: 0 }, us.secretKey));
   await assert.rejects(() => issueLicence({ ...licence, issued: "5 Dec" }, us.secretKey));
   await assert.rejects(() => issueLicence(licence, "short"));
+});
+
+test("a secret key's public key is found again, so the server can check its set-up", async () => {
+  assert.equal(await publicKeyOf(us.secretKey), us.publicKey);
+  assert.notEqual(await publicKeyOf(them.secretKey), us.publicKey);
+  assert.equal(await publicKeyOf("not-a-key"), null);
+  assert.equal(await publicKeyOf(""), null);
+});
+
+test("an activation's note can be read without trusting it, for deciding whether to renew", async () => {
+  const seat = await seatHash("phone-a", id);
+  const byThem = await issueActivation({ lic: id, seat, at: "2026-12-05" }, them.secretKey);
+  assert.deepEqual(unverifiedActivation(byThem), { v: 1, lic: id, seat, at: "2026-12-05" });
+  assert.equal(await readActivation(byThem, us.publicKey, { licence: id, seat }), null, "still refused when checked");
+  assert.equal(unverifiedActivation("nonsense"), null);
+  assert.equal(unverifiedActivation(key), null, "a licence key isn't an activation");
 });

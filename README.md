@@ -175,8 +175,14 @@ server counts phones per licence (only a hash of a random phone id mixed with th
 activation the phone checks offline from then on. A phone that's online now and then asks whether its licence
 was refunded (the licence id only).
 
-1. `pnpm licence:keygen`; put both lines in `.env.local` and Vercel (`LICENCE_SECRET_KEY` server-only). Keep the
-   secret in a password manager too: a new pair makes every key sold so far unreadable.
+1. Two signing pairs ([ADR-0004](docs/adr/0004-licence-signing-pairs.md)):
+   - `pnpm licence:keygen licence`, once, ever: it signs licence keys. Put both lines in `.env.local` and only
+     `NEXT_PUBLIC_LICENCE_PUBLIC_KEY` on Vercel. `LICENCE_SECRET_KEY` stays on your machine and in a password
+     manager, never on Vercel (the server refuses to sign activations if it finds it there): a new licence pair
+     makes every key sold so far unreadable.
+   - `pnpm licence:keygen activation`: it signs activations on the server. Both lines in `.env.local` and Vercel
+     (`LICENCE_ACTIVATION_SECRET_KEY` server-only). It can be replaced at any time: phones activate again by
+     themselves the next time they're online, on the same seat.
 2. Run `supabase/migrations/20261206000000_uchi_licences.sql`.
 3. Until payments are integrated: `pnpm licence:issue --seats 5` signs a licence, records it, and prints the key
    and its activation link (`--dry-run` to only print).
@@ -195,7 +201,7 @@ Vercel: set the root directory to `apps/web`, add the two `NEXT_PUBLIC_SUPABASE_
 | `pnpm test` | Unit tests (every package and web) |
 | `pnpm test:db` | Every migration on a fresh Postgres, then the server's rules (`supabase/tests/rules.sql`); set `DATABASE_URL` to a Postgres 15+ it may create a database in |
 | `pnpm --filter @uchibatake/web sw` | Build the service worker alone (`src/sw/sw.ts` → `public/sw.js`; `dev` and `build` do it first) |
-| `pnpm licence:keygen` · `pnpm licence:issue` | The Offline licence's signing pair · issue one licence |
+| `pnpm licence:keygen licence\|activation` · `pnpm licence:issue` | One of the Offline licence's two signing pairs · issue one licence |
 | `pnpm e2e:install` · `pnpm test:e2e` | Install Playwright's browser · browser tests (phone and desktop, light and dark; build first: they refuse a build older than the code) |
 
 ## Where your data goes

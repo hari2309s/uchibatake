@@ -4,14 +4,22 @@ import { getPublicKeyAsync, signAsync, utils, verifyAsync } from "@noble/ed25519
  * The Offline licence (a one-time purchase, no account).
  *
  * - A licence key is a small signed note: which licence, which product, how many
- *   phones, when it was issued. Nothing about the buyer. Signed by us (Ed25519,
- *   the private key stays on the server); the app checks it with the public key
- *   it ships with, so a key can be checked with no connection.
+ *   phones, when it was issued. Nothing about the buyer. Signed by us (Ed25519)
+ *   with the licence pair; the app checks it with the public key it ships with,
+ *   so a key can be checked with no connection.
  * - "Up to N phones": a phone activates once, online. The server counts phones
  *   per licence and signs an activation for that phone, which the phone checks
  *   offline from then on. The server only ever sees a hash of a random phone id
  *   mixed with the licence id (a different hash for every licence).
  * - Updates are included forever: nothing here expires.
+ *
+ * Two signing pairs (docs/adr/0004-licence-signing-pairs.md):
+ * - the licence pair signs licence keys. Its secret never goes on a server: only
+ *   `pnpm licence:issue` uses it, from the seller's own machine;
+ * - the activation pair signs activations, on the server. If that secret ever
+ *   leaked, a new pair would undo the harm without touching a key sold: phones
+ *   activate again by themselves the next time they're online.
+ * The app ships both public keys, and they must differ.
  *
  * Every signature covers a label as well as the note ("uchibatake-licence:",
  * "uchibatake-activation:"), so one kind can never be passed off as the other.
@@ -78,6 +86,12 @@ const json = (bytes: Uint8Array): unknown => {
 export async function newKeyPair(): Promise<{ secretKey: string; publicKey: string }> {
   const secret = utils.randomSecretKey();
   return { secretKey: toB64url(secret), publicKey: toB64url(await getPublicKeyAsync(secret)) };
+}
+
+/** The public key that goes with a secret key; null if it isn't one. */
+export async function publicKeyOf(secretKey: string): Promise<string | null> {
+  const secret = keyBytes(secretKey);
+  return secret ? toB64url(await getPublicKeyAsync(secret)) : null;
 }
 
 function keyBytes(key: string | Uint8Array, length = 32): Uint8Array | null {
@@ -176,4 +190,14 @@ export async function issueActivation(activation: Omit<Activation, "v">, secretK
 export async function readActivation(sealed: string, publicKey: string | Uint8Array, expect: { licence: string; seat: string }): Promise<Activation | null> {
   const a = asActivation(await open(ACTIVATION_LABEL, sealed.trim(), publicKey));
   return a && a.lic === expect.licence && a.seat === expect.seat ? a : null;
+}
+
+/**
+ * What an activation says, WITHOUT checking who signed it: only for deciding whether a phone
+ * should ask for a fresh one (its own seat, signed by an older activation pair). Never trust it.
+ */
+export function unverifiedActivation(sealed: string): Activation | null {
+  const [payload, sig, extra] = sealed.trim().split(".");
+  const body = payload && sig && extra === undefined ? fromB64url(payload) : null;
+  return body ? asActivation(json(body)) : null;
 }

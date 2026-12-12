@@ -8,14 +8,16 @@ import { useSyncExternalStore } from "react";
  * reach one of our services asks this first; it never loads the licence code itself.
  * Which features the licence opens is decided by the checked licence (lib/licence.ts).
  * A copied record could only switch services off on that phone.
+ *
+ * Decided by the record alone, never by this build's licence keys: a build that can't check
+ * licences (keys missing or misconfigured) must still keep a paying phone away from our
+ * services. It only can't say whether the licence checks out (lib/licence.ts LICENCE_ON).
  */
 
 export const LICENCE_STORE = "uchibatake-licence";
-/** A licence can be checked in this build (read on each call: it's a build-time value in the app, set late in tests). */
-const on = () => !!process.env.NEXT_PUBLIC_LICENCE_PUBLIC_KEY;
 
 export function offlineMode(): boolean {
-  if (typeof window === "undefined" || !on()) return false;
+  if (typeof window === "undefined") return false;
   try {
     const s = JSON.parse(localStorage.getItem(LICENCE_STORE) ?? "null") as { activation?: unknown; refunded?: boolean } | null;
     return typeof s?.activation === "string" && !s.refunded;

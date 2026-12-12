@@ -1,7 +1,7 @@
 import { issueActivation, issueLicence, newLicenceId } from "@uchibatake/licence";
 import { expect, test, type Page } from "@playwright/test";
 import { openDemo } from "./helpers";
-import { TEST_LICENCE_KEYS } from "./licence-test-keys";
+import { TEST_ACTIVATION_KEYS, TEST_LICENCE_KEYS } from "./licence-test-keys";
 
 const licence = { id: newLicenceId(), product: "offline" as const, seats: 5, issued: "2026-12-05" };
 let key = "";
@@ -9,18 +9,18 @@ test.beforeAll(async () => {
   key = await issueLicence(licence, TEST_LICENCE_KEYS.secretKey);
 });
 
-/** The activation route, as the server answers with a free seat (signed with the test pair). */
+/** The activation route, as the server answers with a free seat (signed with the test activation pair). */
 async function serverSaysYes(page: Page) {
   await page.route("**/api/licence/activate", async (route) => {
     const { seat } = route.request().postDataJSON() as { seat: string };
-    await route.fulfill({ json: { activation: await issueActivation({ lic: licence.id, seat, at: "2026-12-05" }, TEST_LICENCE_KEYS.secretKey) } });
+    await route.fulfill({ json: { activation: await issueActivation({ lic: licence.id, seat, at: "2026-12-05" }, TEST_ACTIVATION_KEYS.secretKey) } });
   });
 }
 
-/** This build checks licences with the test pair (CI sets it), or the test can't run here. */
+/** This build checks licences with the test pairs (CI sets them), or the test can't run here. */
 async function needsTestKey(page: Page) {
   await page.goto("/licence");
-  test.skip(await page.getByText("Licences aren't set up on this copy of Uchibatake.").isVisible(), "this build has no licence key (CI builds with the test key)");
+  test.skip(await page.getByText("Licences aren't set up on this copy of Uchibatake.").isVisible(), "this build has no licence keys (CI builds with the test keys)");
 }
 
 test("the Offline licence: paste the key, switch it on, and the app goes offline-only", async ({ page }) => {

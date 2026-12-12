@@ -51,3 +51,28 @@ test("server: the photo check refuses other sites and oversized photos before an
   assert.deepEqual(await big.json(), { problem: "bad-request" });
   delete process.env.GROQ_API_KEY;
 });
+
+test("server: the licence service runs only with two separate pairs, and no licence secret on a deployment", async () => {
+  const { newKeyPair } = await import("@uchibatake/licence");
+  const { licenceSetupProblem } = await import("../src/lib/server/licence.ts");
+  const licence = await newKeyPair();
+  const activation = await newKeyPair();
+  const env = {
+    NEXT_PUBLIC_LICENCE_PUBLIC_KEY: licence.publicKey,
+    NEXT_PUBLIC_LICENCE_ACTIVATION_PUBLIC_KEY: activation.publicKey,
+    LICENCE_ACTIVATION_SECRET_KEY: activation.secretKey,
+    NEXT_PUBLIC_SUPABASE_URL: "https://x.supabase.co",
+    SUPABASE_SECRET_KEY: "service",
+  };
+  assert.equal(await licenceSetupProblem(env), null);
+  assert.equal(await licenceSetupProblem({ ...env, LICENCE_ACTIVATION_SECRET_KEY: undefined }), "missing");
+  assert.equal(await licenceSetupProblem({ ...env, NEXT_PUBLIC_LICENCE_ACTIVATION_PUBLIC_KEY: undefined }), "missing");
+  assert.equal(await licenceSetupProblem({ ...env, LICENCE_ACTIVATION_SECRET_KEY: licence.secretKey }), "activation-pair-mismatch", "a secret the app can't check");
+  assert.equal(
+    await licenceSetupProblem({ ...env, NEXT_PUBLIC_LICENCE_ACTIVATION_PUBLIC_KEY: licence.publicKey, LICENCE_ACTIVATION_SECRET_KEY: licence.secretKey }),
+    "same-pair",
+    "the licence pair used for activations too"
+  );
+  assert.equal(await licenceSetupProblem({ ...env, VERCEL: "1", LICENCE_SECRET_KEY: licence.secretKey }), "licence-secret-on-server");
+  assert.equal(await licenceSetupProblem({ ...env, LICENCE_SECRET_KEY: licence.secretKey }), null, "locally it's kept for licence:issue");
+});
