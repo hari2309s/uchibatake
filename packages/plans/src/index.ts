@@ -94,7 +94,9 @@ export const FEATURE_NAMES: Record<Feature, string> = {
 /**
  * What a plan may talk to over the network. Offline means it: no analytics or flags, no
  * account or sync, no push. The weather (Open-Meteo, the rough area only) is fetched when
- * there's a connection, and the licence's refund check (its id only) now and then.
+ * there's a connection, and the licence's refund check (its id only) now and then. If the
+ * family adds its own AI key, the plant photo check goes from the phone straight to that
+ * provider (apps/web/src/lib/own-key.ts), never to our server.
  */
 export interface Network {
   analytics: boolean;

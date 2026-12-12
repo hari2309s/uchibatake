@@ -20,6 +20,8 @@ import { useToday } from "@/lib/use-today";
 import { plantName } from "./parts";
 import { useOfflineMode } from "@/lib/offline-mode";
 import { whyNot } from "@uchibatake/plans";
+import Link from "next/link";
+import { getOwnKey, type OwnKey } from "@/lib/own-key";
 
 const NUMERALS = ["一", "二", "三", "四"];
 
@@ -37,10 +39,16 @@ function Corners() {
 }
 
 /** 07a Something looks wrong? → 07b what it probably is, and what to do, gentlest first. */
-/** 07a: the plant photo check. Offline mode (the one-time licence) says why it isn't included, in words. */
+/**
+ * 07a: the plant photo check. Offline mode (the one-time licence) says why it isn't included,
+ * in words, unless the family has its own AI key: then the phone asks the provider itself.
+ */
 export function CheckPlant({ id }: { id: string }) {
+  const { db } = useData();
   const offline = useOfflineMode();
-  if (offline)
+  const own = useLiveQuery(() => getOwnKey(db), [db]);
+  if (own === undefined) return <PageLoader back={{ href: `/plants/${id}`, label: "Back" }} />;
+  if (offline && !own)
     return (
       <div className="pb-10">
         <BackBar href={`/plants/${id}`} label="Back" />
@@ -48,12 +56,18 @@ export function CheckPlant({ id }: { id: string }) {
         <p className="rise px-8 pt-4 body-copy" style={{ "--i": 1 } as React.CSSProperties}>
           {whyNot("offline", "photo-check")}
         </p>
+        <p className="rise px-8 pt-3 body-copy" style={{ "--i": 2 } as React.CSSProperties}>
+          With your own AI key, this phone can ask by itself.{" "}
+          <Link href="/settings/photo-check" className="underline underline-offset-4">
+            Add a key
+          </Link>
+        </p>
       </div>
     );
-  return <CheckPlantFlow id={id} />;
+  return <CheckPlantFlow id={id} own={own} />;
 }
 
-function CheckPlantFlow({ id }: { id: string }) {
+function CheckPlantFlow({ id, own }: { id: string; own: OwnKey | null }) {
   const { db } = useData();
   const router = useRouter();
   const p = usePlanting(id);
@@ -255,13 +269,17 @@ function CheckPlantFlow({ id }: { id: string }) {
       <div className="rise flex flex-col gap-2.5 px-8 pt-7" style={{ "--i": 4 } as React.CSSProperties}>
         {/* Truthfulness: say where the photo goes before it goes. */}
         <p className="text-[15px] leading-normal text-ink-soft">
-          {photo ? "When you tap below, this photo is sent to an AI service (Groq or OpenRouter) to read it. We don't keep it; their own rules apply. Your other photos stay on this phone." : "Without a photo, we'll go by what you see."}
+          {photo
+            ? own
+              ? "When you tap below, this photo goes from this phone straight to OpenRouter, with your own key, to read it. It doesn't pass through us; their own rules apply. Your other photos stay on this phone."
+              : "When you tap below, this photo is sent to an AI service (Groq or OpenRouter) to read it. We don't keep it; their own rules apply. Your other photos stay on this phone."
+            : "Without a photo, we'll go by what you see."}
         </p>
         <Button
           disabled={!photo && !symptoms.length}
           onClick={async () => {
             setPhase("looking");
-            const r = await diagnose(crop.id, symptoms, photo);
+            const r = await diagnose(crop.id, symptoms, photo, own);
             setResult(r);
             setPhase("result");
           }}

@@ -33,6 +33,7 @@ import { getMeta } from "@/lib/data/db";
 import { useOfflineMode } from "@/lib/offline-mode";
 import { LICENCE_ON, usePlan } from "@/lib/licence";
 import { whyNot } from "@uchibatake/plans";
+import { getOwnKey } from "@/lib/own-key";
 import { importField, type ImportProblem } from "@/lib/field-import";
 import { FamilySection } from "@/components/family/family-section";
 import { StatusNote } from "@/components/ui/status-note";
@@ -73,6 +74,7 @@ export function SettingsView() {
   const [note, setNote] = useState<string | null>(null);
   const [importNote, setImportNote] = useState<string | null>(null);
   const offline = useOfflineMode();
+  const ownKey = useLiveQuery(() => getOwnKey(db), [db]);
   const plan = usePlan();
   const kept = useKept();
   // The note about the browser clearing the field is for a field on this phone alone, not one shared to the family.
@@ -226,6 +228,17 @@ export function SettingsView() {
           Sensors <span className="text-[16px] text-ink-soft">Optional ›</span>
         </Link>
       </div>
+
+      {session.kind !== "demo" ? (
+        <>
+          <h2 className={head}>Plant photo check</h2>
+          <div className="px-8">
+            <Link href="/settings/photo-check" className="rise tap flex min-h-14 items-center justify-between border-b border-rule text-[17px]" style={{ "--i": 8 } as React.CSSProperties}>
+              Your own AI key <span className="text-[16px] text-ink-soft">{ownKey ? "On ›" : "Optional ›"}</span>
+            </Link>
+          </div>
+        </>
+      ) : null}
 
       <h2 className={head}>Share between phones</h2>
       <SharingSection />

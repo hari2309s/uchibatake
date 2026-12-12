@@ -1,10 +1,13 @@
 import { cropById, type Problem } from "@uchibatake/content";
+import type { PhotoAnswer } from "@uchibatake/core/photo-check";
+import { askWithOwnKey, type OwnKey } from "./own-key";
 
 /*
  * "Something looks wrong?" (07a/07b). The answer is always one of the crop's
  * curated problems, in words ("most likely", "it could also be"), never a
  * percentage. With a photo and a model available, a vision model chooses from
- * that list on the server; otherwise (no key, no network, no photo) the
+ * that list: on our server, or straight from the phone with the family's own key
+ * (lib/own-key.ts; then our server is never asked); otherwise (no key, no network, no photo) the
  * symptom chips narrow the same list by plain rules.
  */
 
@@ -60,22 +63,27 @@ export async function shrink(file: File, max = 768): Promise<string> {
   return c.toDataURL("image/jpeg", 0.8);
 }
 
-/** Asks the server (photo + symptoms → one of the curated problems). Falls back to the rules on any failure. */
-export async function diagnose(cropId: string, symptoms: Symptom[], image: string | null): Promise<Diagnosis> {
+/** Asks a model (photo + symptoms → one of the curated problems): with the family's key if there is one, else our server. Falls back to the rules on any failure. */
+export async function diagnose(cropId: string, symptoms: Symptom[], image: string | null, own: OwnKey | null = null): Promise<Diagnosis> {
   const rules = bySymptoms(cropId, symptoms);
-  if (!image || (typeof navigator !== "undefined" && !navigator.onLine)) return rules;
-  try {
-    const res = await fetch("/api/diagnose", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cropId, symptoms, image }) });
-    if (!res.ok) return rules;
-    const j = (await res.json()) as { likely: string | null; also: string[]; seen: string | null };
-    const problems = cropById(cropId)?.problems ?? [];
-    const find = (id: string | null) => problems.find((p) => p.id === id) ?? null;
-    const likely = find(j.likely);
-    // No match from the photo: the answer is from what they noticed, alone (nothing from the model is mixed in).
-    if (!likely) return rules;
-    // Only curated names, signs and fixes are shown: the model's own words aren't (curated content, not model output).
-    return { likely, also: j.also.map(find).filter((p): p is Problem => !!p && p.id !== likely.id).slice(0, 2), seen: null, by: "photo" };
-  } catch {
-    return rules;
+  const crop = cropById(cropId);
+  if (!crop || !image || (typeof navigator !== "undefined" && !navigator.onLine)) return rules;
+  const problems = crop.problems ?? [];
+  let j: PhotoAnswer | null = null;
+  if (own) j = await askWithOwnKey(own, crop.name, problems, symptoms, image);
+  else {
+    try {
+      const res = await fetch("/api/diagnose", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ cropId, symptoms, image }) });
+      if (res.ok) j = (await res.json()) as PhotoAnswer;
+    } catch {
+      j = null;
+    }
   }
+  if (!j) return rules;
+  const find = (id: string | null) => problems.find((p) => p.id === id) ?? null;
+  const likely = find(j.likely);
+  // No match from the photo: the answer is from what they noticed, alone (nothing from the model is mixed in).
+  if (!likely) return rules;
+  // Only curated names, signs and fixes are shown: the model's own words aren't (curated content, not model output).
+  return { likely, also: (Array.isArray(j.also) ? j.also : []).map(find).filter((p): p is Problem => !!p && p.id !== likely.id).slice(0, 2), seen: null, by: "photo" };
 }
