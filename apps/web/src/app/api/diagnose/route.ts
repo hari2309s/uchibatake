@@ -1,5 +1,6 @@
 import { cropById } from "@uchibatake/content";
-import { gate, rateLimiter, readJson, refuse } from "@/lib/server/guard";
+import { gate, readJson, refuse } from "@/lib/server/guard";
+import { sharedLimiter } from "@/lib/server/rate";
 
 /*
  * Plant diagnosis (07a → 07b), server side only: keys never reach the
@@ -11,11 +12,11 @@ import { gate, rateLimiter, readJson, refuse } from "@/lib/server/guard";
 const MAX_IMAGE_CHARS = 2_000_000; // ~1.5 MB of base64 (the phone shrinks it to 768 px first)
 
 /*
- * Only this app may use the route (same origin), and each address gets a few
- * looks per ten minutes, so the free model key isn't spent by anyone else.
- * The counter is per server instance: a best-effort guard, not a quota system.
+ * Only this app's pages may use the route (same origin: a browser's word, which a script can
+ * fake), and each address gets a few looks per ten minutes, counted across every server
+ * instance (lib/server/rate.ts), so the free model key isn't spent by anyone else.
  */
-const allowed = rateLimiter(8, 10 * 60_000);
+const allowed = sharedLimiter({ bucket: "diagnose", perWindow: 8, windowMs: 10 * 60_000 });
 const SYMPTOM_WORDS: Record<string, string> = { holes: "holes in leaves", yellow: "yellow leaves", spots: "spots", drooping: "drooping", other: "something else" };
 
 interface Provider {
@@ -34,7 +35,7 @@ function provider(): Provider | null {
 }
 
 export async function POST(req: Request) {
-  const refused = gate(req, { origin: true, limit: allowed });
+  const refused = gate(req, { origin: true }) ?? (await allowed(req));
   if (refused) return refused;
   const p = provider();
   if (!p) return refuse("no-model", 503);

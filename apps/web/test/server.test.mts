@@ -76,3 +76,32 @@ test("server: the licence service runs only with two separate pairs, and no lice
   assert.equal(await licenceSetupProblem({ ...env, VERCEL: "1", LICENCE_SECRET_KEY: licence.secretKey }), "licence-secret-on-server");
   assert.equal(await licenceSetupProblem({ ...env, LICENCE_SECRET_KEY: licence.secretKey }), null, "locally it's kept for licence:issue");
 });
+
+test("server: the shared limit counts across instances by a keyed hash, and never shuts the route when Supabase can't answer", async () => {
+  const { sharedLimiter, whoOf } = await import("../src/lib/server/rate.ts");
+  const calls: Record<string, unknown>[] = [];
+  let answer: { data: unknown; error: unknown } = { data: true, error: null };
+  const db = { rpc: async (_fn: string, args: Record<string, unknown>) => (calls.push(args), answer) } as unknown as import("@supabase/supabase-js").SupabaseClient;
+  const limit = sharedLimiter({ bucket: "diagnose", perWindow: 3, windowMs: 600_000 }, { db: () => db, secret: () => "server-secret" });
+  const from = (ip: string) => post("{}", { origin: "https://uchibatake.app", "x-forwarded-for": ip });
+
+  assert.equal(await limit(from("1.2.3.4")), null);
+  assert.deepEqual(Object.keys(calls[0]).sort(), ["p_bucket", "p_limit", "p_who", "p_window_s"]);
+  assert.equal(calls[0].p_window_s, 600);
+  assert.ok(!JSON.stringify(calls).includes("1.2.3.4"), "the address itself never goes to the database");
+  assert.equal(calls[0].p_who, await whoOf("1.2.3.4", "server-secret"));
+  assert.notEqual(await whoOf("1.2.3.4", "another-secret"), calls[0].p_who, "the hash depends on the secret");
+
+  answer = { data: false, error: null }; // another instance has used up this address's looks
+  const over = await limit(from("1.2.3.4"));
+  assert.equal(over?.status, 429);
+  assert.deepEqual(await over!.json(), { problem: "slow-down" });
+
+  answer = { data: null, error: { message: "function uchi_rate_hit does not exist" } };
+  assert.equal(await limit(from("5.6.7.8")), null, "not set up yet: the per-instance limit decides");
+  for (let i = 0; i < 2; i++) await limit(from("5.6.7.8"));
+  assert.equal((await limit(from("5.6.7.8")))?.status, 429, "which still holds");
+
+  const none = sharedLimiter({ bucket: "diagnose", perWindow: 3, windowMs: 600_000 }, { db: () => null, secret: () => undefined });
+  assert.equal(await none(from("9.9.9.1")), null, "a fresh clone with no Supabase works");
+});

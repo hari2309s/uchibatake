@@ -142,6 +142,10 @@ again:
 - `20261130000000_uchi_sensors.sql` — sensors and their hourly readings shared with the field
 - `20261207000000_uchi_invite_fixes.sql` — invites can't outlive their sender's place in the field, or be used to
   look in after leaving; the owner can cancel open invites (security review fixes)
+- `20261212000000_uchi_fish.sql` — fish and water checks shared with the field
+- `20261212200000_uchi_rows_clock.sql` — a phone whose clock runs ahead can't win every edit
+- `20261212300000_uchi_rate.sql` — the photo check's limit per address, shared by every server instance
+  (a keyed hash of the address, deleted within the hour)
 
 Without them, everything works on one phone.
 
