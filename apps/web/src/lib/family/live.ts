@@ -1,4 +1,5 @@
 import { isRow, mergeRows, shared, SHARED_TABLES, type SharedTable } from "@uchibatake/core/merge";
+import { isRowOf } from "@uchibatake/core/row-shape";
 import { haves, toSend, type Have } from "@uchibatake/core/sync-plan";
 import { photoMime } from "@uchibatake/core/field-file";
 import type { Photo, Row, Settings } from "@uchibatake/core/types";
@@ -239,8 +240,8 @@ export class FamilySync {
     }
     if (m.t === "rows") {
       if (!(SHARED_TABLES as readonly string[]).includes(m.table) || !Array.isArray(m.rows)) return;
-      // Only rows of this family's field.
-      const rows = m.rows.filter((r): r is Row => isRow(r) && r.household_id === this.pairing.field);
+      // Only rows of this family's field, each as this build knows its table (a newer phone's new kinds wait for an update).
+      const rows = m.rows.filter((r): r is Row => isRowOf(m.table, r) && r.household_id === this.pairing.field);
       this.incoming.set(m.table, [...(this.incoming.get(m.table) ?? []), ...rows]);
       return;
     }

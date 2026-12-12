@@ -6,6 +6,7 @@ import { seedDemo } from "../src/lib/demo/seed.ts";
 import { exportField, zip } from "../src/lib/export.ts";
 import { importField } from "../src/lib/field-import.ts";
 import { unzip } from "../src/lib/unzip.ts";
+import { space } from "./make.mts";
 import type { Household, New, Space } from "@uchibatake/core/types";
 
 let n = 0;
@@ -108,7 +109,8 @@ test("empty field: the family set up in onboarding and a deleted photo leave it 
 
 test("import: rows that aren't rows, and photos that aren't images, stay out", async () => {
   const { readFieldJson } = await import("@uchibatake/core/field-file");
-  const data = readFieldJson({ format: "uchibatake-field-1", spaces: [{ id: "s1", household_id: "h", updated_at: 1, deleted_at: null }, { id: "s2" }, "nonsense"] });
+  // A whole space comes in; not a row, nonsense, and a row that isn't a whole space (row-shape.ts) don't.
+  const data = readFieldJson({ format: "uchibatake-field-1", spaces: [space("s1"), { id: "s2" }, "nonsense", { id: "s3", household_id: "h", updated_at: 1, deleted_at: null }] });
   assert.deepEqual((data as { tables: { spaces: { id: string }[] } }).tables.spaces.map((r) => r.id), ["s1"]);
   // A file whose photos say they're web pages: the field comes in, those photos don't.
   const from = await demo();

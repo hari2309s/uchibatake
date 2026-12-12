@@ -3,7 +3,7 @@ import { assert, test } from "./t.mts";
 import { FieldDB, setMeta } from "../src/lib/data/db.ts";
 import { create, live, update } from "../src/lib/data/repo.ts";
 import type { Household, New, Space } from "@uchibatake/core/types";
-import { canWrite, fromRemote, RemoteError, SyncEngine, toRemote, type PullCursor, type Remote, type RemoteRow, type Sharing } from "../src/lib/data/sync.ts";
+import { canWrite, fromRemote, NEEDS_UPDATE, RemoteError, SyncEngine, toRemote, type PullCursor, type Remote, type RemoteRow, type Sharing } from "../src/lib/data/sync.ts";
 import { space } from "./make.mts";
 
 /** An in-memory share that behaves like the server: newest updated_at wins; pulls in server order. */
@@ -108,7 +108,7 @@ test("sync: offline is a calm note, and nothing is lost", async () => {
 });
 
 test("sync: the street address never leaves the phone", () => {
-  const h = { id: "h", household_id: "h", created_at: 0, updated_at: 5, deleted_at: null, dirty: 1, name: "Our field", address: "1 Long Street" } as unknown as Household;
+  const h = { id: "h", household_id: "h", created_at: 0, updated_at: 5, deleted_at: null, dirty: 1, name: "Our field", place: "", address: "1 Long Street", area: null, climate: null, season_table: null, since: "2026-01-01", people_count: null, likes: [], diet: [], experience: null, onboarded_at: null } as Household;
   const out = toRemote("households", h);
   assert.equal(out.data.address, null);
   assert.equal("dirty" in out.data, false);
@@ -137,7 +137,36 @@ test("sync pace: every minute while things change, backing off to 8 minutes whil
   assert.deepEqual([0, 1, 2, 3, 4, 10].map((q) => nextWait(q) / 60_000), [1, 2, 4, 8, 8, 8]);
 });
 
-test("fromRemote: a shared row that isn't shaped like a row is left out", () => {
+test("fromRemote: a shared row that isn't a whole row of its table is left out", () => {
   assert.equal(fromRemote({ tbl: "spaces", id: "s", data: { name: "No field" }, updated_at: 1, deleted: false, server_updated_at: "x" }, undefined), null);
-  assert.ok(fromRemote({ tbl: "spaces", id: "s", data: { household_id: "h", name: "Balcony", deleted_at: null }, updated_at: 1, deleted: false, server_updated_at: "x" }, undefined));
+  assert.equal(fromRemote({ tbl: "spaces", id: "s", data: { household_id: "h", name: "Balcony", deleted_at: null }, updated_at: 1, deleted: false, server_updated_at: "x" }, undefined), null, "a row, but not a whole space");
+  assert.ok(fromRemote({ tbl: "spaces", id: "s", data: { ...space("s"), name: "Balcony" }, updated_at: 1, deleted: false, server_updated_at: "x" }, undefined));
+});
+
+test("sync: a row this build can't read waits, Settings says so, and a newer build reads the share again", async () => {
+  const server = new FakeServer();
+  const a = await phone(server);
+  await create(a.db.spaces, space("balc", { name: "Balcony" }) as unknown as New<Space>, "h");
+  await a.engine.sync();
+  // A newer build's phone adds a kind of space this build doesn't know.
+  await server.push("h", [{ tbl: "spaces", id: "roof", data: { ...space("roof", { name: "Roof" }), type: "rooftop", household_id: "h" }, updated_at: Date.now(), deleted: false }]);
+  const sharing: Sharing = { household: "h", role: "owner" };
+  const b = new FieldDB(`sync-${++n}`);
+  await setMeta(b, "sharing", sharing);
+  const old = new SyncEngine(b, server, async () => sharing, undefined, "build-1");
+  await old.sync();
+  assert.ok(await b.spaces.get("balc"), "what it can read comes in");
+  assert.equal(await b.spaces.get("roof"), undefined, "the rooftop waits");
+  assert.equal(old.getStatus().note, NEEDS_UPDATE);
+  await old.sync();
+  assert.equal(old.getStatus().note, NEEDS_UPDATE, "still said on the next run");
+  // The app updates: the share is read again from the start.
+  const afters: (PullCursor | null)[] = [];
+  const pull = server.pull.bind(server);
+  server.pull = async (h, after, limit) => (afters.push(after), pull(h, after, limit));
+  const updated = new SyncEngine(b, server, async () => sharing, undefined, "build-2");
+  await updated.sync();
+  assert.equal(afters[0], null, "from the start");
+  // (This test's build still can't read a rooftop, so it says so again, for its own build.)
+  assert.equal(updated.getStatus().note, NEEDS_UPDATE);
 });

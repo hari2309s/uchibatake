@@ -1,5 +1,6 @@
 import type { SharedTable } from "./merge.ts";
 import { isRow, SHARED_TABLES } from "./merge.ts";
+import { isRowOf } from "./row-shape.ts";
 import type { Row, Settings } from "./types.ts";
 
 /*
@@ -25,7 +26,8 @@ export function readFieldJson(json: unknown): FieldData | { newer: true } | null
   if (!d || typeof d !== "object" || typeof d.format !== "string" || !d.format.startsWith("uchibatake-field-")) return null;
   if (d.format !== FIELD_FORMAT) return { newer: true };
   const tables: Partial<Record<SharedTable, Row[]>> = {};
-  for (const t of SHARED_TABLES) if (Array.isArray(d[t])) tables[t] = (d[t] as unknown[]).filter(isRow);
+  // Each row as this build knows its table (row-shape.ts): anything else is left out, not written.
+  for (const t of SHARED_TABLES) if (Array.isArray(d[t])) tables[t] = (d[t] as unknown[]).filter((r): r is Row => isRowOf(t, r));
   const photos = Array.isArray(d.photos) ? (d.photos as unknown[]).filter((p): p is Row & { file: string } => isRow(p) && typeof (p as { file?: unknown }).file === "string") : [];
   return { format: d.format, exported_at: typeof d.exported_at === "string" ? d.exported_at : undefined, settings: (d.settings as Partial<Settings>) ?? undefined, tables, photos };
 }

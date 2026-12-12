@@ -1,10 +1,21 @@
 import { assert, test } from "./t.mts";
 import { fieldIdOf, planImport, readFieldJson, FIELD_FORMAT } from "../src/field-file.ts";
+import { space } from "./make.mts";
 
 const row = (id: string, over: Record<string, unknown> = {}) => ({ id, household_id: "h1", created_at: 0, updated_at: 5, deleted_at: null, dirty: 0, ...over });
 
-test("field file: an export reads back, tables and photos, and nothing that isn't a row", () => {
-  const d = readFieldJson({ format: FIELD_FORMAT, settings: { units: "F" }, households: [row("h1")], spaces: [row("s1"), { nope: 1 }], photos: [{ ...row("p1"), file: "photos/p1.jpeg" }], extra: [row("x")] });
+const household = (id: string) => row(id, { name: "Our field", place: "", address: null, area: null, climate: null, season_table: null, since: "2026-01-01", people_count: null, likes: [], diet: [], experience: null, onboarded_at: null });
+
+test("field file: an export reads back, tables and photos, and nothing that isn't a row of its table", () => {
+  const d = readFieldJson({
+    format: FIELD_FORMAT,
+    settings: { units: "F" },
+    households: [household("h1")],
+    // A whole space; something that isn't a row; a row that isn't a whole space (rows are checked per table: row-shape.ts).
+    spaces: [{ ...space("s1"), household_id: "h1" }, { nope: 1 }, row("s2")],
+    photos: [{ ...row("p1"), file: "photos/p1.jpeg" }],
+    extra: [row("x")],
+  });
   assert.ok(d && !("newer" in d));
   const f = d as Exclude<typeof d, null | { newer: true }>;
   assert.equal(f.tables.spaces!.length, 1);

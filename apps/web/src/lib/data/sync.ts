@@ -1,6 +1,7 @@
 import { getMeta, rowTable, setMeta, type FieldDB, type SyncedTable } from "./db";
 import type { Role, Row } from "@uchibatake/core/types";
-import { isRow, SHARED_TABLES, type SharedTable } from "@uchibatake/core/merge";
+import { SHARED_TABLES, type SharedTable } from "@uchibatake/core/merge";
+import { isRowOf } from "@uchibatake/core/row-shape";
 
 /*
  * Sharing one family field between phones (opt-in, accounts only). Adapted
@@ -15,6 +16,8 @@ import { isRow, SHARED_TABLES, type SharedTable } from "@uchibatake/core/merge";
  *   idempotent). A remote row replaces the local one unless the local one is
  *   newer.
  * Not shared: photos (they stay on each phone) and the street address.
+ * Rows this build can't read (a newer build's new kinds: @uchibatake/core/row-shape) are left
+ * out, and Settings says so; once the app updates, everything is read again from the start.
  */
 
 /** Tables that are shared. Photos never leave the phone. */
@@ -39,6 +42,9 @@ export interface Sharing {
 export const SHARING_KEY = "sharing";
 export const LAST_SHARED_KEY = "lastSharedAt";
 const CURSOR_KEY = "shareCursor";
+/** The build that left rows out because it couldn't read them; a different build reads everything again. */
+const WAITING_KEY = "shareWaiting";
+export const NEEDS_UPDATE = "Some of the family's changes need a newer Uchibatake. Update the app to see them.";
 
 export interface PullCursor {
   ts: string;
@@ -90,11 +96,11 @@ export function toRemote(t: SharedTable, row: Row): Omit<RemoteRow, "server_upda
   return { tbl: t, id: row.id, data, updated_at: row.updated_at, deleted: !!row.deleted_at };
 }
 
-/** A shared row → local, keeping this phone's own address. Null if it isn't shaped like a row. */
+/** A shared row → local, keeping this phone's own address. Null if it isn't a row of its table as this build knows it. */
 export function fromRemote(r: RemoteRow, local: Row | undefined): Row | null {
   const row: Record<string, unknown> = { ...r.data, id: r.id, updated_at: r.updated_at, dirty: 0 };
   if (r.tbl === "households") row.address = (local as (Row & { address?: unknown }) | undefined)?.address ?? null;
-  return isRow(row) ? row : null;
+  return isRowOf(r.tbl, row) ? row : null;
 }
 
 /** Drops sub-millisecond digits so every engine parses it, then steps back a little. */
@@ -118,8 +124,12 @@ export class SyncEngine {
     private readonly remote: Remote,
     private readonly sharing: () => Promise<Sharing | undefined>,
     /** Checks this account's place in the field before each run; returns it fresh (role changes), or throws "gone". */
-    private readonly preflight?: (s: Sharing) => Promise<Sharing>
+    private readonly preflight?: (s: Sharing) => Promise<Sharing>,
+    /** This app's build: rows an older build couldn't read are read again by a newer one. */
+    private readonly build: string = process.env.NEXT_PUBLIC_BUILD ?? "dev"
   ) {}
+  /** Rows left out by the last run because this build can't read them. */
+  private unreadable = 0;
 
   getStatus = (): SyncStatus => this.status;
 
@@ -160,14 +170,19 @@ export class SyncEngine {
     this.set({ state: "syncing", note: null });
     try {
       this.moved = 0;
+      this.unreadable = 0;
       if (this.preflight) sharing = await this.preflight(sharing);
+      // An earlier build left rows out: this one may read them, so read the share again from the start.
+      const waiting = await getMeta<string>(this.db, WAITING_KEY);
+      if (waiting !== undefined && waiting !== this.build) await this.db.meta.bulkDelete([CURSOR_KEY, WAITING_KEY]);
       // A phone joining an existing share takes what's there first.
       if ((await getMeta<number>(this.db, LAST_SHARED_KEY)) === undefined) await this.pull(sharing.household);
       await this.push(sharing);
       await this.pull(sharing.household);
       await setMeta(this.db, LAST_SHARED_KEY, Date.now());
       if (this.moved) this.lastMovedAt = Date.now();
-      this.set({ state: "idle", note: null });
+      if (this.unreadable) await setMeta(this.db, WAITING_KEY, this.build);
+      this.set({ state: "idle", note: (await getMeta<string>(this.db, WAITING_KEY)) === this.build ? NEEDS_UPDATE : null });
     } catch (err) {
       const kind = err instanceof RemoteError ? err.kind : "other";
       this.set({
@@ -228,10 +243,14 @@ export class SyncEngine {
           list.forEach((r, i) => {
             const local = locals[i];
             if (!local || (local.dirty === 1 ? local.updated_at < r.updated_at : local.updated_at <= r.updated_at)) {
-              // A row that isn't shaped like one of this field's rows is left out for good (the cursor
-              // moves on): reading it again wouldn't change it; a fixed version comes as a new write.
+              // A row this build can't read is left out (the cursor moves on), and remembered: a newer
+              // build reads the share again. One of another field never comes in.
               const row = fromRemote(r, local);
-              if (!row || row.household_id !== household) return;
+              if (!row) {
+                this.unreadable++;
+                return;
+              }
+              if (row.household_id !== household) return;
               incoming.push(row);
               // Only a new row or a newer version counts as news (the rewound cursor re-reads a few seconds).
               if (!local || local.updated_at < r.updated_at) this.moved++;
@@ -250,5 +269,5 @@ export class SyncEngine {
 
 /** Forgets this phone's share bookkeeping (sharing off, or a different field). */
 export async function forgetSharing(db: FieldDB): Promise<void> {
-  await db.meta.bulkDelete([SHARING_KEY, LAST_SHARED_KEY, CURSOR_KEY]);
+  await db.meta.bulkDelete([SHARING_KEY, LAST_SHARED_KEY, CURSOR_KEY, WAITING_KEY]);
 }
