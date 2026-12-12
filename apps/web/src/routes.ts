@@ -24,7 +24,7 @@ export const ITEM_ROUTES: Part[][] = [
   ["plants", id("id"), view("view", ["check", "edit", "end", "lost", "timeline"])],
   ["plants", id("id")],
   ["recipes", id("id")],
-  ["spaces", id("id", ["new"]), view("view", ["check", "feed", "fish-home", "grow", "settle", "sheltered", "winter-salads"])],
+  ["spaces", id("id", ["new"]), view("view", ["check", "feed", "fish-care", "fish-end", "fish-feed", "fish-home", "grow", "settle", "sheltered", "winter-salads"])],
   ["spaces", id("id", ["new"])],
   ["today", id("id")],
 ];

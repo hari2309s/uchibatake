@@ -10,6 +10,21 @@ test("fish, just looking: from Spaces to the rules, the fish that suit, and wint
   await page.getByRole("link", { name: /Back garden pond/ }).click();
   await expect(page.getByRole("heading", { name: "Back garden pond" })).toBeVisible();
   await expect(page.getByText("1,800 litres · 90 cm deep · air pump").first()).toBeVisible();
+  // Feeding by the water's temperature: 6° at Ida's last check.
+  await page.getByRole("link", { name: /A little food, now and then/ }).click();
+  await expect(page.getByRole("heading", { name: "A little food, now and then" })).toBeVisible();
+  await expect(page.getByText("The water was 6° at the last check")).toBeVisible();
+  await noSideScroll(page);
+  await page.goto("/spaces/demo-pond/fish-care");
+  await expect(page.getByRole("heading", { name: "Looking after them" })).toBeVisible();
+  await expect(page.getByText("Gasping at the surface")).toBeVisible();
+  await noSideScroll(page);
+  // One went to a new home: the count follows.
+  await page.goto("/spaces/demo-pond/fish-end");
+  await page.getByText("They went to a new home").click();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("heading", { name: "Back garden pond" })).toBeVisible();
+  await expect(page.getByText("7 common carp")).toBeVisible();
   await page.goto("/spaces");
   await page.getByRole("link", { name: /Fish, alongside the plants/ }).click();
   await expect(page.getByRole("heading", { name: "Fish, alongside the plants" })).toBeVisible();

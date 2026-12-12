@@ -7,6 +7,7 @@ import { useData } from "./data/provider";
 import { useForecast, type ForecastState } from "./forecast";
 import { useToday } from "./use-today";
 import { applyForecast } from "./apply-forecast";
+import { applyFishDay } from "./fish-day";
 
 const Ctx = createContext<ForecastState>({ forecast: null, offline: false, failed: false, retry: () => {} });
 
@@ -41,6 +42,18 @@ export function ForecastProvider({ children }: { children: React.ReactNode }) {
       cancelled = true;
     };
   }, [at, db, householdId, today, session.kind]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The fish's daily jobs need no forecast: feeding goes by the water's own temperature.
+  useEffect(() => {
+    if (!today || session.kind === "demo") return;
+    (async () => {
+      if ((await getMeta<string>(db, "fishDayAt")) === today) return;
+      await applyFishDay(db, today);
+      await setMeta(db, "fishDayAt", today);
+    })().catch(() => {
+      // Tried again the next time the app opens.
+    });
+  }, [db, today, session.kind]);
 
   return <Ctx.Provider value={state}>{children}</Ctx.Provider>;
 }

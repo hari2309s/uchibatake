@@ -1,6 +1,7 @@
 "use client";
 
 import { CheckWater, FishHome, SettleWater } from "@/components/fish/care";
+import { FishCare, FishEnd, FishFeed } from "@/components/fish/daily";
 
 import { GrowAllYear } from "@/components/grow/grow-all-year";
 import { ShelteredYear } from "@/components/grow/sheltered-year";
@@ -90,3 +91,6 @@ export const WinterSaladsRoute = withId(2, (id) => <WinterSalads spaceId={id} />
 export const SettleRoute = withId(2, (id) => <SettleWater id={id} />);
 export const WaterCheckRoute = withId(2, (id) => <CheckWater id={id} />);
 export const FishHomeRoute = withId(2, (id) => <FishHome id={id} />);
+export const FishFeedRoute = withId(2, (id) => <FishFeed id={id} />);
+export const FishCareRoute = withId(2, (id) => <FishCare id={id} />);
+export const FishEndRoute = withId(2, (id) => <FishEnd id={id} />);

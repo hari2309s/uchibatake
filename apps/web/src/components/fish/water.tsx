@@ -1,9 +1,10 @@
 "use client";
 
 import { fishById, FISH, fishMarket, FISH_RULES } from "@uchibatake/content";
-import { fishFor, litresOf, waterLine, WATER_KIND_NAMES } from "@uchibatake/core/fish";
+import { feedingToday, fishFor, litresOf, waterLine, waterTempNow, WATER_KIND_NAMES } from "@uchibatake/core/fish";
 import { SUN_WORDS } from "@uchibatake/core/space-words";
 import type { Space, WaterKind } from "@uchibatake/core/types";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { BackBar, CloseButton, Progress } from "@/components/ui/bars";
@@ -16,6 +17,7 @@ import { Column } from "@/components/ui/shell";
 import { useFish, useHousehold, useWaterChecks } from "@/lib/data/hooks";
 import { useData } from "@/lib/data/provider";
 import { addSpace } from "@/lib/data/repo";
+import { useToday } from "@/lib/use-today";
 
 const i = (n: number) => ({ "--i": n }) as React.CSSProperties;
 const KIND_HINTS: Record<WaterKind, string> = { pond: "Dug into the garden.", tub: "On a balcony or by the back door.", "tub-plants": "The fish water feeds the plants." };
@@ -163,6 +165,7 @@ export function WaterSpace({ space }: { space: Space }) {
   const household = useHousehold();
   const fish = useFish(space.id);
   const checks = useWaterChecks(space.id);
+  const today = useToday();
   const home = (fish ?? []).filter((f) => f.status === "home");
   const market = fishMarket(household?.country);
   const notHere = market ? FISH_RULES[market].notHere : {};
@@ -189,12 +192,38 @@ export function WaterSpace({ space }: { space: Space }) {
             </li>
           ))}
         </ul>
-      ) : (
+      ) : null}
+      {home.length && checks && today ? (
+        <nav className="rise flex flex-col px-8 pt-6" style={i(2)} aria-label="Looking after the fish">
+          {[
+            { view: "fish-feed", title: feedingToday(waterTempNow(checks, today)).title, sub: "Today's food, by the water's temperature" },
+            { view: "fish-care", title: "Looking after them", sub: "What well looks like, and what to do if not" },
+            { view: "fish-end", title: "A fish died, or went to a new home", sub: "We'll keep the count right" },
+          ].map((l) => (
+            <Link key={l.view} href={href(l.view)} className="tap flex min-h-14 flex-col justify-center border-t border-rule py-2 last:border-b">
+              <span className="text-[17px]">{l.title}</span>
+              <span className="text-[15px] text-ink-soft">{l.sub}</span>
+            </Link>
+          ))}
+        </nav>
+      ) : null}
+      {home.length ? null : (
         <div className="rise flex flex-col gap-3 px-8 pt-6" style={i(2)}>
-          <p className="font-mincho text-[21px] leading-[1.45]">No fish here yet. Start by letting the water settle.</p>
-          <ButtonLink href={href("settle")} variant="primary" className="w-full">
-            Get the water ready
-          </ButtonLink>
+          {fish?.length ? (
+            <>
+              <p className="font-mincho text-[21px] leading-[1.45]">No fish in it now. The water is still yours to keep checking.</p>
+              <ButtonLink href={href("fish-home")} variant="primary" className="w-full">
+                Bring fish home
+              </ButtonLink>
+            </>
+          ) : (
+            <>
+              <p className="font-mincho text-[21px] leading-[1.45]">No fish here yet. Start by letting the water settle.</p>
+              <ButtonLink href={href("settle")} variant="primary" className="w-full">
+                Get the water ready
+              </ButtonLink>
+            </>
+          )}
         </div>
       )}
       <section className="rise flex flex-col px-8 pt-7" style={i(3)} aria-label="Water checks">

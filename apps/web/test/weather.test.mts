@@ -53,3 +53,27 @@ test("apply: a cold frame is aired on a mild dry day and closed before a near-fr
   const titles = (await live(db.tasks)).map((t) => t.title).sort();
   assert.deepEqual(titles, ["Air the cold frame", "Close the cold frame"]);
 });
+
+test("fish day: feeding by the water's temperature, a child's job, and a weekly check; never twice", async () => {
+  const { applyFishDay } = await import("../src/lib/fish-day.ts");
+  const pond = space("pond", { name: "Pond", type: "water", water: { kind: "pond", litres: 1800, depth_cm: 90, pump: "yes", filled_on: "2026-06-01" } } as Partial<Space>);
+  const db = await field([pond], []);
+  await create(db.members, { id: "noor", name: "Noor", kind: "child", age: 3 } as never, "h");
+  await create(db.fish, { space_id: "pond", fish_id: "common-carp", count: 8, home_on: "2026-08-12", by: [], status: "home", ended_on: null, end: null } as never, "h");
+  // No temperature this week: take it first, and the weekly check is due.
+  await applyFishDay(db, "2026-12-05");
+  let tasks = await live(db.tasks);
+  assert.deepEqual(tasks.map((t) => t.rule_key).sort(), ["fish:temp:pond:2026-12-05", "water-check:pond:2026-12-05"]);
+  // 12° yesterday: Noor feeds them; the open check isn't added again.
+  await create(db.water_checks, { space_id: "pond", on: "2026-12-05", temp: 12, ammonia: 0, nitrite: 0, nitrate: 10, ph: 7.4, by: null } as never, "h");
+  await applyFishDay(db, "2026-12-06");
+  await applyFishDay(db, "2026-12-06");
+  tasks = (await live(db.tasks)).filter((t) => t.due_on === "2026-12-06");
+  assert.equal(tasks.length, 1);
+  assert.equal(tasks[0].title, "Noor feeds the fish");
+  assert.equal(tasks[0].assignee_id, "noor");
+  // 3°: no food at all.
+  await create(db.water_checks, { space_id: "pond", on: "2026-12-07", temp: 3, ammonia: 0, nitrite: 0, nitrate: 10, ph: 7.4, by: null } as never, "h");
+  await applyFishDay(db, "2026-12-07");
+  assert.equal((await live(db.tasks)).filter((t) => t.due_on === "2026-12-07").length, 0);
+});

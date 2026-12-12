@@ -1,7 +1,8 @@
 import { cropById, type ProtectionId } from "@uchibatake/content";
 import { parseIsoDate } from "./dates.ts";
 import { deg, durationWords, type Forecast } from "./forecast.ts";
-import type { Notice, Planting, Space } from "./types.ts";
+import { pondNoticeJobs } from "./fish.ts";
+import type { FishStock, Notice, Planting, Space } from "./types.ts";
 import { listWords } from "./words.ts";
 
 /*
@@ -57,7 +58,7 @@ export function read(f: Forecast): Reading {
 }
 
 /** The jobs for a notice, only the ones that apply to what's growing (empty: no notice). */
-export function noticeJobs(kind: Notice["kind"], plantings: Planting[], spaces: Space[]): string[] {
+export function noticeJobs(kind: Notice["kind"], plantings: Planting[], spaces: Space[], fish: FishStock[] = []): string[] {
   const growing = plantings.filter((p) => p.status === "growing");
   const where = (p: Planting) => spaces.find((s) => s.id === p.space_id);
   const outside = growing.filter((p) => OUTDOOR(where(p)));
@@ -89,7 +90,9 @@ export function noticeJobs(kind: Notice["kind"], plantings: Planting[], spaces: 
     if (hasBalcony) jobs.push("Tip out the saucers after the rain");
     if (outside.length) jobs.push("Raise pots onto bricks so the water drains away");
   }
-  return jobs.slice(0, 3);
+  // Fish (FI10): the pond's one job keeps its place within the three.
+  const pond = pondNoticeJobs(kind, spaces, fish);
+  return [...jobs.slice(0, 3 - pond.length), ...pond];
 }
 
 /** One line for Home's weather row (02 Home's "advice"). */

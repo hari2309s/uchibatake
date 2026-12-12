@@ -113,3 +113,11 @@ Still **NO SOURCE**: outdoor growth for trout, and the design's "meals a year" (
 - Pond loach in the UK after 2025, the Netherlands' national rules, Scotland and Northern Ireland: "check locally" until sourced.
 - Harvest guidance: the owner to download the HSA *Humane Harvesting of Fish* guide.
 - Minimum overwintering depth, and whether a tub freezes through: no source yet.
+
+## 10. Daily care (FI09–FI11, FI15) — built in Phase B slice 4
+
+- **Feeding (FI09):** bands from POND-FEED (≥10° feed, 5–10° a little, <5° none), by the newest water temperature from the last 7 days; with none, the job is to take it. FAO589 §7.2: they eat what they need in about 30 minutes, so take out what's left; 1–2 g a day per 100 g of fish. The design's 12 °C and 20 °C bands and the "twice a day" are left out (no source).
+- **Weekly water check:** FAO589 §8.5.2 (weekly water tests).
+- **Frost and heat notices (FI10), RHS pond care:** "If your pond freezes over, take action if it contains fish, as oxygen levels can drop." "Melt some of the ice by placing a hot pan on the surface." "Never smash the ice, as the shock waves can harm fish." "Keep the water well oxygenated in hot, humid weather, especially if you have fish." Top up with rainwater if the level drops. FAO589 §3.4: warm water holds less oxygen.
+- **Looking after them (FI11), FAO589 §7.6.1 and Table 7.2:** signs of healthy fish; piping is an emergency (§7.3.3; remedies: restore aeration, reduce feed, from the hypoxia table). Ammonia poisoning remedy: water exchange of 20–50%. Daily: remove any dead fish (§8.5.1).
+- **When things end (FI15):** died or rehomed; never released (EU-IAS, JP-KHV). Harvest waits for Phase C.

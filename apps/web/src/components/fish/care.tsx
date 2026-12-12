@@ -21,6 +21,7 @@ import { useFish, useHousehold, useMembers, useSpace, useWaterChecks } from "@/l
 import { meOf } from "@/lib/data/me";
 import { useData } from "@/lib/data/provider";
 import { addJournalEntry, addTask, create, householdId, update } from "@/lib/data/repo";
+import { applyFishDay } from "@/lib/fish-day";
 import { useToday } from "@/lib/use-today";
 
 /*
@@ -185,6 +186,8 @@ export function CheckWater({ id }: { id: string }) {
     try {
       await create(db.water_checks, { space_id: space.id, on: today, ...draft, by: meOf(members, session)?.id ?? null }, await householdId(db));
       // Settling: the next check in 3 days. With fish: only when something needs another look.
+      // A temperature now can bring today's feeding job (it went by the water's temperature).
+      if (!settling) await applyFishDay(db, today);
       if (settling) await scheduleCheck(db, space, addDays(today, 3), "The water is settling: check it every 2–3 days.");
       else if (action) await scheduleCheck(db, space, addDays(today, 2), "The last check needed attention: check again in 2–3 days.");
       router.replace(spaceHref(space, settling ? "settle" : undefined));

@@ -297,6 +297,28 @@ export async function seedDemo(db: FieldDB, now: Date = new Date()): Promise<voi
       slot: "morning",
       assignee_id: M.noor,
     }),
+    // Fish (FI09b, FI16b): the water was 6° at the last check, so a small pinch; the weekly check falls in two days.
+    task("demo-task-feed-fish", {
+      title: "Noor feeds the fish",
+      detail: "With a grown-up. Just a small pinch, if they come up for it.",
+      why: "Cool water: they eat little.",
+      due_on: today,
+      source: "rule",
+      space_id: S.pond,
+      planting_ids: [],
+      slot: "morning",
+      assignee_id: M.noor,
+    }),
+    task("demo-task-pond-check", {
+      title: "Ida checks the pond water",
+      detail: "A test kit and five minutes.",
+      why: "Once a week while fish are in it.",
+      due_on: addDays(today, 2),
+      source: "rule",
+      space_id: S.pond,
+      planting_ids: [],
+      assignee_id: M.ida,
+    }),
     task("demo-task-fleece", {
       title: "Put the fleece by the balcony door",
       detail: "Ready for the spinach and the garden leeks when frost comes.",

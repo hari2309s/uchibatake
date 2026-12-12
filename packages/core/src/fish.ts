@@ -125,3 +125,47 @@ export function fishLine(fish: FishStock[], spaceId: string, nameOf: (id: string
   if (!home.length) return null;
   return home.map((f) => `${f.count} ${(nameOf(f.fish_id) ?? "fish").toLowerCase()}`).join(", ");
 }
+
+/** The water's temperature now: the newest check with one, if it's from the last 7 days. Feeding goes by the water, not the air (POND-FEED). */
+export function waterTempNow(checks: WaterCheck[], today: string): number | null {
+  const since = addDays(today, -7);
+  const c = checks.filter((x) => x.temp !== null && x.on >= since && x.on <= today).sort((a, b) => (a.on < b.on ? 1 : -1))[0];
+  return c ? c.temp : null;
+}
+
+export type Feeding = { band: "feeding" | "slow" | "resting" | "unknown"; title: string; line: string };
+
+/**
+ * Today's feeding, from the water's temperature (POND-FEED: cut back below about 10°, stop below
+ * about 5°) and FAO 589 §7.2 (they eat what they need in about 30 minutes; take out what's left).
+ */
+export function feedingToday(waterC: number | null): Feeding {
+  if (waterC === null) return { band: "unknown", title: "Take the water's temperature first", line: "Feeding goes by the water, not the air. A thermometer in the water for a minute is enough." };
+  if (waterC < 5) return { band: "resting", title: "No food today", line: "Below about 5° they rest and stop eating. Food left in the water only spoils it." };
+  if (waterC < 10) return { band: "slow", title: "A little food, now and then", line: "Below about 10° they eat little. Give a small pinch, and only if they come up for it." };
+  return { band: "feeding", title: "Feed them today", line: "Give what they finish. After 30 minutes, take out anything left: uneaten food spoils the water." };
+}
+
+/** Days since the newest water check, or null when there's none. */
+export function daysSinceCheck(checks: WaterCheck[], today: string): number | null {
+  const last = checks.map((c) => c.on).filter((on) => on <= today).sort().at(-1);
+  if (!last) return null;
+  return Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${last}T12:00:00Z`)) / 86_400_000);
+}
+
+/** FAO 589 §8.5.2: water tests once a week once the fish are in. */
+export const CHECK_EVERY_DAYS = 7;
+
+/**
+ * Pond jobs for a frost or heat notice (FI10), for water spaces with fish in them.
+ * Frost: RHS pond care ("never smash the ice"; a floating ball delays freezing; melt a hole with a hot pan).
+ * Heat: RHS (keep the water oxygenated in hot weather; top up with rainwater) and FAO 589 §3.4 (warm water holds less oxygen).
+ */
+export function pondNoticeJobs(kind: "frost" | "heat" | "rain", spaces: Space[], fish: FishStock[]): string[] {
+  const ponds = spaces.filter((s) => s.type === "water" && fish.some((f) => f.status === "home" && f.space_id === s.id));
+  if (!ponds.length) return [];
+  const one = ponds.length === 1 ? ponds[0].name.toLowerCase() : "ponds";
+  if (kind === "frost") return [`If the ${one} ices over, melt a hole with a hot pan. Never smash the ice`];
+  if (kind === "heat") return ponds.some((s) => s.water?.pump === "yes") ? [`Keep the air pump running in the ${one} tonight`] : [`Top up the ${one} with rainwater if it's low`];
+  return [];
+}

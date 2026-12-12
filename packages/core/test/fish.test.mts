@@ -1,7 +1,8 @@
 import { fishById } from "@uchibatake/content";
 import { assert, test } from "./t.mts";
-import { fishFor, litresOf, readCheck, settlingDay, waterReady } from "../src/fish.ts";
-import type { WaterCheck } from "../src/types.ts";
+import { daysSinceCheck, feedingToday, fishFor, litresOf, pondNoticeJobs, readCheck, settlingDay, waterReady, waterTempNow } from "../src/fish.ts";
+import { noticeJobs } from "../src/weather.ts";
+import type { FishStock, Space, WaterCheck } from "../src/types.ts";
 
 const check = (on: string, v: Partial<WaterCheck>): WaterCheck =>
   ({ id: on, household_id: "h", created_at: 0, updated_at: 0, deleted_at: null, dirty: 0, space_id: "s", on, temp: null, ammonia: null, nitrite: null, nitrate: null, ph: null, by: null, ...v }) as WaterCheck;
@@ -48,4 +49,31 @@ test("fish: reading a check, settling vs with fish, in words", () => {
   assert.equal(by("temp").attention, false);
   const trout = readCheck(check("x", { ammonia: 0.6 }), { settling: false, plantsOnTop: false, fish: fishById("rainbow-trout")! });
   assert.equal(trout[0].attention, true, "trout: harmful from 0.5");
+});
+
+test("fish: feeding goes by the water's temperature (POND-FEED bands)", () => {
+  assert.equal(feedingToday(null).band, "unknown");
+  assert.equal(feedingToday(3).band, "resting");
+  assert.equal(feedingToday(5).band, "slow");
+  assert.equal(feedingToday(9.5).band, "slow");
+  assert.equal(feedingToday(10).band, "feeding");
+});
+
+test("fish: the water's temperature now is the newest from the last week", () => {
+  const checks = [check("2026-12-01", { temp: 9 }), check("2026-12-08", { temp: 6 }), check("2026-12-10", { ammonia: 0 })];
+  assert.equal(waterTempNow(checks, "2026-12-12"), 6);
+  assert.equal(waterTempNow(checks, "2026-12-20"), null);
+  assert.equal(daysSinceCheck(checks, "2026-12-12"), 2);
+  assert.equal(daysSinceCheck([], "2026-12-12"), null);
+});
+
+test("fish: frost and heat notices get one pond job, only where fish are in", () => {
+  const pond = { id: "p", type: "water", name: "Back garden pond", water: { kind: "pond", litres: 1800, depth_cm: 90, pump: "yes", filled_on: null } } as Space;
+  const carp = { space_id: "p", status: "home", count: 8 } as FishStock;
+  assert.deepEqual(pondNoticeJobs("frost", [pond], []), []);
+  assert.match(pondNoticeJobs("frost", [pond], [carp])[0], /hot pan\. Never smash the ice/);
+  assert.match(pondNoticeJobs("heat", [pond], [carp])[0], /air pump/);
+  assert.match(pondNoticeJobs("heat", [{ ...pond, water: { ...pond.water!, pump: "no" } }], [carp])[0], /rainwater/);
+  assert.deepEqual(pondNoticeJobs("rain", [pond], [carp]), []);
+  assert.deepEqual(noticeJobs("frost", [], [pond], [carp]).length, 1, "a frost notice for the pond alone");
 });

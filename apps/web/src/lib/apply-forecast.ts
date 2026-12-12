@@ -16,13 +16,13 @@ import { noticeJobs, OUTDOOR, read } from "@uchibatake/core/weather";
  * and outdoor watering skipped when it has already rained.
  */
 export async function applyForecast(db: FieldDB, f: Forecast, householdId: string, today: string, units?: "C" | "F"): Promise<void> {
-  const [plantings, spaces] = await Promise.all([live(db.plantings), live(db.spaces)]);
+  const [plantings, spaces, fish] = await Promise.all([live(db.plantings), live(db.spaces), live(db.fish)]);
   const r = read(f);
   const kinds: Notice["kind"][] = [...(r.frostTonight ? (["frost"] as const) : []), ...(r.heatToday ? (["heat"] as const) : []), ...(r.heavyRainToday ? (["rain"] as const) : [])];
   for (const kind of kinds) {
     const id = `weather:${kind}:${today}`;
     if (await db.notices.get(id)) continue;
-    const jobs = noticeJobs(kind, plantings, spaces);
+    const jobs = noticeJobs(kind, plantings, spaces, fish);
     if (!jobs.length) continue; // nothing growing it applies to: no notice
     // Two runs at once: the second finds the notice already there (a ConstraintError), which is fine.
     await create(
