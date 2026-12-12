@@ -160,14 +160,14 @@
 
 <header class="hero">
   <div class="wrap">
-    <div class="eyebrow">Architecture · read from the code, December 2026</div>
+    <div class="eyebrow">Architecture · read from the code, 12 December 2026</div>
     <h1>Uchibatake <span class="mincho" style="color:var(--soft);font-size:.6em">うちばたけ</span></h1>
-    <p class="lead">A local-first PWA. Each person's field lives in their own IndexedDB on the phone. The server is only a few thin pieces: plant diagnosis, the closed-app daily note, and an opt-in shared copy of the field for the family.</p>
+    <p class="lead">A local-first PWA. Each person's field lives in their own IndexedDB on the phone. The server is only a few thin pieces: plant diagnosis, the closed-app daily note, an opt-in shared copy of the field for the family, and switching on an Offline licence. Families can also share phone to phone, with no server at all.</p>
     <div class="pills">
       <span class="pill">pnpm monorepo</span><span class="pill">Next.js 16 · React 19</span><span class="pill">Cache Components</span>
       <span class="pill">Tailwind 4</span><span class="pill">Dexie (IndexedDB)</span><span class="pill">Supabase (opt-in)</span>
       <span class="pill">Open-Meteo · Nominatim</span><span class="pill">Groq / OpenRouter vision</span><span class="pill">Web Push + pg_cron</span>
-      <span class="pill">PostHog EU (ask first)</span><span class="pill">Vercel</span>
+      <span class="pill">PostHog EU (ask first)</span><span class="pill">WebRTC phone to phone</span><span class="pill">Ed25519 licences</span><span class="pill">Vercel</span>
     </div>
   </div>
 </header>
@@ -176,7 +176,7 @@
   <div class="wrap">
     <a href="#live">Live system map</a><a href="#layers">Layers</a><a href="#data">Data model</a><a href="#sessions">Sessions</a>
     <a href="#sync">Sharing &amp; sync</a><a href="#content">Curated content</a><a href="#routes">Routes &amp; frame</a>
-    <a href="#server">Server &amp; Supabase</a><a href="#privacy">What leaves the phone</a><a href="#tooling">Tooling</a>
+    <a href="#p2p">Phone to phone &amp; licence</a><a href="#server">Server &amp; Supabase</a><a href="#privacy">What leaves the phone</a><a href="#tooling">Tooling</a>
   </div>
 </nav>
 
@@ -226,12 +226,12 @@
     <p class="sub">Reads go up through live queries; writes go down through one repository that stamps every row. Nothing in a screen talks to IndexedDB directly.</p>
     <div class="stack">
       <div class="layer reveal"><div class="name">Routes<small>apps/web/src/app</small></div><div class="what">Thin pages: a <code>&lt;Suspense fallback={&lt;PageLoader/&gt;}&gt;</code> around a client route component that decodes the id from the address (<code>components/screens/routes.tsx</code>). Each segment's <code>template.tsx</code> replays the <code>page-enter</code> motion on every visit.</div></div>
-      <div class="layer reveal"><div class="name">AppFrame<small>components/app/frame.tsx</small></div><div class="what">Session gate → <code>DataProvider</code> → onboarding guard → <code>ForecastProvider</code> → header, bottom nav, and the invisible workers: <code>Notifier</code>, <code>Sharer</code>, <code>SensorReader</code>, <code>ClimateBackfill</code>, <code>NavProgress</code>.</div></div>
+      <div class="layer reveal"><div class="name">AppFrame<small>components/app/frame.tsx</small></div><div class="what">Session gate → <code>DataProvider</code> → onboarding guard → <code>ForecastProvider</code> → header, bottom nav, and the invisible workers: <code>Notifier</code>, <code>Sharer</code>, <code>SensorReader</code>, <code>ClimateBackfill</code>, <code>KeepField</code> (asks the browser to keep the field: <code>lib/keep.ts</code>), <code>LicenceCheck</code>, <code>NavProgress</code>.</div></div>
       <div class="layer reveal"><div class="name">Screens &amp; UI kit<small>components/screens · components/ui</small></div><div class="what">About 40 screens built from Washi &amp; Sumi primitives: ensō, seals, notice rows, sheet, step view, month band. <code>/dev/kit</code> shows every primitive in light and dark.</div></div>
       <div class="layer reveal"><div class="name">Live hooks<small>lib/data/hooks.ts</small></div><div class="what"><code>useLiveQuery</code> wrapped in a per-database last-value cache, so a screen you've seen before draws at once and then refreshes.</div></div>
-      <div class="layer reveal"><div class="name">Domain logic<small>lib/*</small></div><div class="what">Pure functions over loaded rows: <code>weather-rules</code> (霜 暑 雨 notices), <code>plan</code> (first season), <code>fit</code> (crop × space), <code>microclimate</code> (shelter year), <code>growth</code>, <code>diagnose</code> (symptom fallback), <code>queries</code> (<code>tasksForDay</code>). Callers pass "today", so screens and tests agree.</div></div>
+      <div class="layer reveal"><div class="name">Domain logic<small>packages/core · lib/*</small></div><div class="what">Pure functions over loaded rows, most of them in <code>@uchibatake/core</code> (<a href="adr/0001-core-package.md">ADR-0001</a>) so the app, the service worker and scripts share one copy: <code>merge</code> (last write wins, <code>SHARED_TABLES</code>), <code>row-shape</code> (is this a real row of that table?), <code>field-file</code>, <code>notes</code>, <code>push-time</code>, <code>fish</code>, <code>weather-rules</code> (霜 暑 雨 notices), <code>plan</code> (first season), <code>fit</code> (crop × space), <code>microclimate</code> (shelter year), <code>growth</code>, <code>diagnose</code> (symptom fallback), <code>queries</code> (<code>tasksForDay</code>). Callers pass "today", so screens and tests agree.</div></div>
       <div class="layer reveal"><div class="name">Repository<small>lib/data/repo.ts</small></div><div class="what">Every write: <code>create</code> / <code>update</code> / <code>remove</code>. Stamps <code>updated_at = max(now, prev + 1)</code>, sets <code>dirty = 1</code>, soft-deletes. Domain verbs on top (<code>completeTask</code> turns a planned plant into a growing one).</div></div>
-      <div class="layer reveal"><div class="name">FieldDB<small>lib/data/db.ts · Dexie</small></div><div class="what">One database per person, <code>uchibatake-&lt;id&gt;</code>. 14 synced tables, plus <code>meta</code> (settings, caches, forecast, sharing cursor, hub keys), which never syncs. Schema v1 → v2 (readings) → v3 (sensors).</div></div>
+      <div class="layer reveal"><div class="name">FieldDB<small>lib/data/db.ts · Dexie</small></div><div class="what">One database per person, <code>uchibatake-&lt;id&gt;</code>. 15 synced tables, plus <code>meta</code> (settings, caches, forecast, sharing cursor, hub keys, licence), which never syncs. Schema v1 → v2 (readings) → v3 (sensors) → v4 (an <code>open_due</code> index, so today's jobs and the closed-app note read only open jobs) → v5 (fish, water checks). On first use the app asks the browser for persistent storage, so the field isn't cleared to free space.</div></div>
       <div class="layer reveal"><div class="name">@uchibatake/content<small>packages/content</small></div><div class="what">Read-only, sourced data plus engines that are pure functions: crops and timing, shelter, recipes, 72 microseasons, local seasons. Shipped as TypeScript source (<code>transpilePackages</code>).</div></div>
     </div>
   </div>
@@ -316,7 +316,8 @@
       <div class="card reveal">
         <h3>Push</h3>
         <ul>
-          <li>For each shared table the role may write (<code>canWrite</code>), read rows where <code>dirty = 1</code>, 200 at a time, up to 50 rounds.</li>
+          <li>For each shared table the role may write (<code>canWrite</code>), read rows where <code>dirty = 1</code>, 200 at a time, up to 50 rounds. If there's more, the engine runs again at once (up to 40 runs), so a big field arrives whole in one sync.</li>
+          <li>If the server says a row is from the future (the phone's clock is more than 10 minutes ahead: <code>uchi_clock_ahead</code>), the rows are restamped from the server's clock and pushed once more.</li>
           <li><code>toRemote</code> drops <code>dirty</code> and blanks <code>households.address</code>. Then upsert on <code>(household_id, tbl, id)</code>.</li>
           <li>A row is marked clean only if it's still the same version, so an edit made during the push is never lost.</li>
         </ul>
@@ -324,12 +325,13 @@
         <ul>
           <li>Keyset paging on <code>(server_updated_at, id)</code>, 500 per page. The cursor rewinds 5 s each run so out-of-order commits are caught; merging is idempotent.</li>
           <li>A first-time phone pulls before it pushes ("take what's there first").</li>
+          <li>Every incoming row is checked against its table's shape (<code>isRowOf</code>) before it's kept. Rows this build doesn't understand wait; a new build re-reads from the start.</li>
         </ul>
         <h3 style="margin-top:18px">Roles &amp; failure</h3>
         <ul>
           <li><b>Helpers</b> write only tasks, harvests, journal, notices, reminders, plantings, readings and sensor_hours. The server enforces the same list.</li>
           <li>Each run starts with a preflight (<code>uchi_my_field</code>) that picks up role changes, or stops sharing if this phone has been removed.</li>
-          <li>Errors are sorted into offline, auth, schema, gone or other, and each gets a calm sentence for Settings. No error codes.</li>
+          <li>Errors are sorted into offline, auth, schema, gone, clock or other, and each gets a calm sentence for Settings. No error codes.</li>
         </ul>
       </div>
     </div>
@@ -393,15 +395,19 @@
 │  ├─ family · <i>kid/[id]</i> · <i>notice/[id]</i>
 │  ├─ recipes · recipes/[id] · reminders
 │  ├─ sensors · <i>sensors/new</i> · grow · <i>grow/setup</i>
+│  ├─ fish · new · kinds · allowed · winter
 │  └─ profile · settings
 ├─ start/[step]        onboarding (static params)
 ├─ welcome             landing page (marketing)
 ├─ sign-in · sign-in/sent · auth/callback
 ├─ join · join/[code]  invites
+├─ pair               phone to phone (QR)
+├─ licence            Offline licence
 ├─ privacy · dev/kit · dev/data
 └─ <b>api/</b>
    ├─ diagnose         POST · vision model
-   └─ push/tick        POST · cron only</div>
+   ├─ push/tick        POST · cron only
+   └─ licence/         activate · status · release</div>
 <div class="tree reveal"><b>&lt;AppFrame&gt;</b>  components/app/frame.tsx
 │
 ├─ session === undefined → null       <span>(reading storage)</span>
@@ -429,19 +435,41 @@
 
 <hr class="rule" />
 
+<!-- ═════════════════════ PHONE TO PHONE & LICENCE ═════════════════════ -->
+<section id="p2p">
+  <div class="wrap">
+    <h2>Phone to phone, and the Offline licence</h2>
+    <p class="sub">Two ways to use the app without our server: share the field straight between the family's phones, and pay once for a licence that's checked on the phone.</p>
+    <div class="grid g2">
+      <div class="card reveal"><h3>Phone to phone</h3><div class="k">lib/family · app/pair · <a href="adr/0003-phone-to-phone-sharing.md">ADR-0003</a></div><ul>
+        <li>Pairing: the first phone shows a pairing code (QR) carrying the household key: 32 random bytes, from which an AES-GCM key for files and an HMAC key for proving "we're family" are derived (<code>pairing.ts</code>, <code>keys.ts</code>).</li>
+        <li>Syncing at home (<code>live.ts</code>): the phones swap QR codes carrying the WebRTC offer and answer, with no ICE servers, so no signalling server is involved and they connect over the home network. Each proves the key, then they swap what each has and send only newer rows, merged with the same last-write-wins rules as the server sync. Every row is checked with <code>isRowOf</code>; a message that isn't valid ends the session calmly.</li>
+        <li>Apart: a field file, locked with the household key (<code>file.ts</code>, <code>core/field-file</code>), sent any way the family likes.</li>
+        <li>Not yet: a clock guard like the server's, so a phone whose clock runs far ahead can still win edits here.</li></ul></div>
+      <div class="card reveal"><h3>Offline licence</h3><div class="k">packages/licence · lib/licence.ts · <a href="adr/0004-licence-signing-pairs.md">ADR-0004</a></div><ul>
+        <li>Two Ed25519 pairs. The licence pair signs licence keys and never leaves the issuer's machine. The activation pair lives on the server and signs a phone's switch-on. The app ships both public keys and refuses to run with them the same.</li>
+        <li>Switching on (<code>/api/licence/activate</code>) counts seats in <code>uchi_licences</code>; taking it off frees the seat (<code>/api/licence/release</code>). <code>pnpm licence:seats</code> frees one for a phone that's lost.</li>
+        <li>After that, everything is checked on the phone. A switch-on is renewed by itself if the activation key changes; about once a week, if online, the phone asks <code>/api/licence/status</code> whether the licence was refunded.</li>
+        <li>With a licence on, the app makes no analytics, flag, sign-in, sharing or push calls. The family can save the key as a text file.</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<hr class="rule" />
+
 <!-- ═════════════════════ SERVER ═════════════════════ -->
 <section id="server">
   <div class="wrap">
     <h2>The server side, deliberately small</h2>
-    <p class="sub">Two route handlers on Vercel, one rewrite, and five Supabase migrations. Without any keys, the app still works fully as a guest or the demo.</p>
+    <p class="sub">Five route handlers on Vercel (all <code>lib/server/*</code> code is marked <code>server-only</code>), one rewrite, and thirteen Supabase migrations. Without any keys, the app still works fully as a guest or the demo.</p>
     <div class="grid g3">
       <div class="card reveal"><h3>/api/diagnose</h3><div class="k">app/api/diagnose/route.ts</div><ul>
-        <li>Same-origin only, 8 looks per 10 minutes per IP (best effort), image ≤ ~1.5 MB.</li>
+        <li>Same-origin only, 8 looks per 10 minutes per address, counted in Supabase (<code>uchi_rate_hit</code>, keyed by an HMAC of the address, never the address) so every server instance shares one limit; in memory if Supabase isn't set up. Image ≤ ~1.5 MB.</li>
         <li>Groq (Llama 4 Scout), otherwise OpenRouter (Gemma 3 free). Keys stay on the server.</li>
         <li>The model must choose from the crop's curated problems. The photo isn't stored or logged.</li></ul></div>
       <div class="card reveal"><h3>/api/push/tick</h3><div class="k">app/api/push/tick/route.ts</div><ul>
         <li>Called every 15 minutes by <code>pg_cron</code> + <code>pg_net</code>, with a secret kept in Vault and compared in constant time.</li>
-        <li>Finds subscriptions whose local hour has come (one hour of catch-up) and sends an <b>empty</b> Web Push, only to allowlisted push hosts.</li>
+        <li>The database picks subscriptions whose local hour has come (<code>uchi_push_due</code>, one hour of catch-up). Each day is claimed before its <b>empty</b> Web Push goes, so overlapping runs can't send twice; only to allowlisted push hosts.</li>
         <li>A 50 s run budget, batches of 25, and a 10 s timeout per send.</li></ul></div>
       <div class="card reveal"><h3>/ingest/*</h3><div class="k">next.config.ts rewrites</div><ul>
         <li>Proxies to PostHog EU so requests aren't mistaken for ad trackers.</li>
@@ -457,8 +485,10 @@
         <tr><td class="mono">uchi_members</td><td><code>user_id</code> is unique, so an account belongs to one field. Role is owner, editor or helper.</td></tr>
         <tr><td class="mono">uchi_rows</td><td>Every shared row as <code>jsonb</code> (&lt; 100 KB), keyed by <code>(household_id, tbl, id)</code>, with <code>server_updated_at = clock_timestamp()</code> and a pull index. RLS: members read; writes pass <code>uchi_can_write(h, tbl)</code>; the <code>uchi_rows_guard</code> trigger keeps the newest version.</td></tr>
         <tr><td class="mono">uchi_invites</td><td>A 32–80 character code for one named member and a role. Expires in 14 days.</td></tr>
-        <tr><td class="mono">uchi_push</td><td>The browser's push endpoint and keys, hour, minute, time zone and last day sent.</td></tr>
-        <tr><td class="mono">RPCs</td><td><code>uchi_share</code> · <code>uchi_my_field</code> · <code>uchi_invite</code> · <code>uchi_invite_preview</code> · <code>uchi_join</code> · <code>uchi_leave</code> · <code>uchi_delete_me</code> · <code>uchi_set_role</code> · <code>uchi_remove_member</code> · <code>uchi_claim_push</code> · <code>uchi_drop_push</code></td></tr>
+        <tr><td class="mono">uchi_push</td><td>The browser's push endpoint and keys, hour, minute, time zone, weekday (for a weekly note) and last day sent.</td></tr>
+        <tr><td class="mono">uchi_licences</td><td>Offline licence seats: the licence id and a code made from each phone's random id. Service role only.</td></tr>
+        <tr><td class="mono">uchi_rate</td><td>Shared rate-limit counters for the photo check. Service role only; old rows are swept.</td></tr>
+        <tr><td class="mono">RPCs</td><td><code>uchi_share</code> · <code>uchi_my_field</code> · <code>uchi_invite</code> · <code>uchi_invite_preview</code> · <code>uchi_join</code> · <code>uchi_leave</code> · <code>uchi_delete_me</code> · <code>uchi_set_role</code> · <code>uchi_remove_member</code> · <code>uchi_claim_push</code> · <code>uchi_drop_push</code> · <code>uchi_push_due</code> · <code>uchi_licence_activate</code> · <code>uchi_licence_release</code> · <code>uchi_licence_refunded</code> · <code>uchi_licence_seats</code> · <code>uchi_rate_hit</code></td></tr>
         <tr><td class="mono">cron</td><td><code>uchi-push-tick</code>, <code>*/15 * * * *</code>, POSTs to the tick URL stored in Vault.</td></tr>
       </table>
     </div>
@@ -480,8 +510,11 @@
         <tr><td>Street address</td><td><span class="tag stay">phone only</span> Blanked by <code>toRemote</code>; <code>fromRemote</code> keeps this phone's own copy.</td><td class="mono">sync.ts</td></tr>
         <tr><td>Location</td><td><span class="tag out">rounded ~1 km</span> sent to Nominatim and Open-Meteo. The rough area is shared only if the field is shared.</td><td class="mono">place.ts · roughArea</td></tr>
         <tr><td>A plant photo</td><td><span class="tag out">on request</span> Through our route to Groq or OpenRouter. Not kept.</td><td class="mono">api/diagnose</td></tr>
-        <tr><td>Push subscription</td><td><span class="tag out">server</span> Endpoint, keys, hour and time zone. The push carries nothing from the field; the service worker writes the note from local data.</td><td class="mono">push.ts · sw.js</td></tr>
+        <tr><td>Push subscription</td><td><span class="tag out">server</span> Endpoint, keys, hour and time zone. The push carries nothing from the field; the service worker writes the note from local data.</td><td class="mono">push.ts · sw/sw.ts</td></tr>
         <tr><td>Home Assistant URL and token</td><td><span class="tag stay">phone only</span> Kept in <code>meta</code>, which never syncs. Readings go from the hub straight to the phone.</td><td class="mono">sensors/hub.ts</td></tr>
+        <tr><td>Phone-to-phone sharing</td><td><span class="tag stay">phones only</span> Straight between the family's phones (WebRTC, paired by QR), or as an encrypted field file. Signalling is the QR codes themselves; no server sees the field.</td><td class="mono">family/live.ts · family/file.ts</td></tr>
+        <tr><td>Offline licence</td><td><span class="tag out">on switch-on</span> The licence key and a code made from a random phone id, to count seats; again only to renew a switch-on or free a seat. A weekly refund check sends the licence id only.</td><td class="mono">licence.ts · api/licence</td></tr>
+        <tr><td>Photo-check limit</td><td><span class="tag out">server</span> An HMAC of the connection's address and a count, kept for the window only.</td><td class="mono">server/rate.ts</td></tr>
         <tr><td>Analytics</td><td><span class="tag out">after yes</span> Named events, kinds and counts, cleaned paths, EU.</td><td class="mono">analytics.ts</td></tr>
         <tr><td>Share card</td><td><span class="tag stay">phone</span> Drawn on a canvas on the phone.</td><td class="mono">share-card.ts</td></tr>
       </table>
@@ -497,14 +530,16 @@
     <h2>Tooling &amp; delivery</h2>
     <div class="grid g3">
       <div class="card reveal"><h3>Workspace</h3><ul>
-        <li>pnpm 10 workspaces: <code>apps/web</code>, <code>packages/content</code>. Node 22 or later.</li>
+        <li>pnpm 10 workspaces: <code>apps/web</code>, <code>packages/core</code>, <code>packages/content</code>, <code>packages/licence</code>, <code>packages/plans</code>. Node 22 or later. Decisions are written down in <code>docs/adr</code>.</li>
         <li>The repo-root <code>.env.local</code> is loaded by <code>next.config.ts</code>.</li>
         <li>Supply chain: <code>minimumReleaseAge 1440</code>, <code>trustPolicy no-downgrade</code>, and only esbuild may run install scripts (<code>strictDepBuilds</code>).</li></ul></div>
       <div class="card reveal"><h3>Tests</h3><ul>
         <li>A small tsx runner (<code>test/run.mts</code>) in both packages. Web tests use <code>fake-indexeddb</code> for data, sync, migration, sensors and weather.</li>
+        <li>Database rules have their own tests (<code>supabase/tests</code>, <code>pnpm test:db</code>) against a real Postgres in CI.</li>
         <li>Playwright runs against the production build on port 3124, in four projects: phone light, phone dark, desktop light and desktop dark.</li></ul></div>
       <div class="card reveal"><h3>Ship</h3><ul>
         <li>Vercel, with <code>apps/web</code> as the root and Corepack's pinned pnpm.</li>
+        <li>The service worker is TypeScript (<code>src/sw</code>), bundled by esbuild (<a href="adr/0002-service-worker-typescript.md">ADR-0002</a>); the store names it shares with the app live in <code>sw/shared.ts</code>, with a test.</li>
         <li><code>NEXT_PUBLIC_BUILD</code> (the commit SHA) versions the service worker. Old page caches are cleared, and a quiet "new version" strip appears.</li>
         <li>Service worker: cache-first for <code>/_next/static</code>, network-first for pages, never for <code>/api</code>, <code>/auth</code> or <code>/ingest</code>.</li></ul></div>
     </div>
@@ -548,7 +583,7 @@
     repo:    { x: 400, y: 172, w: 350, h: 66, t: "repo.ts", s: "create · update · remove → stamp, dirty" },
     content: { x: 40, y: 280, w: 320, h: 66, t: "@uchibatake/content", s: "crops · timing · seasons · recipes" },
     rules:   { x: 400, y: 280, w: 350, h: 66, t: "Domain rules", s: "weather · plan · fit · microclimate" },
-    idb:     { x: 40, y: 400, w: 710, h: 80, t: "IndexedDB · uchibatake-<person>  (Dexie FieldDB)", s: "14 synced tables (dirty-indexed) + meta · one database per guest / demo / account" },
+    idb:     { x: 40, y: 400, w: 710, h: 80, t: "IndexedDB · uchibatake-<person>  (Dexie FieldDB)", s: "15 synced tables (dirty-indexed) + meta · one database per guest / demo / account" },
     session: { x: 40, y: 530, w: 210, h: 66, t: "localStorage", s: "session · consent" },
     sw:      { x: 280, y: 530, w: 220, h: 66, t: "Service worker", s: "offline shell · push → note" },
     sync:    { x: 530, y: 530, w: 220, h: 66, t: "SyncEngine", s: "push · pull · last write wins" },
