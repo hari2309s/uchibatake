@@ -11,9 +11,11 @@ import { refuse, sameSecret } from "@/lib/server/guard";
  * with no field data in it: just "wake up"; the service worker (src/sw/sw.ts) writes the note from the
  * phone's own field.
  *
- * The database picks the browsers that are due (uchi_push_due, migration
- * 20261205000000); before that migration has run, every row is read and
- * checked here, as before. Either way each one is checked with isDue.
+ * The database picks the browsers that are due (uchi_push_due, migrations
+ * 20261205000000 and 20261211000000), and each one is checked again with isDue.
+ * A browser's day is claimed (last_sent_on set, only if it wasn't already)
+ * before its push goes, so two runs that overlap can't both send it; if the
+ * push service fails for a while, the claim is given back for the next run.
  *
  * Server-only env: UCHI_CRON_SECRET, VAPID_PRIVATE_KEY, VAPID_SUBJECT
  * (mailto: or https:), SUPABASE_SECRET_KEY (service role). Public:
@@ -68,17 +70,27 @@ export async function POST(req: Request) {
             removed++;
             return;
           }
+          // Claim today first: only one run gets the row back.
+          const claim = await admin.from("uchi_push").update({ last_sent_on: date }).eq("id", s.id).or(`last_sent_on.is.null,last_sent_on.neq.${date}`).select("id");
+          if (claim.error) {
+            failed++;
+            return;
+          }
+          if (!claim.data?.length) return; // another run has it
           try {
             // The only payload: which wake this is. Nothing about the field.
             await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify({ wake: "daily" }), { TTL: 3600, urgency: "normal", timeout: SEND_TIMEOUT_MS });
-            await admin.from("uchi_push").update({ last_sent_on: date }).eq("id", s.id);
             sent++;
           } catch (e) {
             const status = (e as { statusCode?: number }).statusCode;
             if (status === 404 || status === 410) {
               await admin.from("uchi_push").delete().eq("id", s.id); // unsubscribed or expired
               removed++;
-            } else failed++;
+            } else {
+              // Give the day back, unless something else has changed it since.
+              await admin.from("uchi_push").update({ last_sent_on: s.last_sent_on }).eq("id", s.id).eq("last_sent_on", date);
+              failed++;
+            }
           }
         })
       );
@@ -88,27 +100,10 @@ export async function POST(req: Request) {
 
   // Only the due ones, from the database, a page at a time.
   let after = "00000000-0000-0000-0000-000000000000";
-  let fromDb = true;
   for (;;) {
     const picked = await admin.rpc("uchi_push_due", { p_now: now.toISOString(), p_catch_up: CATCH_UP_MIN, p_after: after, p_limit: PAGE });
-    if (picked.error) {
-      // The function isn't there yet (migration not run): read every row, as before.
-      if (picked.error.code === "PGRST202" || /function .*uchi_push_due/i.test(picked.error.message)) fromDb = false;
-      else return refuse("later", 500);
-      break;
-    }
+    if (picked.error) return refuse("later", 500);
     const page = (picked.data ?? []) as Sub[];
-    if (!page.length) break;
-    after = page[page.length - 1].id;
-    await send(dueOf(page));
-    if (page.length < PAGE || Date.now() - started >= RUN_BUDGET_MS) break;
-  }
-  if (fromDb) return Response.json({ sent, removed, failed });
-  after = "00000000-0000-0000-0000-000000000000";
-  for (;;) {
-    const { data, error } = await admin.from("uchi_push").select("id,endpoint,p256dh,auth,hour,minute,tz,last_sent_on").gt("id", after).order("id").limit(PAGE);
-    if (error) return refuse("later", 500);
-    const page = (data ?? []) as Sub[];
     if (!page.length) break;
     after = page[page.length - 1].id;
     await send(dueOf(page));

@@ -1,3 +1,4 @@
+import "server-only";
 /*
  * The app's own server routes all start the same way: who may call (this app's pages only,
  * or the cron with its secret), how often (a few calls per address per window), and what
