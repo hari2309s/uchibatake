@@ -18,8 +18,6 @@ import { addDays, parseIsoDate } from "@uchibatake/core/dates";
 import { diagnose, shrink, SYMPTOMS, type Diagnosis, type Symptom } from "@/lib/diagnose";
 import { useToday } from "@/lib/use-today";
 import { plantName } from "./parts";
-import { useOfflineMode } from "@/lib/offline-mode";
-import { whyNot } from "@uchibatake/plans";
 import Link from "next/link";
 import { getOwnKey, type OwnKey } from "@/lib/own-key";
 
@@ -40,30 +38,13 @@ function Corners() {
 
 /** 07a Something looks wrong? → 07b what it probably is, and what to do, gentlest first. */
 /**
- * 07a: the plant photo check. Offline mode (the one-time licence) says why it isn't included,
- * in words, unless the family has its own AI key: then the phone asks the provider itself.
+ * 07a: the plant photo check, on every plan. A photo is read only with the family's own AI key,
+ * straight from this phone (we run no AI); without one, what they see narrows the same list.
  */
 export function CheckPlant({ id }: { id: string }) {
   const { db } = useData();
-  const offline = useOfflineMode();
   const own = useLiveQuery(() => getOwnKey(db), [db]);
   if (own === undefined) return <PageLoader back={{ href: `/plants/${id}`, label: "Back" }} />;
-  if (offline && !own)
-    return (
-      <div className="pb-10">
-        <BackBar href={`/plants/${id}`} label="Back" />
-        <h1 className="rise px-8 pt-2 font-mincho text-[30px] font-normal">Something looks wrong?</h1>
-        <p className="rise px-8 pt-4 body-copy" style={{ "--i": 1 } as React.CSSProperties}>
-          {whyNot("offline", "photo-check")}
-        </p>
-        <p className="rise px-8 pt-3 body-copy" style={{ "--i": 2 } as React.CSSProperties}>
-          With your own AI key, this phone can ask by itself.{" "}
-          <Link href="/settings/photo-check" className="underline underline-offset-4">
-            Add a key
-          </Link>
-        </p>
-      </div>
-    );
   return <CheckPlantFlow id={id} own={own} />;
 }
 
@@ -250,14 +231,23 @@ function CheckPlantFlow({ id, own }: { id: string; own: OwnKey | null }) {
       </div>
       <input ref={camera} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => void pick(e.currentTarget)} />
       <input ref={upload} type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => void pick(e.currentTarget)} />
-      <div className="rise grid grid-cols-2 gap-2.5 px-8 pt-3" style={{ "--i": 2 } as React.CSSProperties}>
-        <Button variant="outline" size="sm" onClick={openCamera}>
-          {photo ? "Take another" : "Take a photo"}
-        </Button>
-        <Button variant="outline" size="sm" onClick={() => upload.current?.click()}>
-          Upload
-        </Button>
-      </div>
+      {own ? (
+        <div className="rise grid grid-cols-2 gap-2.5 px-8 pt-3" style={{ "--i": 2 } as React.CSSProperties}>
+          <Button variant="outline" size="sm" onClick={openCamera}>
+            {photo ? "Take another" : "Take a photo"}
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => upload.current?.click()}>
+            Upload
+          </Button>
+        </div>
+      ) : (
+        <p className="rise px-8 pt-3 text-[16px] leading-normal text-ink-soft" style={{ "--i": 2 } as React.CSSProperties}>
+          To have a photo looked at, add your own AI key.{" "}
+          <Link href="/settings/photo-check" className="underline underline-offset-4">
+            Add a key
+          </Link>
+        </p>
+      )}
       {photoNote ? (
         <p role="status" className="px-8 pt-2 text-[16px] text-ink-soft">
           {photoNote}
@@ -269,11 +259,7 @@ function CheckPlantFlow({ id, own }: { id: string; own: OwnKey | null }) {
       <div className="rise flex flex-col gap-2.5 px-8 pt-7" style={{ "--i": 4 } as React.CSSProperties}>
         {/* Truthfulness: say where the photo goes before it goes. */}
         <p className="text-[15px] leading-normal text-ink-soft">
-          {photo
-            ? own
-              ? "When you tap below, this photo goes from this phone straight to OpenRouter, with your own key, to read it. It doesn't pass through us; their own rules apply. Your other photos stay on this phone."
-              : "When you tap below, this photo is sent to an AI service (Groq or OpenRouter) to read it. We don't keep it; their own rules apply. Your other photos stay on this phone."
-            : "Without a photo, we'll go by what you see."}
+          {photo && own ? "When you tap below, this photo goes from this phone straight to OpenRouter, with your own key, to read it. It doesn't pass through us; their own rules apply. Your other photos stay on this phone." : "Without a photo, we'll go by what you see."}
         </p>
         <Button
           disabled={!photo && !symptoms.length}

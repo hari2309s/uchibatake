@@ -43,9 +43,10 @@ test("the Offline licence: paste the key, switch it on, and the app goes offline
   expect(text).toContain(`\n${key}\n`);
   expect(text).toContain(`/licence#${key}`);
 
-  // What Offline leaves out, each said where it would be.
+  // The photo check is part of Offline: with no key of the family's own, it offers to add one.
   await page.goto("/plants/demo-kale/check");
-  await expect(page.getByText("The plant photo check needs our servers, so Offline doesn't include it. Field and Field+ do.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Add a key" })).toBeVisible();
+  // What Offline leaves out, each said where it would be.
   await page.goto("/settings");
   await expect(page.getByRole("link", { name: /^Plan Offline/ })).toBeVisible();
   await expect(page.getByText("Sharing between phones away from home needs an account (Field+). With Offline, phones share at home, phone to phone.")).toBeVisible();

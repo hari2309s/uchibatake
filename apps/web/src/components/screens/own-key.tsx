@@ -39,7 +39,7 @@ export function OwnKeyView() {
       <h1 className="rise px-8 pt-2 font-mincho text-[30px] font-normal">Your own AI key</h1>
       <div className="flex flex-col gap-4 px-8 pt-4">
         <p className="rise body-copy" style={{ "--i": 1 } as React.CSSProperties}>
-          The plant photo check can use your own OpenRouter key. The photo then goes from this phone straight to OpenRouter. It doesn&apos;t pass through us, and we never see the key.
+          The plant photo check reads a photo with your own OpenRouter key. We don&apos;t run any AI ourselves: the photo goes from this phone straight to OpenRouter, never through us, and we never see the key. Without a key, the check still works from what you see.
         </p>
         <p className="rise text-[16px] leading-normal text-ink-soft" style={{ "--i": 2 } as React.CSSProperties}>
           The key stays on this phone. It isn&apos;t shared with your family&apos;s phones or put in Export my field. Choose a key with a spending limit.

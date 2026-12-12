@@ -5,8 +5,8 @@ import { photoCheckBody, photoCheckMessages, readPhotoAnswer, type CheckProblem,
  * The family's own AI key, for the plant photo check (bring your own key). It's kept in this
  * field's meta on this phone: meta never syncs, isn't in "Export my field", and isn't sent
  * phone to phone (only the settings row is, and this isn't in it). With a key here the photo
- * goes from this phone straight to the provider, never through our server, so it works with
- * the Offline licence too. Our own keys stay on the server (app/api/diagnose).
+ * goes from this phone straight to the provider, never through our server, so it works on
+ * every plan, the Offline licence too. We run no AI and hold no AI keys of our own.
  *
  * Only OpenRouter for now: one key for many vision models, and it takes calls from a browser.
  */
@@ -19,7 +19,7 @@ export interface OwnKey {
 }
 
 const OPENROUTER = "https://openrouter.ai/api/v1";
-/** A small vision model that's free on OpenRouter (the same one our server falls back to). */
+/** A small vision model that's free on OpenRouter. */
 export const OWN_MODEL = "google/gemma-3-27b-it:free";
 
 export const getOwnKey = async (db: FieldDB): Promise<OwnKey | null> => {

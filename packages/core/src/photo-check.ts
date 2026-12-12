@@ -1,8 +1,8 @@
 /*
- * The plant photo check's question and answer, written once: our server route asks with our
- * key, a phone with the family's own key asks the same way, straight from the phone. Either
- * way the model may only choose from the crop's curated problems, and only ids from that list
- * come back out (curated content, not model output: the model's own words are never shown).
+ * The plant photo check's question and answer. The phone asks with the family's own key,
+ * straight to the provider (we run no AI). The model may only choose from the crop's curated
+ * problems, and only ids from that list come back out (curated content, not model output: the
+ * model's own words are never shown).
  */
 
 export interface CheckProblem {

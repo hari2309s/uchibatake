@@ -1,6 +1,6 @@
 "use client";
 
-import { MICROSEASONS, microseasonFor, SEASON_TABLES } from "@uchibatake/content";
+import { cropById, MICROSEASONS, microseasonFor, SEASON_TABLES } from "@uchibatake/content";
 import { useMemo, useState } from "react";
 import { track } from "@/lib/analytics";
 import { useToday } from "@/lib/use-today";
@@ -330,6 +330,58 @@ export function NotGrowingYet() {
           {added ? "Opened in your calendar app, or saved with your downloads." : "The day stays with you: it's a small file for your own calendar app."}
         </p>
       </div>
+    </section>
+  );
+}
+
+/** The plant photo check, with the family's own AI key: kale's real 07b answer, from the curated list. */
+export function PhotoCheck() {
+  const kale = cropById("kale")!;
+  const likely = kale.problems!.find((p) => p.id === "caterpillars")!;
+  return (
+    <section id="photo-check" className={cn(section, "flex flex-wrap items-center gap-x-20 gap-y-14")}>
+      <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-6">
+        <span {...rise(0)} className="text-[15px] tracking-[.06em] text-ink-soft">
+          Every plan · Your own AI key
+        </span>
+        <h2 {...rise(1)} className={h2}>
+          Something looks wrong?
+        </h2>
+        <p {...rise(2)} className={cn(lead, "max-w-[34em]")}>
+          Take a photo of the leaf. An AI model compares it with the problems we&apos;ve checked for that plant, and you get the gentlest fixes first. You bring your own key, so we run no AI and never see your photo.
+        </p>
+        <ul className="m-0 flex list-none flex-col border-t border-rule p-0">
+          {[
+            ["It only picks from a checked list.", "The model chooses among the problems we've sourced for that plant. The words and fixes you read are ours, never the model's."],
+            ["Your key stays on your phone.", "The photo goes from your phone straight to OpenRouter. The key isn't shared with your family or put in your export."],
+            ["No key? It still helps.", "Tap what you see, holes, yellow leaves, spots, and the same list narrows down on your phone."],
+          ].map(([t, d], i) => (
+            <li key={t} {...rise(i)} className="flex flex-col gap-0.5 border-b border-rule py-4">
+              <span className="font-mincho text-[20px]">{t}</span>
+              <span className="text-[16px] text-ink-soft">{d}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <Phone label={`The photo check's answer for kale: most likely ${likely.name.toLowerCase()}, with the fixes to try in order.`} className="gap-4 pb-6">
+        <span className="text-[15px] uppercase tracking-[.16em] text-ink-soft">Kale · holes in leaves</span>
+        <span className="font-mincho text-[24px] leading-[1.25]">Here&apos;s what it might be.</span>
+        <div className="flex flex-col gap-1 border-t-[5px] border-ink pt-3">
+          <span className="text-[15px] uppercase tracking-[.16em] text-ink-soft">Most likely</span>
+          <span className="font-mincho text-[22px]">{likely.name}</span>
+          <span className="text-[16px] leading-normal text-ink-soft">{likely.signs}</span>
+        </div>
+        <ol className="m-0 list-none p-0">
+          {likely.fixes.map((f, i) => (
+            <li key={f} className="flex gap-3 border-t border-rule py-3 text-[16px] leading-normal last:border-b">
+              <span aria-hidden className="w-5 font-mincho text-[20px] leading-none">
+                {["一", "二", "三"][i]}
+              </span>
+              <span>{f}</span>
+            </li>
+          ))}
+        </ol>
+      </Phone>
     </section>
   );
 }

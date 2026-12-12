@@ -8,7 +8,7 @@
 
 Grow a little food for the people you love — on a balcony, a windowsill, a rack in the hallway, a backyard or a
 greenhouse. A calm, local-first PWA for beginners. Your field lives
-on your phone; nothing needs an account to work.
+on your phone; nothing needs an account to work. We run no AI: the plant photo check uses your own key.
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/hari2309s/uchibatake&root-directory=apps/web)
 
@@ -25,7 +25,7 @@ on your phone; nothing needs an account to work.
 ![OpenStreetMap](https://img.shields.io/badge/OpenStreetMap-place_names-7EBC6F?logo=openstreetmap&logoColor=white)
 ![PWA](https://img.shields.io/badge/PWA-installable_%2B_offline-5A0FC8?logo=pwa&logoColor=white)
 ![Web Push](https://img.shields.io/badge/Web_Push-daily_note-1F1C19)
-![Groq](https://img.shields.io/badge/Groq_%2F_OpenRouter-plant_diagnosis-F55036)
+![BYOK](https://img.shields.io/badge/AI-bring_your_own_key-F55036)
 
 ![Curated content](https://img.shields.io/badge/Crops-RHS_·_UNH_·_Johnny's-5A544C)
 ![Regions](https://img.shields.io/badge/For-EU_·_Japan_·_Korea_·_USA-1F1C19)
@@ -64,8 +64,13 @@ on your phone; nothing needs an account to work.
 - **Plants** — search, grow guides (facts in everyday words, the month strip for your place, neighbours as
   gardeners' tradition), how-to steps, start / where and when / first three steps, edit, timeline, log a
   harvest (the 収 stamp), end of season, and when a plant doesn't make it.
-- **Something looks wrong?** — a photo and what you see; a free vision model picks only from each crop's curated
-  problems (symptom rules without a key). Fixes gentlest first.
+- **Something looks wrong?** — a photo and what you see. Fixes gentlest first. Without a key, symptom rules
+  narrow each crop's curated problems on the phone.
+- **Plant photo check, bring your own key** — the family adds their own OpenRouter key (Settings › Plant photo
+  check); it's checked with OpenRouter, then kept on that phone only (never synced, exported or sent phone to
+  phone). A photo goes from the phone straight to OpenRouter; the model may only pick from the crop's curated
+  problems, and only our curated names and fixes are shown. Uchibatake runs no AI and holds no AI keys, so the
+  check is in every plan, Offline too. The question and the answer check live in `packages/core/src/photo-check.ts`.
 - **Grow all year** — shelter for a space (cold frame, cloche, fleece, polytunnel…), each with its sourced effect
   (RHS: cloches about 3–4 weeks longer at each end; fleece about 2 weeks earlier and 2° of frost; winter salads
   under cover where winters are UK-mild) or an honest "we don't know yet"; typed min/max readings ("about 4°
@@ -123,9 +128,6 @@ Without any keys the app works fully as a guest or the demo. To turn on sign-in,
 ```sh
 NEXT_PUBLIC_SUPABASE_URL=https://<project-ref>.supabase.co
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<publishable or anon key>
-# Optional, for photo diagnosis (server-side only):
-GROQ_API_KEY=
-OPENROUTER_API_KEY=
 ```
 
 Supabase (Authentication › URL Configuration): set the **Site URL** to your deployed address and add
@@ -144,8 +146,8 @@ again:
   look in after leaving; the owner can cancel open invites (security review fixes)
 - `20261212000000_uchi_fish.sql` — fish and water checks shared with the field
 - `20261212200000_uchi_rows_clock.sql` — a phone whose clock runs ahead can't win every edit
-- `20261212300000_uchi_rate.sql` — the photo check's limit per address, shared by every server instance
-  (a keyed hash of the address, deleted within the hour)
+- `20261212300000_uchi_rate.sql` then `20261213000000_uchi_rate_drop.sql` — the photo check's old limit per
+  address, added and then dropped when the check moved to the family's own key (run both, in order)
 
 Without them, everything works on one phone.
 
@@ -220,8 +222,8 @@ Vercel: set the root directory to `apps/web`, add the two `NEXT_PUBLIC_SUPABASE_
 - Your location is rounded to about a kilometre before it's used: to name your neighbourhood (OpenStreetMap),
   fetch the weather and your climate history (Open-Meteo). It isn't stored on any server unless you share your
   field (then the rough area goes with it, for the family's weather).
-- A plant photo is sent (through our server) to Groq or OpenRouter only when you ask us to look at it; we don't
-  keep it.
+- We run no AI. A plant photo is read only with your own AI key: it goes from your phone straight to OpenRouter
+  when you ask about it, never through our server. The key stays on your phone.
 - The daily note while closed: our server keeps the browser's push address and keys, linked to the account, with
   the time, time zone and last day sent; the push carries nothing from your field.
 - Thermometer and sensor readings are kept with your field: on the phone, and shared only if you share your field.

@@ -8,7 +8,7 @@ import { setTheme } from "@/lib/theme";
 import { setMode, track } from "@/lib/analytics";
 import { ConsentNote } from "@/components/app/consent-note";
 import { Faq, Pricing } from "./pricing";
-import { Family, GrowAllYear, NotGrowingYet, Season, Today, Where } from "./sections";
+import { Family, GrowAllYear, NotGrowingYet, PhotoCheck, Season, Today, Where } from "./sections";
 import { DemoLink, Logo, Phone, Ring, h2, rise, section, useDark, useReveal, useSeen } from "./shared";
 
 /*
@@ -136,6 +136,7 @@ export function Landing() {
         <NotGrowingYet />
         <GrowAllYear />
         <Family />
+        <PhotoCheck />
 
         {/* L07 Fish (coming) */}
         <section className="mx-auto max-w-[1280px] border-t border-rule px-[clamp(20px,4vw,48px)] py-[clamp(40px,5vw,72px)]">

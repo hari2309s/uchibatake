@@ -201,8 +201,6 @@ select t.fails($$select public.uchi_licence_activate('lic_0123456789abcdef', 'se
 select t.fails($$select * from public.uchi_licences$$, 'phones can''t read licences', 'permission denied');
 select t.fails($$select * from public.uchi_licence_seats$$, 'phones can''t read seats', 'permission denied');
 select t.fails($$select public.uchi_licence_release('lic_0123456789abcdef', 'seat_0123456789abcdef')$$, 'phones can''t free a seat directly', 'permission denied');
-select t.fails($$select public.uchi_rate_hit('diagnose', 'aaaaaaaaaaaaaaaaaaaa', 600, 8)$$, 'phones can''t touch the shared limit', 'permission denied');
-select t.fails($$select * from public.uchi_rate$$, 'phones can''t read the shared limit', 'permission denied');
 
 -- The daily note -------------------------------------------------------------------------
 
@@ -251,14 +249,9 @@ select t.ok(public.uchi_licence_refunded('lic_0123456789abcdef'), 'refunded');
 select t.ok(public.uchi_licence_activate('lic_0123456789abcdef', 'seat_aaaaaaaaaaaaaaaa') = 'refunded', 'a refunded licence takes no phones');
 reset role;
 
--- The shared limit ------------------------------------------------------------------------
+-- The photo check's limit is gone (we run no AI): nothing of it is left -----------------
 
-set role service_role;
-select t.ok(public.uchi_rate_hit('diagnose', 'who_aaaaaaaaaaaaaaaa', 600, 2), 'a first call');
-select t.ok(public.uchi_rate_hit('diagnose', 'who_aaaaaaaaaaaaaaaa', 600, 2), 'a second call: still within');
-select t.ok(not public.uchi_rate_hit('diagnose', 'who_aaaaaaaaaaaaaaaa', 600, 2), 'a third: over the limit');
-select t.ok(public.uchi_rate_hit('diagnose', 'who_bbbbbbbbbbbbbbbb', 600, 2), 'another address has its own count');
-select t.ok(public.uchi_rate_hit('other', 'who_aaaaaaaaaaaaaaaa', 600, 2), 'another route has its own count');
-reset role;
+select t.ok(to_regclass('public.uchi_rate') is null, 'the shared limit table is gone');
+select t.ok(to_regprocedure('public.uchi_rate_hit(text, text, integer, integer)') is null, 'and its function');
 
 \echo 'database rules: all passed'

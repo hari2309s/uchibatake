@@ -166,7 +166,7 @@
     <div class="pills">
       <span class="pill">pnpm monorepo</span><span class="pill">Next.js 16 · React 19</span><span class="pill">Cache Components</span>
       <span class="pill">Tailwind 4</span><span class="pill">Dexie (IndexedDB)</span><span class="pill">Supabase (opt-in)</span>
-      <span class="pill">Open-Meteo · Nominatim</span><span class="pill">Groq / OpenRouter vision</span><span class="pill">Web Push + pg_cron</span>
+      <span class="pill">Open-Meteo · Nominatim</span><span class="pill">AI: bring your own key</span><span class="pill">Web Push + pg_cron</span>
       <span class="pill">PostHog EU (ask first)</span><span class="pill">WebRTC phone to phone</span><span class="pill">Ed25519 licences</span><span class="pill">Vercel</span>
     </div>
   </div>
@@ -405,7 +405,6 @@
 ├─ licence            Offline licence
 ├─ privacy · dev/kit · dev/data
 └─ <b>api/</b>
-   ├─ diagnose         POST · vision model
    ├─ push/tick        POST · cron only
    └─ licence/         activate · status · release</div>
 <div class="tree reveal"><b>&lt;AppFrame&gt;</b>  components/app/frame.tsx
@@ -461,12 +460,8 @@
 <section id="server">
   <div class="wrap">
     <h2>The server side, deliberately small</h2>
-    <p class="sub">Five route handlers on Vercel (all <code>lib/server/*</code> code is marked <code>server-only</code>), one rewrite, and thirteen Supabase migrations. Without any keys, the app still works fully as a guest or the demo.</p>
+    <p class="sub">Four route handlers on Vercel (all <code>lib/server/*</code> code is marked <code>server-only</code>), one rewrite, and fourteen Supabase migrations. We run no AI: the plant photo check uses the family's own key, from the phone. Without any keys, the app still works fully as a guest or the demo.</p>
     <div class="grid g3">
-      <div class="card reveal"><h3>/api/diagnose</h3><div class="k">app/api/diagnose/route.ts</div><ul>
-        <li>Same-origin only, 8 looks per 10 minutes per address, counted in Supabase (<code>uchi_rate_hit</code>, keyed by an HMAC of the address, never the address) so every server instance shares one limit; in memory if Supabase isn't set up. Image ≤ ~1.5 MB.</li>
-        <li>Groq (Llama 4 Scout), otherwise OpenRouter (Gemma 3 free). Keys stay on the server.</li>
-        <li>The model must choose from the crop's curated problems. The photo isn't stored or logged.</li></ul></div>
       <div class="card reveal"><h3>/api/push/tick</h3><div class="k">app/api/push/tick/route.ts</div><ul>
         <li>Called every 15 minutes by <code>pg_cron</code> + <code>pg_net</code>, with a secret kept in Vault and compared in constant time.</li>
         <li>The database picks subscriptions whose local hour has come (<code>uchi_push_due</code>, one hour of catch-up). Each day is claimed before its <b>empty</b> Web Push goes, so overlapping runs can't send twice; only to allowlisted push hosts.</li>
@@ -487,8 +482,7 @@
         <tr><td class="mono">uchi_invites</td><td>A 32–80 character code for one named member and a role. Expires in 14 days.</td></tr>
         <tr><td class="mono">uchi_push</td><td>The browser's push endpoint and keys, hour, minute, time zone, weekday (for a weekly note) and last day sent.</td></tr>
         <tr><td class="mono">uchi_licences</td><td>Offline licence seats: the licence id and a code made from each phone's random id. Service role only.</td></tr>
-        <tr><td class="mono">uchi_rate</td><td>Shared rate-limit counters for the photo check. Service role only; old rows are swept.</td></tr>
-        <tr><td class="mono">RPCs</td><td><code>uchi_share</code> · <code>uchi_my_field</code> · <code>uchi_invite</code> · <code>uchi_invite_preview</code> · <code>uchi_join</code> · <code>uchi_leave</code> · <code>uchi_delete_me</code> · <code>uchi_set_role</code> · <code>uchi_remove_member</code> · <code>uchi_claim_push</code> · <code>uchi_drop_push</code> · <code>uchi_push_due</code> · <code>uchi_licence_activate</code> · <code>uchi_licence_release</code> · <code>uchi_licence_refunded</code> · <code>uchi_licence_seats</code> · <code>uchi_rate_hit</code></td></tr>
+        <tr><td class="mono">RPCs</td><td><code>uchi_share</code> · <code>uchi_my_field</code> · <code>uchi_invite</code> · <code>uchi_invite_preview</code> · <code>uchi_join</code> · <code>uchi_leave</code> · <code>uchi_delete_me</code> · <code>uchi_set_role</code> · <code>uchi_remove_member</code> · <code>uchi_claim_push</code> · <code>uchi_drop_push</code> · <code>uchi_push_due</code> · <code>uchi_licence_activate</code> · <code>uchi_licence_release</code> · <code>uchi_licence_refunded</code> · <code>uchi_licence_seats</code></td></tr>
         <tr><td class="mono">cron</td><td><code>uchi-push-tick</code>, <code>*/15 * * * *</code>, POSTs to the tick URL stored in Vault.</td></tr>
       </table>
     </div>
@@ -509,13 +503,11 @@
         <tr><td>Photos</td><td><span class="tag stay">phone only</span> Never in <code>SHARED_TABLES</code>. Included in "Export my field".</td><td class="mono">sync.ts · export.ts</td></tr>
         <tr><td>Street address</td><td><span class="tag stay">phone only</span> Blanked by <code>toRemote</code>; <code>fromRemote</code> keeps this phone's own copy.</td><td class="mono">sync.ts</td></tr>
         <tr><td>Location</td><td><span class="tag out">rounded ~1 km</span> sent to Nominatim and Open-Meteo. The rough area is shared only if the field is shared.</td><td class="mono">place.ts · roughArea</td></tr>
-        <tr><td>A plant photo</td><td><span class="tag out">on request</span> Through our route to Groq or OpenRouter. Not kept.</td><td class="mono">api/diagnose</td></tr>
         <tr><td>Push subscription</td><td><span class="tag out">server</span> Endpoint, keys, hour and time zone. The push carries nothing from the field; the service worker writes the note from local data.</td><td class="mono">push.ts · sw/sw.ts</td></tr>
         <tr><td>Home Assistant URL and token</td><td><span class="tag stay">phone only</span> Kept in <code>meta</code>, which never syncs. Readings go from the hub straight to the phone.</td><td class="mono">sensors/hub.ts</td></tr>
         <tr><td>Phone-to-phone sharing</td><td><span class="tag stay">phones only</span> Straight between the family's phones (WebRTC, paired by QR), or as an encrypted field file. Signalling is the QR codes themselves; no server sees the field.</td><td class="mono">family/live.ts · family/file.ts</td></tr>
         <tr><td>Offline licence</td><td><span class="tag out">on switch-on</span> The licence key and a code made from a random phone id, to count seats; again only to renew a switch-on or free a seat. A weekly refund check sends the licence id only.</td><td class="mono">licence.ts · api/licence</td></tr>
-        <tr><td>Your own AI key</td><td><span class="tag stay">phone only</span> Kept in <code>meta</code> (never syncs, not exported, not sent phone to phone). With it, a photo goes from the phone straight to OpenRouter; our server isn't asked.</td><td class="mono">own-key.ts · core/photo-check</td></tr>
-        <tr><td>Photo-check limit</td><td><span class="tag out">server</span> An HMAC of the connection's address and a count, kept for the window only.</td><td class="mono">server/rate.ts</td></tr>
+        <tr><td>Your own AI key</td><td><span class="tag stay">phone only</span> Kept in <code>meta</code> (never syncs, not exported, not sent phone to phone). With it, a photo you ask about goes from the phone straight to OpenRouter; we run no AI and never see it. Without it, no photo leaves the phone.</td><td class="mono">own-key.ts · core/photo-check</td></tr>
         <tr><td>Analytics</td><td><span class="tag out">after yes</span> Named events, kinds and counts, cleaned paths, EU.</td><td class="mono">analytics.ts</td></tr>
         <tr><td>Share card</td><td><span class="tag stay">phone</span> Drawn on a canvas on the phone.</td><td class="mono">share-card.ts</td></tr>
       </table>
@@ -588,12 +580,11 @@
     session: { x: 40, y: 530, w: 210, h: 66, t: "localStorage", s: "session · consent" },
     sw:      { x: 280, y: 530, w: 220, h: 66, t: "Service worker", s: "offline shell · push → note" },
     sync:    { x: 530, y: 530, w: 220, h: 66, t: "SyncEngine", s: "push · pull · last write wins" },
-    diagnose:{ x: 806, y: 120, w: 158, h: 66, t: "/api/diagnose", s: "server-side keys" },
     tick:    { x: 806, y: 300, w: 158, h: 66, t: "/api/push/tick", s: "cron · web-push" },
     ingest:  { x: 806, y: 560, w: 158, h: 66, t: "/ingest/*", s: "rewrite → PostHog" },
     meteo:   { x: 1008, y: 60, w: 164, h: 56, t: "Open-Meteo", s: "forecast · climate" },
     osm:     { x: 1008, y: 128, w: 164, h: 56, t: "Nominatim", s: "place names (OSM)" },
-    groq:    { x: 1008, y: 196, w: 164, h: 56, t: "Vision model", s: "Groq · OpenRouter" },
+    groq:    { x: 1008, y: 196, w: 164, h: 56, t: "OpenRouter", s: "the family's own key" },
     supa:    { x: 1008, y: 272, w: 164, h: 128, t: "Supabase", s: "Auth · uchi_rows" },
     push:    { x: 1008, y: 420, w: 164, h: 56, t: "Push service", s: "FCM · APNs" },
     hass:    { x: 1008, y: 488, w: 164, h: 56, t: "Home Assistant", s: "or a BLE sensor" },
@@ -634,7 +625,7 @@
   // Faint static wiring
   const eg = $("#edges");
   [["screens","hooks"],["hooks","idb"],["screens","repo"],["repo","idb"],["workers","repo"],["rules","repo"],["content","rules"],
-   ["workers","meteo"],["sync","supa"],["sync","idb"],["sw","idb"],["screens","diagnose"],["diagnose","groq"],["tick","supa"],
+   ["workers","meteo"],["sync","supa"],["sync","idb"],["sw","idb"],["screens","groq"],["tick","supa"],
    ["tick","push"],["push","sw"],["workers","hass"],["screens","ingest"],["ingest","posthog"],["screens","osm"],["session","idb"]]
     .forEach(([a, b]) => el("path", { d: curve(N[a], N[b], 0.06), class: "edge" }, eg));
 
@@ -699,13 +690,12 @@
     },
     {
       name: "Something looks wrong?",
-      intro: "The vision model can only choose from the crop's curated problems. With no key or no network, plain rules narrow the same list.",
+      intro: "We run no AI. With the family's own key, the phone asks the model itself, and the model can only choose from the crop's curated problems. With no key or no network, plain rules narrow the same list.",
       steps: [
-        ["screens", "diagnose", "The photo is shrunk to 768 px on the phone, then POSTed with the symptoms. Same origin, 8 per 10 min."],
-        ["content", "diagnose", "The route loads the crop's <b>curated problems</b> with <code>cropById</code>."],
-        ["diagnose", "groq", "Groq (Llama 4 Scout), otherwise OpenRouter. The key stays on the server."],
-        ["groq", "diagnose", "Returns ids from that list only. Anything else is dropped."],
-        ["diagnose", "screens", "\"Most likely…\", \"It could also be…\", never a percentage. Fixes start with the gentlest. The photo isn't kept."],
+        ["content", "screens", "The crop's <b>curated problems</b>, with <code>cropById</code>. The question is written by <code>core/photo-check</code>."],
+        ["screens", "groq", "The photo, shrunk to 768 px on the phone, goes straight to OpenRouter with the family's key (<code>lib/own-key.ts</code>). Never through our server."],
+        ["groq", "screens", "Only ids from that list are kept (<code>readPhotoAnswer</code>); anything else is dropped, and the model's own words aren't shown."],
+        ["rules", "screens", "\"Most likely…\", \"It could also be…\", never a percentage. Fixes start with the gentlest."],
         ["rules", "screens", "<b>Fallback</b>: <code>lib/diagnose.ts</code> matches symptom chips to words in each problem."],
       ],
     },

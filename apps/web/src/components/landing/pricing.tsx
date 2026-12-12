@@ -91,7 +91,7 @@ export function Pricing() {
             <Row>Spaces, plants, today&apos;s jobs and the journal</Row>
             <Row>Local seasons and recipes</Row>
             <Row>Frost, heat and rain notices</Row>
-            <Row>The plant photo check</Row>
+            <Row>The plant photo check, with your own AI key</Row>
             <Row>Notes even when the app is closed</Row>
             <Row yes={false}>Grow all year, sensors, family sharing</Row>
           </ul>
@@ -131,7 +131,8 @@ export function Pricing() {
             <Row>
               Phone-to-phone sharing: pair once by scanning a code, then catch up on the same Wi-Fi by scanning each other&apos;s codes, or by a field file
             </Row>
-            <Row yes={false}>The plant photo check, notes while the app is closed, sharing away from home</Row>
+            <Row>The plant photo check, with your own AI key</Row>
+            <Row yes={false}>Notes while the app is closed, sharing away from home</Row>
           </ul>
           <button type="button" disabled aria-describedby="pay-soon" className={soon}>
             Buy Offline

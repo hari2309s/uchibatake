@@ -9,9 +9,9 @@ never have grown anything.
 
 - pnpm monorepo: `apps/web` (Next.js 16, React 19, Tailwind 4, TypeScript), `packages/*` for shared code.
 - Local-first: data lives on the device (IndexedDB via Dexie); sync to Supabase is a later, opt-in phase.
-- Weather + climate normals: Open-Meteo (free, no key). AI (plant diagnosis only): free Groq/OpenRouter
-  vision models, called from a server route. Our keys never reach the client or the bundle. A family's own
-  key (bring your own key, `lib/own-key.ts`) stays on their phone and goes only to the provider they chose.
+- Weather + climate normals: Open-Meteo (free, no key). AI (plant photo check only): bring your own key.
+  We run no AI and hold no AI keys. A family's own key (`lib/own-key.ts`) stays on their phone and goes only
+  to the provider they chose, straight from the phone; the model picks only from curated problems.
 - `apps/web/AGENTS.md`: this Next.js has breaking changes — read `node_modules/next/dist/docs/` before
   using routing/data APIs.
 - Reference implementation for proven patterns (Dexie repo/hooks, LWW sync, Supabase auth, PWA/service

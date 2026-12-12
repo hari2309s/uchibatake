@@ -7,9 +7,10 @@
  * - preview: before payments open. Everything that's built, as today.
  * - trial: 14 days of Field+, no card.
  * - field / field-plus: the subscriptions.
- * - offline: paid once, no account. Everything that runs on the phone; nothing that
- *   needs our servers (the plant photo check, notes while the app is closed, sharing
- *   through the server). Family sharing is phone to phone instead (at home).
+ * - offline: paid once, no account. Everything that runs on the phone (the plant photo
+ *   check too: it uses the family's own AI key, from the phone); nothing that needs our
+ *   servers (notes while the app is closed, sharing through the server). Family sharing
+ *   is phone to phone instead (at home).
  * - lapsed: after a trial or a subscription ends. The field stays readable on the
  *   phone; adding to it needs a plan.
  */
@@ -20,7 +21,7 @@ export type Plan = (typeof PLANS)[number];
 export const FEATURES = [
   /** Adding and changing things: spaces, plants, jobs, journal, harvests. */
   "edit",
-  /** The AI plant photo check (a server route). */
+  /** The AI plant photo check, with the family's own key, from the phone (we run no AI). */
   "photo-check",
   /** The daily note while the app is closed (Web Push, a server cron). */
   "closed-app-notes",
@@ -40,7 +41,7 @@ export type Feature = (typeof FEATURES)[number];
 const ALL_BUILT: Feature[] = ["edit", "photo-check", "closed-app-notes", "microclimates", "sensors", "share-server", "share-phone"];
 const FIELD: Feature[] = ["edit", "photo-check", "closed-app-notes"];
 const FIELD_PLUS: Feature[] = [...FIELD, "microclimates", "sensors", "fish", "share-server"];
-const OFFLINE: Feature[] = ["edit", "microclimates", "sensors", "fish", "share-phone"];
+const OFFLINE: Feature[] = ["edit", "photo-check", "microclimates", "sensors", "fish", "share-phone"];
 
 export const INCLUDES: Record<Plan, readonly Feature[]> = {
   preview: ALL_BUILT,
@@ -66,7 +67,6 @@ export const PLAN_NAMES: Record<Plan, string> = {
 
 /** What Offline leaves out, and why, in words. */
 const NOT_OFFLINE: Partial<Record<Feature, string>> = {
-  "photo-check": "The plant photo check needs our servers, so Offline doesn't include it. Field and Field+ do.",
   "closed-app-notes": "Notes while the app is closed need our servers, so Offline doesn't include them. Field and Field+ do.",
   "share-server": "Sharing between phones away from home needs an account (Field+). With Offline, phones share at home, phone to phone.",
 };
@@ -94,9 +94,9 @@ export const FEATURE_NAMES: Record<Feature, string> = {
 /**
  * What a plan may talk to over the network. Offline means it: no analytics or flags, no
  * account or sync, no push. The weather (Open-Meteo, the rough area only) is fetched when
- * there's a connection, and the licence's refund check (its id only) now and then. If the
- * family adds its own AI key, the plant photo check goes from the phone straight to that
- * provider (apps/web/src/lib/own-key.ts), never to our server.
+ * there's a connection, and the licence's refund check (its id only) now and then. The
+ * plant photo check, on every plan, goes from the phone straight to the provider of the
+ * family's own AI key (apps/web/src/lib/own-key.ts), never to our server.
  */
 export interface Network {
   analytics: boolean;

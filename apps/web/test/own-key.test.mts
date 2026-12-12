@@ -68,7 +68,7 @@ test("own key: never in Export my field (nor a family file)", async () => {
   }
 });
 
-test("own key: the photo goes straight to OpenRouter with the family's key, never to our server", async () => {
+test("own key: the photo goes straight to OpenRouter with the family's key, never to our server (there is none for it)", async () => {
   const kale = cropById("kale")!;
   const [first, second] = kale.problems!;
   const own = { provider: "openrouter" as const, key: KEY };
@@ -94,12 +94,13 @@ test("own key: the photo goes straight to OpenRouter with the family's key, neve
       assert.deepEqual(calls.map((c) => c.url), ["https://openrouter.ai/api/v1/chat/completions"]);
     }
   );
-  // Without a key: our server, as before.
+  // Without a key: the rules, on the phone. Nothing is asked of anyone (we run no AI).
   await withFetch(
     () => Response.json({ likely: first.id, also: [], seen: null }),
     async (calls) => {
-      await diagnose("kale", [], "data:image/jpeg;base64,AAAA");
-      assert.deepEqual(calls.map((c) => c.url), ["/api/diagnose"]);
+      const d = await diagnose("kale", ["holes"], "data:image/jpeg;base64,AAAA", null);
+      assert.equal(d.by, "symptoms");
+      assert.equal(calls.length, 0);
     }
   );
 });

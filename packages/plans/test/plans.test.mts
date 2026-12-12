@@ -5,11 +5,12 @@ test("plans match what's sold: Field, Field+ (the trial too), Offline", () => {
   assert.deepEqual([...INCLUDES.field].sort(), ["closed-app-notes", "edit", "photo-check"]);
   assert.deepEqual([...INCLUDES["field-plus"]].sort(), ["closed-app-notes", "edit", "fish", "microclimates", "photo-check", "sensors", "share-server"]);
   assert.deepEqual(INCLUDES.trial, INCLUDES["field-plus"]);
-  assert.deepEqual([...INCLUDES.offline].sort(), ["edit", "fish", "microclimates", "sensors", "share-phone"]);
+  assert.deepEqual([...INCLUDES.offline].sort(), ["edit", "fish", "microclimates", "photo-check", "sensors", "share-phone"]);
 });
 
 test("Offline: everything that runs on the phone, nothing that needs our servers", () => {
-  for (const f of ["photo-check", "closed-app-notes", "share-server"] as const) assert.equal(can("offline", f), false, f);
+  for (const f of ["closed-app-notes", "share-server"] as const) assert.equal(can("offline", f), false, f);
+  assert.equal(can("offline", "photo-check"), true, "the photo check uses the family's own key, not our servers");
   for (const f of ["edit", "microclimates", "sensors"] as const) assert.equal(can("offline", f), true, f);
   assert.deepEqual(networkFor("offline"), { analytics: false, accounts: false, push: false, weather: true, licenceCheck: true });
 });
@@ -22,7 +23,7 @@ test("before payments open, everything built stays open; after a plan ends, the 
 });
 
 test("every missing feature says why, in words; nothing is missing without a reason", () => {
-  assert.equal(whyNot("offline", "photo-check"), "The plant photo check needs our servers, so Offline doesn't include it. Field and Field+ do.");
+  assert.equal(whyNot("offline", "photo-check"), null);
   assert.equal(whyNot("offline", "closed-app-notes"), "Notes while the app is closed need our servers, so Offline doesn't include them. Field and Field+ do.");
   assert.equal(whyNot("field", "sensors"), "Field+ includes sensors.");
   assert.equal(whyNot("trial", "share-phone"), "Sharing phone to phone is part of Offline.");
