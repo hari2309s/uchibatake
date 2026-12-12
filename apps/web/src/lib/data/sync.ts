@@ -85,9 +85,15 @@ export interface SyncStatus {
   note: string | null;
 }
 
-const PUSH_BATCH = 200;
-const PULL_PAGE = 500;
-const MAX_ROUNDS = 50;
+/** How much one run moves: rows per push and per pull, and rounds of each before the run ends. */
+export interface SyncLimits {
+  pushBatch: number;
+  pullPage: number;
+  maxRounds: number;
+  /** Runs one sync() may chain while there's more (a big field arriving): about a million rows. */
+  maxRuns: number;
+}
+const LIMITS: SyncLimits = { pushBatch: 200, pullPage: 500, maxRounds: 50, maxRuns: 40 };
 const REWIND_MS = 5_000;
 
 /** Local row → what's stored in the share. The street address stays on this phone. */
@@ -128,9 +134,19 @@ export class SyncEngine {
     private readonly sharing: () => Promise<Sharing | undefined>,
     /** Checks this account's place in the field before each run; returns it fresh (role changes), or throws "gone". */
     private readonly preflight?: (s: Sharing) => Promise<Sharing>,
-    /** This app's build: rows an older build couldn't read are read again by a newer one. */
-    private readonly build: string = process.env.NEXT_PUBLIC_BUILD ?? "dev"
-  ) {}
+    opts: {
+      /** This app's build: rows an older build couldn't read are read again by a newer one. */
+      build?: string;
+      limits?: Partial<SyncLimits>;
+    } = {}
+  ) {
+    this.build = opts.build ?? process.env.NEXT_PUBLIC_BUILD ?? "dev";
+    this.limits = { ...LIMITS, ...opts.limits };
+  }
+  private readonly build: string;
+  private readonly limits: SyncLimits;
+  /** A run stopped at its limit with rows still to move: sync() runs again straight away. */
+  private more = false;
   /** Rows left out by the last run because this build can't read them. */
   private unreadable = 0;
   /** Whether the last run moved this phone's stamps back to the server's time (its clock is ahead). */
@@ -156,12 +172,16 @@ export class SyncEngine {
     }
     this.running = (async () => {
       try {
+        // Calls made meanwhile always run again; a run that stopped at its limit (a big field) runs
+        // again up to maxRuns: so one sync() brings a whole field, as joining and moving phones expect.
+        let runs = 0;
         do {
           this.again = false;
+          this.more = false;
           const locks = typeof navigator !== "undefined" ? navigator.locks : undefined;
           if (locks) await locks.request(`uchibatake-sync-${this.db.name}`, () => this.runOnce());
           else await this.runOnce();
-        } while (this.again);
+        } while (this.again || (this.more && ++runs < this.limits.maxRuns));
       } finally {
         this.running = null;
       }
@@ -190,6 +210,7 @@ export class SyncEngine {
       if (this.unreadable) await setMeta(this.db, WAITING_KEY, this.build);
       this.set({ state: "idle", note: this.clockAhead ? CLOCK_AHEAD : (await getMeta<string>(this.db, WAITING_KEY)) === this.build ? NEEDS_UPDATE : null });
     } catch (err) {
+      this.more = false; // a failed run waits for the next look, never chains
       const kind = err instanceof RemoteError ? err.kind : "other";
       this.set({
         state: kind === "offline" ? "offline" : "error",
@@ -216,8 +237,12 @@ export class SyncEngine {
       // A helper's changes to other things stay on this phone (the server wouldn't take them).
       if (!canWrite(sharing.role, t)) continue;
       const table = this.table(t);
-      for (let round = 0; round < MAX_ROUNDS; round++) {
-        let rows = await table.where("dirty").equals(1).limit(PUSH_BATCH).toArray();
+      for (let round = 0; ; round++) {
+        if (round === this.limits.maxRounds) {
+          this.more = true;
+          break;
+        }
+        let rows = await table.where("dirty").equals(1).limit(this.limits.pushBatch).toArray();
         if (!rows.length) break;
         try {
           await this.remote.push(sharing.household, rows.map((r) => toRemote(t, r)));
@@ -235,7 +260,7 @@ export class SyncEngine {
           const clean = rows.filter((r, i) => now[i]?.dirty === 1 && now[i]?.updated_at === r.updated_at).map((r) => ({ key: r.id, changes: { dirty: 0 as const } }));
           if (clean.length) await table.bulkUpdate(clean);
         });
-        if (rows.length < PUSH_BATCH) break;
+        if (rows.length < this.limits.pushBatch) break;
       }
     }
   }
@@ -263,8 +288,12 @@ export class SyncEngine {
     const stored = await getMeta<PullCursor>(this.db, CURSOR_KEY);
     let after: PullCursor | null = stored ? { ts: rewind(stored.ts), id: "" } : null;
     let last: PullCursor | null = null;
-    for (let round = 0; round < MAX_ROUNDS; round++) {
-      const rows = await this.remote.pull(household, after, PULL_PAGE);
+    for (let round = 0; ; round++) {
+      if (round === this.limits.maxRounds) {
+        this.more = true;
+        break;
+      }
+      const rows = await this.remote.pull(household, after, this.limits.pullPage);
       if (!rows.length) break;
       const byTable = new Map<SharedTable, RemoteRow[]>();
       for (const r of rows) if ((SHARED_TABLES as readonly string[]).includes(r.tbl)) byTable.set(r.tbl, [...(byTable.get(r.tbl) ?? []), r]);
@@ -295,7 +324,7 @@ export class SyncEngine {
       });
       const tail = rows[rows.length - 1];
       last = after = { ts: tail.server_updated_at, id: tail.id };
-      if (rows.length < PULL_PAGE) break;
+      if (rows.length < this.limits.pullPage) break;
     }
     if (last) await setMeta(this.db, CURSOR_KEY, last);
   }

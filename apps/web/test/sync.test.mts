@@ -156,7 +156,7 @@ test("sync: a row this build can't read waits, Settings says so, and a newer bui
   const sharing: Sharing = { household: "h", role: "owner" };
   const b = new FieldDB(`sync-${++n}`);
   await setMeta(b, "sharing", sharing);
-  const old = new SyncEngine(b, server, async () => sharing, undefined, "build-1");
+  const old = new SyncEngine(b, server, async () => sharing, undefined, { build: "build-1" });
   await old.sync();
   assert.ok(await b.spaces.get("balc"), "what it can read comes in");
   assert.equal(await b.spaces.get("roof"), undefined, "the rooftop waits");
@@ -167,7 +167,7 @@ test("sync: a row this build can't read waits, Settings says so, and a newer bui
   const afters: (PullCursor | null)[] = [];
   const pull = server.pull.bind(server);
   server.pull = async (h, after, limit) => (afters.push(after), pull(h, after, limit));
-  const updated = new SyncEngine(b, server, async () => sharing, undefined, "build-2");
+  const updated = new SyncEngine(b, server, async () => sharing, undefined, { build: "build-2" });
   await updated.sync();
   assert.equal(afters[0], null, "from the start");
   // (This test's build still can't read a rooftop, so it says so again, for its own build.)
@@ -195,4 +195,33 @@ test("sync: a phone whose clock is ahead gets the server's time for its changes,
   await b.engine.sync();
   await a.engine.sync();
   assert.equal((await a.db.spaces.get("balc"))!.name, "The long balcony");
+});
+
+test("sync: a field bigger than one run's limit arrives whole in one sync, both ways", async () => {
+  const server = new FakeServer();
+  const limits = { pushBatch: 3, pullPage: 4, maxRounds: 2 };
+  const sharing: Sharing = { household: "h", role: "owner" };
+  const a = new FieldDB(`sync-${++n}`);
+  await setMeta(a, "sharing", sharing);
+  for (let i = 0; i < 25; i++) await create(a.spaces, space(`s${String(i).padStart(2, "0")}`) as unknown as New<Space>, "h");
+  await new SyncEngine(a, server, async () => sharing, undefined, { limits }).sync();
+  assert.equal(server.rows.size, 25, "every row sent, though one run sends at most 6 a table");
+  assert.equal(await a.spaces.where("dirty").equals(1).count(), 0);
+  const b = new FieldDB(`sync-${++n}`);
+  await setMeta(b, "sharing", sharing);
+  await new SyncEngine(b, server, async () => sharing, undefined, { limits }).sync();
+  assert.equal((await live(b.spaces)).length, 25, "every row taken in, though one run takes at most 8");
+});
+
+test("sync: a failing share never chains runs", async () => {
+  const server = new FakeServer();
+  const a = await phone(server);
+  let pulls = 0;
+  server.pull = async () => {
+    pulls++;
+    throw new RemoteError("offline", "offline");
+  };
+  await a.engine.sync();
+  assert.equal(pulls, 1);
+  assert.equal(a.engine.getStatus().state, "offline");
 });
