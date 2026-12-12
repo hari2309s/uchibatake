@@ -10,7 +10,7 @@ import { Seal } from "@/components/ui/seal";
 import { Column } from "@/components/ui/shell";
 import { Sheet } from "@/components/ui/sheet";
 import { readSession, startGuest } from "@/lib/data/session";
-import { activate, forgetLicence, LICENCE_ON, useLicence, type ActivateResult } from "@/lib/licence";
+import { activate, forgetLicence, LICENCE_ON, licenceDay as day, saveLicenceKey, useLicence, type ActivateResult } from "@/lib/licence";
 import { StatusNote } from "@/components/ui/status-note";
 
 type Problem = Extract<ActivateResult, { ok: false }>;
@@ -33,8 +33,6 @@ function problemWords(p: Problem): string {
       return "That didn't work just now. Try again in a little while.";
   }
 }
-
-const day = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
 /** The Offline licence on this phone: switch it on with a key (or the link from the receipt), see it, take it off. */
 export function LicenceScreen() {
@@ -96,6 +94,12 @@ export function LicenceScreen() {
           <Button variant="accent" onClick={openField}>
             Open my field
           </Button>
+          <div className="flex flex-col gap-1">
+            <button type="button" className="tap min-h-11 self-start text-[16px] text-ink-soft underline underline-offset-4" onClick={() => void saveLicenceKey()}>
+              Save my licence key
+            </button>
+            <p className="text-[15px] leading-normal text-ink-soft">A small text file with the key and its link, for a password manager or somewhere safe.</p>
+          </div>
           <button type="button" className="tap min-h-11 self-start text-[16px] text-ink-soft underline underline-offset-4" onClick={() => setRemoving(true)}>
             Take it off this phone
           </button>

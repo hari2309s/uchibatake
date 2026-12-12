@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { issueActivation, issueLicence, newLicenceId } from "@uchibatake/licence";
 import { expect, test, type Page } from "@playwright/test";
 import { openDemo } from "./helpers";
@@ -32,6 +33,15 @@ test("the Offline licence: paste the key, switch it on, and the app goes offline
   await page.getByRole("button", { name: "Switch on Offline" }).click();
   await expect(page.getByText("Offline is on for this phone. It works with no connection from now on.")).toBeVisible();
   await expect(page.getByText("For up to 5 phones in your household. Bought 5 December 2026. Updates included.")).toBeVisible();
+
+  // The key can be saved as a text file, with the link that switches it on.
+  const saving = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Save my licence key" }).click();
+  const file = await saving;
+  expect(file.suggestedFilename()).toBe("Uchibatake licence.txt");
+  const text = await readFile((await file.path())!, "utf8");
+  expect(text).toContain(`\n${key}\n`);
+  expect(text).toContain(`/licence#${key}`);
 
   // What Offline leaves out, each said where it would be.
   await page.goto("/plants/demo-kale/check");

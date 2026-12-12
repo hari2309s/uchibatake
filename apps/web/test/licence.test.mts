@@ -218,3 +218,19 @@ test("licence: Offline mode holds even in a build that can't check licences (ser
     process.env.NEXT_PUBLIC_LICENCE_ACTIVATION_PUBLIC_KEY = kept;
   }
 });
+
+test("licence: the saved key is plain text with the key, its link and what it's for, and nothing about this phone", async () => {
+  fresh();
+  const text = L.licenceKeyText(key, { v: 1, ...licence }, "https://uchibatake.app");
+  const lines = text.split("\n");
+  assert.equal(lines[3], key, "the key on a line of its own");
+  assert.ok(lines.includes(`https://uchibatake.app/licence#${key}`), "the link that switches it on");
+  assert.ok(text.includes("For up to 5 phones in your household. Bought 5 December 2026."));
+  assert.equal(L.licenceKeyText(key, { v: 1, ...licence, seats: 1 }, "https://x").includes("1 phone in"), true);
+  reply = server();
+  await L.activate(key);
+  assert.ok(!text.includes(store.get("uchibatake-device")!), "not this phone's id");
+  // A licence that doesn't check out here isn't offered for saving.
+  keep({ key, activation: "nonsense" });
+  assert.equal(await L.saveLicenceKey(), false);
+});

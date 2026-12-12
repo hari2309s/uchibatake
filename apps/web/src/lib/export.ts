@@ -105,12 +105,3 @@ export async function exportField(db: FieldDB, opts: { photos?: boolean; deletio
   files.unshift({ name: "field.json", data: new TextEncoder().encode(JSON.stringify(data, null, 2)) });
   return zip(files);
 }
-
-export function download(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
-}

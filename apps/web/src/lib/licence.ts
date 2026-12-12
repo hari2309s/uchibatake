@@ -4,6 +4,7 @@ import { findKey, readActivation, readLicence, seatHash, unverifiedActivation, t
 import type { Plan } from "@uchibatake/plans";
 import { useEffect, useState } from "react";
 import { deviceId } from "./sensors/device";
+import { download } from "./download";
 import { LICENCE_STORE, offlineModeChanged } from "./offline-mode";
 import { stopAnalytics } from "./analytics";
 
@@ -188,6 +189,42 @@ async function renewOnce(now: number): Promise<void> {
   else if (r.problem === "refunded") write({ ...s, renewTriedAt: now, checkedAt: now, refunded: true });
   // No connection after all: not a real answer, so the next time online tries again.
   else if (r.problem === "offline") write(s);
+}
+
+/** "5 December 2026": how a licence's dates are written, on the screen and in the saved key. */
+export const licenceDay = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+
+/**
+ * The saved licence key, as a plain text file anyone can open: the key, the link that
+ * switches it on, what it's for. Only the key and what it says: nothing about this phone.
+ */
+export function licenceKeyText(key: string, licence: Licence, origin: string): string {
+  const phones = `${licence.seats} ${licence.seats === 1 ? "phone" : "phones"}`;
+  return [
+    "Uchibatake · Offline licence",
+    "",
+    "Your licence key:",
+    key,
+    "",
+    "To switch it on, open this link on the phone:",
+    `${origin}/licence#${key}`,
+    "Or open Uchibatake, go to Settings › Plan, and paste the key.",
+    "",
+    `For up to ${phones} in your household. Bought ${licenceDay(licence.issued)}. Updates included.`,
+    "",
+    `Keep it somewhere safe and private, like a password manager: anyone with the key could use one of its ${phones}.`,
+    "",
+  ].join("\n");
+}
+
+/** Saves this phone's licence key as a text file (only a licence that checks out). False if there's none. */
+export async function saveLicenceKey(): Promise<boolean> {
+  const s = read();
+  const state = await licenceState();
+  if (!s || state.kind !== "active") return false;
+  const key = findKey(s.key) ?? s.key;
+  download(new Blob([licenceKeyText(key, state.licence, location.origin)], { type: "text/plain;charset=utf-8" }), "Uchibatake licence.txt");
+  return true;
 }
 
 /** Takes the licence off this phone (its seat stays counted: phones can't free one offline). */

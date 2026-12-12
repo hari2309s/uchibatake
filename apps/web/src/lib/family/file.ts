@@ -1,3 +1,4 @@
+import { download } from "../download";
 import { exportField } from "../export";
 import { applyField, readFieldZip, type ImportResult } from "../field-import";
 import { lock, unlock } from "./keys";
@@ -62,11 +63,6 @@ export async function shareFile(file: File): Promise<"shared" | "saved" | "cance
       if ((e as Error).name === "AbortError") return "cancelled";
     }
   }
-  const url = URL.createObjectURL(file);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = file.name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  download(file, file.name);
   return "saved";
 }
