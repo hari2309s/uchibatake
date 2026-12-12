@@ -34,6 +34,8 @@ test("settings: the theme button in the header cycles, and the page follows", as
 
 test("settings: the note can come once a week, on a chosen day, and Profile says so", async ({ page, context }) => {
   await context.grantPermissions(["notifications"]);
+  // Headless Chromium says notes aren't allowed even when granted, so the page is told they are.
+  await page.addInitScript(() => Object.defineProperty(Notification, "permission", { get: () => "granted" }));
   await openDemo(page);
   await page.goto("/settings");
   await tap(page.getByRole("radio", { name: "Once a week" }));
@@ -42,5 +44,5 @@ test("settings: the note can come once a week, on a chosen day, and Profile says
   await expect(page.getByRole("radio", { name: "Once a week" })).toBeChecked();
   await expect(page.getByLabel("Day of the week")).toHaveValue("6");
   await page.goto("/profile");
-  await expect(page.getByText(/^Saturdays, \d\d:\d\d$/)).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Reminders Saturdays, \d\d:\d\d$/ })).toBeVisible();
 });

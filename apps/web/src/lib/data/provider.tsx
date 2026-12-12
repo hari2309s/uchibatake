@@ -6,6 +6,7 @@ import { BrokenEnso } from "@/components/ui/enso";
 import { Column } from "@/components/ui/shell";
 import { isoDate } from "@uchibatake/core/dates";
 import { openFieldDB, type FieldDB } from "./db";
+import { ensureDemo } from "../demo/story";
 import { create, live } from "./repo";
 import { readSession, subscribeSession, type Session } from "./session";
 import type { Household } from "@uchibatake/core/types";
@@ -35,11 +36,7 @@ export function useSession(): Session | null | undefined {
  * household id is fixed, so two runs at once (StrictMode, two tabs) make one.
  */
 async function ensureHousehold(db: FieldDB, session: Session): Promise<string> {
-  if (session.kind === "demo") {
-    // The demo's story is loaded only when it's first opened: guests and accounts never need it.
-    if (!(await live(db.households))[0]) await (await import("../demo/seed")).seedDemo(db);
-    return (await live(db.households))[0].id;
-  }
+  if (session.kind === "demo") return ensureDemo(db);
   const id = session.id;
   await db.transaction("rw", db.households, async () => {
     if ((await live(db.households))[0]) return;

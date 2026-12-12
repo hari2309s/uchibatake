@@ -23,6 +23,6 @@ test("moving phones: export on one, bring the field on a new phone's first step,
   await expect(phone.getByText("Your field is here. Opening it…")).toBeVisible();
   await expect(phone.getByRole("heading", { name: "Late autumn · first frosts" })).toBeVisible({ timeout: 15000 });
   await phone.goto("/spaces");
-  for (const name of ["Back garden", "Back balcony", "Kitchen windowsill"]) await expect(phone.getByRole("link", { name: new RegExp(`^${name}`) })).toBeVisible();
+  for (const name of ["Back garden", "Back balcony", "Kitchen windowsill"]) await expect(phone.getByRole("link", { name: new RegExp(`^${name}(?! pond)`) })).toBeVisible();
   await fresh.close();
 });

@@ -201,3 +201,23 @@ test("notices: two quick ticks both land", async () => {
   const after = (await db.notices.get(n.id))!;
   assert.ok(after.checklist.every((c) => c.done_at), "both ticked");
 });
+
+test("demo: a demo opened before the pond gets the new story, once", async () => {
+  const { ensureDemo, DEMO_STORY } = await import("../src/lib/demo/story.ts");
+  const db = await demoDb();
+  // As a demo from before the fish: no story version, no pond, no carp.
+  await db.meta.delete("demoStory");
+  await db.spaces.delete(S.pond);
+  await db.fish.clear();
+  await db.water_checks.clear();
+  await Promise.all([ensureDemo(db), ensureDemo(db)]);
+  assert.equal((await live(db.households)).length, 1);
+  assert.ok(await db.spaces.get(S.pond), "the pond is back");
+  assert.equal((await live(db.fish))[0]?.count, 8);
+  assert.ok((await live(db.water_checks)).length > 0);
+  assert.equal((await db.meta.get("demoStory"))?.value, DEMO_STORY);
+  // Up to date: the family's own changes stay.
+  await update(db.fish, "demo-fish-carp", { count: 7 });
+  await ensureDemo(db);
+  assert.equal((await db.fish.get("demo-fish-carp"))!.count, 7);
+});

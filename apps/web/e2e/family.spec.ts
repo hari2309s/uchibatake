@@ -79,7 +79,7 @@ test("family phones: a new phone joins by codes, connects at home and gets the w
   await expect(rosies.getByRole("heading", { name: "Late autumn · first frosts" })).toBeVisible({ timeout: 15000 });
   await closeSignInNudge(rosies);
   await rosies.goto("/spaces");
-  for (const name of ["Back garden", "Back balcony", "Kitchen windowsill"]) await expect(rosies.getByRole("link", { name: new RegExp(`^${name}`) })).toBeVisible();
+  for (const name of ["Back garden", "Back balcony", "Kitchen windowsill"]) await expect(rosies.getByRole("link", { name: new RegExp(`^${name}(?! pond)`) })).toBeVisible();
 });
 
 test("family phones: a code that isn't the right one says so", async ({ browser }) => {

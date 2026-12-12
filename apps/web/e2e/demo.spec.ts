@@ -15,7 +15,7 @@ test("browse: spaces → balcony → kale → log a harvest, and the 収 seal st
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Spaces" }).click();
   await expect(page.getByRole("heading", { name: "Your spaces" })).toBeVisible();
   // Role queries skip pages Next keeps mounted but hidden.
-  for (const name of ["Back garden", "Back balcony", "Kitchen windowsill", "Hallway rack", "Kitchen light shelf", "Lean-to greenhouse"]) await expect(page.getByRole("link", { name: new RegExp(`^${name}`) })).toBeVisible();
+  for (const name of ["Back garden", "Back balcony", "Kitchen windowsill", "Hallway rack", "Kitchen light shelf", "Lean-to greenhouse"]) await expect(page.getByRole("link", { name: new RegExp(`^${name}(?! pond)`) })).toBeVisible();
   await noSideScroll(page);
   await page.getByRole("link", { name: /^Back balcony/ }).click();
   await expect(page.getByRole("heading", { name: "Back balcony" })).toBeVisible();
