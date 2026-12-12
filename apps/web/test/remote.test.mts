@@ -29,3 +29,12 @@ test("cancelling open invites: a server without the update says so (schema), not
     (e: unknown) => e instanceof RemoteError && e.kind === "other"
   );
 });
+
+test("the server refusing a phone's clock: says so, with the server's time", async () => {
+  const { supabaseRemote } = await import("../src/lib/data/remote.ts");
+  const sb = { from: () => ({ upsert: async () => ({ error: { code: "P0001", message: "uchi_clock_ahead:1765540000000" } }) }) } as unknown as SupabaseClient;
+  await assert.rejects(
+    () => supabaseRemote(sb).push("h", []),
+    (e: unknown) => e instanceof RemoteError && e.kind === "clock" && e.serverNow === 1765540000000
+  );
+});

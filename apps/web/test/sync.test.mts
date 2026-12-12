@@ -3,7 +3,7 @@ import { assert, test } from "./t.mts";
 import { FieldDB, setMeta } from "../src/lib/data/db.ts";
 import { create, live, update } from "../src/lib/data/repo.ts";
 import type { Household, New, Space } from "@uchibatake/core/types";
-import { canWrite, fromRemote, NEEDS_UPDATE, RemoteError, SyncEngine, toRemote, type PullCursor, type Remote, type RemoteRow, type Sharing } from "../src/lib/data/sync.ts";
+import { canWrite, CLOCK_AHEAD, fromRemote, NEEDS_UPDATE, RemoteError, SyncEngine, toRemote, type PullCursor, type Remote, type RemoteRow, type Sharing } from "../src/lib/data/sync.ts";
 import { space } from "./make.mts";
 
 /** An in-memory share that behaves like the server: newest updated_at wins; pulls in server order. */
@@ -11,8 +11,11 @@ class FakeServer implements Remote {
   rows = new Map<string, RemoteRow>();
   private clock = 0;
   offline = false;
+  /** Like the server (migration 20261212200000): refuses rows stamped more than 10 minutes after its time. */
+  now: number | null = null;
   async push(_household: string, rows: Omit<RemoteRow, "server_updated_at">[]) {
     if (this.offline) throw new RemoteError("offline", "offline");
+    if (this.now !== null && rows.some((r) => r.updated_at > this.now! + 600_000)) throw new RemoteError(`uchi_clock_ahead:${this.now}`, "clock", this.now);
     for (const r of rows) {
       const key = `${r.tbl}|${r.id}`;
       const prev = this.rows.get(key);
@@ -169,4 +172,27 @@ test("sync: a row this build can't read waits, Settings says so, and a newer bui
   assert.equal(afters[0], null, "from the start");
   // (This test's build still can't read a rooftop, so it says so again, for its own build.)
   assert.equal(updated.getStatus().note, NEEDS_UPDATE);
+});
+
+test("sync: a phone whose clock is ahead gets the server's time for its changes, and Settings says why", async () => {
+  const server = new FakeServer();
+  server.now = Date.now();
+  const a = await phone(server);
+  const b = await phone(server);
+  const day = 24 * 3_600_000;
+  // Made on a phone whose clock is a day ahead.
+  const row = { ...space("balc", { name: "Balcony" }), household_id: "h", created_at: server.now + day, updated_at: server.now + day, dirty: 1 as const };
+  await a.db.spaces.add(row);
+  await a.engine.sync();
+  assert.equal(a.engine.getStatus().state, "idle", "shared, not stuck");
+  assert.equal(a.engine.getStatus().note, CLOCK_AHEAD);
+  const mine = (await a.db.spaces.get("balc"))!;
+  assert.equal(mine.updated_at, server.now, "the server's time");
+  assert.equal(mine.dirty, 0);
+  // Another phone's later edit (by real time) now wins, as it should.
+  await b.engine.sync();
+  await update(b.db.spaces, "balc", { name: "The long balcony" });
+  await b.engine.sync();
+  await a.engine.sync();
+  assert.equal((await a.db.spaces.get("balc"))!.name, "The long balcony");
 });

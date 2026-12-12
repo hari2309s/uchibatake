@@ -44,6 +44,7 @@ export const LAST_SHARED_KEY = "lastSharedAt";
 const CURSOR_KEY = "shareCursor";
 /** The build that left rows out because it couldn't read them; a different build reads everything again. */
 const WAITING_KEY = "shareWaiting";
+export const CLOCK_AHEAD = "This phone's clock is ahead, so its changes were given the server's time. Setting the date and time to automatic keeps the family's changes in order.";
 export const NEEDS_UPDATE = "Some of the family's changes need a newer Uchibatake. Update the app to see them.";
 
 export interface PullCursor {
@@ -69,7 +70,9 @@ export interface Remote {
 export class RemoteError extends Error {
   constructor(
     message: string,
-    readonly kind: "offline" | "auth" | "schema" | "gone" | "other"
+    readonly kind: "offline" | "auth" | "schema" | "gone" | "clock" | "other",
+    /** "clock": the server's own time (ms), when it refused rows stamped too far ahead of it. */
+    readonly serverNow?: number
   ) {
     super(message);
   }
@@ -130,6 +133,8 @@ export class SyncEngine {
   ) {}
   /** Rows left out by the last run because this build can't read them. */
   private unreadable = 0;
+  /** Whether the last run moved this phone's stamps back to the server's time (its clock is ahead). */
+  private clockAhead = false;
 
   getStatus = (): SyncStatus => this.status;
 
@@ -171,6 +176,7 @@ export class SyncEngine {
     try {
       this.moved = 0;
       this.unreadable = 0;
+      this.clockAhead = false;
       if (this.preflight) sharing = await this.preflight(sharing);
       // An earlier build left rows out: this one may read them, so read the share again from the start.
       const waiting = await getMeta<string>(this.db, WAITING_KEY);
@@ -182,7 +188,7 @@ export class SyncEngine {
       await setMeta(this.db, LAST_SHARED_KEY, Date.now());
       if (this.moved) this.lastMovedAt = Date.now();
       if (this.unreadable) await setMeta(this.db, WAITING_KEY, this.build);
-      this.set({ state: "idle", note: (await getMeta<string>(this.db, WAITING_KEY)) === this.build ? NEEDS_UPDATE : null });
+      this.set({ state: "idle", note: this.clockAhead ? CLOCK_AHEAD : (await getMeta<string>(this.db, WAITING_KEY)) === this.build ? NEEDS_UPDATE : null });
     } catch (err) {
       const kind = err instanceof RemoteError ? err.kind : "other";
       this.set({
@@ -211,9 +217,18 @@ export class SyncEngine {
       if (!canWrite(sharing.role, t)) continue;
       const table = this.table(t);
       for (let round = 0; round < MAX_ROUNDS; round++) {
-        const rows = await table.where("dirty").equals(1).limit(PUSH_BATCH).toArray();
+        let rows = await table.where("dirty").equals(1).limit(PUSH_BATCH).toArray();
         if (!rows.length) break;
-        await this.remote.push(sharing.household, rows.map((r) => toRemote(t, r)));
+        try {
+          await this.remote.push(sharing.household, rows.map((r) => toRemote(t, r)));
+        } catch (err) {
+          // The server refused stamps too far ahead of its own time (this phone's clock): move them
+          // back to the server's time, and send once more.
+          if (!(err instanceof RemoteError && err.kind === "clock" && err.serverNow !== undefined)) throw err;
+          rows = await this.restamp(t, rows, err.serverNow);
+          this.clockAhead = true;
+          await this.remote.push(sharing.household, rows.map((r) => toRemote(t, r)));
+        }
         this.moved += rows.length;
         await this.db.transaction("rw", table, async () => {
           const now = await table.bulkGet(rows.map((r) => r.id));
@@ -223,6 +238,25 @@ export class SyncEngine {
         if (rows.length < PUSH_BATCH) break;
       }
     }
+  }
+
+  /** Rows stamped after `serverNow` get the server's time instead (only if unchanged since read). The rows as they now are. */
+  private async restamp(t: SharedTable, rows: Row[], serverNow: number): Promise<Row[]> {
+    const table = this.table(t);
+    return this.db.transaction("rw", table, async () => {
+      const now = await table.bulkGet(rows.map((r) => r.id));
+      const out: Row[] = [];
+      for (let i = 0; i < rows.length; i++) {
+        const cur = now[i];
+        if (!cur) continue;
+        if (cur.dirty === 1 && cur.updated_at > serverNow) {
+          const fixed = { ...cur, updated_at: serverNow, ...(cur.deleted_at && cur.deleted_at > serverNow ? { deleted_at: serverNow } : {}) };
+          await table.put(fixed);
+          out.push(fixed);
+        } else out.push(cur);
+      }
+      return out;
+    });
   }
 
   private async pull(household: string): Promise<void> {

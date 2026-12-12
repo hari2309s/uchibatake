@@ -74,6 +74,10 @@ select t.ok((select data->>'name' from public.uchi_rows where id = 's1') = 'The 
 update public.uchi_rows set household_id = 'elsewhere', updated_at = 6 where id = 's1';
 select t.ok((select household_id from public.uchi_rows where id = 's1') = 'f1', 'a row can''t be moved to another field');
 select t.ok((select updated_by from public.uchi_rows where id = 's1') = :'sam', 'the server records who wrote it');
+select t.fails($$update public.uchi_rows set updated_at = (extract(epoch from now()) * 1000)::bigint + 86400000 where id = 's1'$$, 'a write stamped a day ahead (a phone''s clock) is refused', 'uchi_clock_ahead');
+select t.fails($$insert into public.uchi_rows (household_id, tbl, id, data, updated_at) values ('f1', 'spaces', 'far', '{}', 9000000000000000)$$, 'a row stamped far in the future can''t hold off everyone''s edits', 'uchi_clock_ahead');
+update public.uchi_rows set data = '{"name": "The long balcony", "sort": 0}', updated_at = (extract(epoch from now()) * 1000)::bigint + 60000 where id = 's1';
+select t.ok((select data->>'name' from public.uchi_rows where id = 's1') = 'The long balcony', 'a clock a minute ahead is fine');
 
 -- A stranger ------------------------------------------------------------------------
 
