@@ -203,7 +203,14 @@ export class FamilySync {
       p.got += data.byteLength;
       return;
     }
-    const m = JSON.parse(data) as Msg;
+    let m: Msg;
+    try {
+      m = JSON.parse(data) as Msg;
+    } catch {
+      // Not a message this app sends: the connection isn't one to trust.
+      return this.fail(this.trusted ? "broken" : "not-family");
+    }
+    if (!m || typeof m !== "object" || typeof (m as { t?: unknown }).t !== "string") return this.fail(this.trusted ? "broken" : "not-family");
     if (m.t === "bye") return this.fail(m.why);
     if (m.t === "hello") {
       if (m.field !== this.pairing.field) {
@@ -231,7 +238,10 @@ export class FamilySync {
     if (!this.trusted) return this.fail("not-family");
     if (m.t === "have") {
       if (!(SHARED_TABLES as readonly string[]).includes(m.table)) return;
-      this.peerHaves.set(m.table, [...(this.peerHaves.get(m.table) ?? []), ...m.haves]);
+      // Appended in place: a big field comes in many pieces (copying the list each time would slow to a crawl).
+      const haves = this.peerHaves.get(m.table) ?? [];
+      for (const h of Array.isArray(m.haves) ? m.haves : []) haves.push(h);
+      this.peerHaves.set(m.table, haves);
       return;
     }
     if (m.t === "have-end") {
@@ -242,7 +252,9 @@ export class FamilySync {
       if (!(SHARED_TABLES as readonly string[]).includes(m.table) || !Array.isArray(m.rows)) return;
       // Only rows of this family's field, each as this build knows its table (a newer phone's new kinds wait for an update).
       const rows = m.rows.filter((r): r is Row => isRowOf(m.table, r) && r.household_id === this.pairing.field);
-      this.incoming.set(m.table, [...(this.incoming.get(m.table) ?? []), ...rows]);
+      const list = this.incoming.get(m.table) ?? [];
+      for (const r of rows) list.push(r);
+      this.incoming.set(m.table, list);
       return;
     }
     if (m.t === "photo") {

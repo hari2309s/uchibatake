@@ -296,7 +296,11 @@ export class SyncEngine {
       const rows = await this.remote.pull(household, after, this.limits.pullPage);
       if (!rows.length) break;
       const byTable = new Map<SharedTable, RemoteRow[]>();
-      for (const r of rows) if ((SHARED_TABLES as readonly string[]).includes(r.tbl)) byTable.set(r.tbl, [...(byTable.get(r.tbl) ?? []), r]);
+      for (const r of rows) if ((SHARED_TABLES as readonly string[]).includes(r.tbl)) {
+          const list = byTable.get(r.tbl);
+          if (list) list.push(r);
+          else byTable.set(r.tbl, [r]);
+        }
       await this.db.transaction("rw", SHARED_TABLES.map((t) => this.table(t)), async () => {
         for (const [t, list] of byTable) {
           const table = this.table(t);

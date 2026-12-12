@@ -65,24 +65,21 @@ test("import: a file that isn't a field says so", async () => {
   assert.deepEqual(await importField(to, new Blob(["hello"])), { ok: false, problem: "not-a-field" });
 });
 
-test("unzip: reads the export's stored files, and deflated ones (a ZIP made again elsewhere)", async () => {
-  const files = await unzip(await exportField(await demo()));
-  assert.ok(files!.get("field.json")!.length > 1000);
-  // A one-file ZIP with a deflated entry, made here by hand.
-  const text = new TextEncoder().encode('{"hello":"field"}'.repeat(20));
-  const deflated = new Uint8Array(await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer());
+/** A one-file ZIP with a deflated entry, made here by hand; `says` is the unpacked size it claims. */
+async function deflatedZip(text: Uint8Array, says = text.length): Promise<Blob> {
+  const deflated = new Uint8Array(await new Response(new Blob([text as BlobPart]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer());
   const name = new TextEncoder().encode("a.json");
   const local = new DataView(new ArrayBuffer(30));
   local.setUint32(0, 0x04034b50, true);
   local.setUint16(8, 8, true);
   local.setUint32(18, deflated.length, true);
-  local.setUint32(22, text.length, true);
+  local.setUint32(22, says, true);
   local.setUint16(26, name.length, true);
   const cen = new DataView(new ArrayBuffer(46));
   cen.setUint32(0, 0x02014b50, true);
   cen.setUint16(10, 8, true);
   cen.setUint32(20, deflated.length, true);
-  cen.setUint32(24, text.length, true);
+  cen.setUint32(24, says, true);
   cen.setUint16(28, name.length, true);
   const end = new DataView(new ArrayBuffer(22));
   end.setUint32(0, 0x06054b50, true);
@@ -90,7 +87,21 @@ test("unzip: reads the export's stored files, and deflated ones (a ZIP made agai
   end.setUint16(10, 1, true);
   end.setUint32(12, 46 + name.length, true);
   end.setUint32(16, 30 + name.length + deflated.length, true);
-  const zipped = new Blob([local.buffer, name, deflated, cen.buffer, name, end.buffer] as BlobPart[]);
+  return new Blob([local.buffer, name, deflated, cen.buffer, name, end.buffer] as BlobPart[]);
+}
+
+test("unzip: a file that unpacks to more than it says (a ZIP bomb) is refused, not unpacked", async () => {
+  const zeros = new Uint8Array(5_000_000);
+  assert.equal(await unzip(await deflatedZip(zeros, 1000)), null);
+  assert.equal((await unzip(await deflatedZip(zeros)))!.get("a.json")!.length, 5_000_000, "honest about its size: fine");
+});
+
+test("unzip: reads the export's stored files, and deflated ones (a ZIP made again elsewhere)", async () => {
+  const files = await unzip(await exportField(await demo()));
+  assert.ok(files!.get("field.json")!.length > 1000);
+  // A one-file ZIP with a deflated entry, made here by hand.
+  const text = new TextEncoder().encode('{"hello":"field"}'.repeat(20));
+  const zipped = await deflatedZip(text);
   const got = await unzip(zipped);
   assert.equal(new TextDecoder().decode(got!.get("a.json")), '{"hello":"field"}'.repeat(20));
   assert.equal(await unzip(new Blob(["not a zip"])), null);
