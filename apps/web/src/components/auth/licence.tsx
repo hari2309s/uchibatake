@@ -10,7 +10,7 @@ import { Seal } from "@/components/ui/seal";
 import { Column } from "@/components/ui/shell";
 import { Sheet } from "@/components/ui/sheet";
 import { readSession, startGuest } from "@/lib/data/session";
-import { activate, forgetLicence, LICENCE_ON, licenceDay as day, saveLicenceKey, useLicence, type ActivateResult } from "@/lib/licence";
+import { activate, LICENCE_ON, licenceDay as day, saveLicenceKey, takeOffLicence, useLicence, type ActivateResult } from "@/lib/licence";
 import { StatusNote } from "@/components/ui/status-note";
 
 type Problem = Extract<ActivateResult, { ok: false }>;
@@ -42,6 +42,7 @@ export function LicenceScreen() {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [removing, setRemoving] = useState(false);
+  const [takenOff, setTakenOff] = useState<"freed" | "kept" | null>(null);
 
   // The receipt's link carries the key after "#" (never sent to any server): fill it in, then take it out of the address.
   // Also when the link is opened while this screen is already open (only the part after "#" changes).
@@ -64,7 +65,10 @@ export function LicenceScreen() {
     const r = await activate(key);
     setBusy(false);
     if (!r.ok) setProblem(r);
-    else setKey("");
+    else {
+      setKey("");
+      setTakenOff(null);
+    }
   };
 
   const openField = () => {
@@ -106,6 +110,13 @@ export function LicenceScreen() {
         </div>
       ) : (
         <div className="flex flex-col gap-5 px-8 pt-4">
+          {takenOff ? (
+            <StatusNote>
+              {takenOff === "freed"
+                ? "Taken off this phone. Its place on the licence is free for another phone."
+                : "Taken off this phone. With no connection, it still counts as one of the licence's phones, so switching it on here again is fine."}
+            </StatusNote>
+          ) : null}
           {state.kind === "refunded" ? <p className={`rise ${p}`}>This licence was refunded, so Offline is off on this phone. Your field is still here.</p> : null}
           {state.kind === "invalid" ? <p className={`rise ${p}`}>The licence kept on this phone doesn&apos;t check out here. Paste your key again to switch it on.</p> : null}
           <p className={`rise ${p}`} style={{ "--i": 1 } as React.CSSProperties}>
@@ -121,15 +132,19 @@ export function LicenceScreen() {
       )}
       <Sheet open={removing} onClose={() => setRemoving(false)} title="Take the licence off this phone?">
         <div className="flex flex-col gap-4 px-8 pb-[34px] pt-3">
-          <p className={p}>Your field stays. This phone still counts as one of the licence&apos;s phones, so switching it on here again is fine.</p>
+          <p className={p}>Your field stays. With a connection, this phone&apos;s place on the licence is freed for another phone. Without one, it still counts, and switching it on here again is fine.</p>
           <Button
             variant="outline"
-            onClick={() => {
-              forgetLicence();
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              const r = await takeOffLicence();
+              setBusy(false);
+              setTakenOff(r);
               setRemoving(false);
             }}
           >
-            Take it off
+            {busy ? "Taking it off…" : "Take it off"}
           </Button>
         </div>
       </Sheet>

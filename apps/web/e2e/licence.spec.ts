@@ -82,3 +82,21 @@ test("the Offline licence: a key that isn't ours, and a licence on all its phone
   await page.getByRole("button", { name: "Switch on Offline" }).click();
   await expect(page.getByText("This licence is already on all 5 phones it's for.")).toBeVisible();
 });
+
+test("the Offline licence: taking it off frees this phone's place, and says so", async ({ page }) => {
+  await openDemo(page);
+  await needsTestKey(page);
+  await serverSaysYes(page);
+  let released: { key?: string; seat?: string } | null = null;
+  await page.route("**/api/licence/release", async (route) => {
+    released = route.request().postDataJSON();
+    await route.fulfill({ json: { freed: true } });
+  });
+  await page.getByLabel("Your licence key").fill(key);
+  await page.getByRole("button", { name: "Switch on Offline" }).click();
+  await page.getByRole("button", { name: "Take it off this phone" }).click();
+  await page.getByRole("button", { name: "Take it off", exact: true }).click();
+  await expect(page.getByText("Taken off this phone. Its place on the licence is free for another phone.")).toBeVisible();
+  await expect(page.getByLabel("Your licence key")).toBeVisible();
+  expect(released).toMatchObject({ key });
+});

@@ -227,9 +227,33 @@ export async function saveLicenceKey(): Promise<boolean> {
   return true;
 }
 
-/** Takes the licence off this phone (its seat stays counted: phones can't free one offline). */
+/** Forgets the licence on this phone, without asking the server (its seat stays counted). */
 export function forgetLicence(): void {
   write(null);
+}
+
+/**
+ * "Take it off this phone": with a connection, frees this phone's seat for another phone
+ * (/api/licence/release), then forgets the licence here either way. "freed", or "kept" when
+ * the seat still counts (no connection, or the server couldn't say): switching it on here
+ * again is fine then, and the seller can free it (pnpm licence:seats).
+ */
+export async function takeOffLicence(): Promise<"freed" | "kept"> {
+  const s = read();
+  let freed = false;
+  const licence = s && LICENCE_ON ? await readLicence(s.key, LICENCE_PUBLIC_KEY) : null;
+  if (s && licence && (typeof navigator === "undefined" || navigator.onLine)) {
+    try {
+      const seat = await seatHash(deviceId(), licence.id);
+      const res = await fetch("/api/licence/release", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: s.key, seat }) });
+      // Freed now, or already free: either way this phone holds no seat.
+      freed = res.ok && typeof ((await res.json().catch(() => null)) as { freed?: unknown } | null)?.freed === "boolean";
+    } catch {
+      // No connection after all: the seat stays counted.
+    }
+  }
+  write(null);
+  return freed ? "freed" : "kept";
 }
 
 /** The refund check, when due and online. Quiet: a failed check changes nothing. */

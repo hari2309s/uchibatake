@@ -12,7 +12,8 @@
     "test": "tsx test/run.mts",
     "typecheck": "tsc --noEmit",
     "keygen": "tsx scripts/keygen.mts",
-    "issue": "tsx --env-file-if-exists=../../.env.local scripts/issue.mts"
+    "issue": "tsx --env-file-if-exists=../../.env.local scripts/issue.mts",
+    "seats": "tsx --env-file-if-exists=../../.env.local scripts/seats.mts"
   },
   "devDependencies": {
     "@types/node": "^20.19.43",

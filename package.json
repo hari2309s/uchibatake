@@ -21,7 +21,8 @@
     "e2e:install": "pnpm --filter @uchibatake/web exec playwright install chromium",
     "test:e2e": "pnpm --filter @uchibatake/web test:e2e",
     "licence:keygen": "pnpm --filter @uchibatake/licence keygen",
-    "licence:issue": "pnpm --filter @uchibatake/licence issue"
+    "licence:issue": "pnpm --filter @uchibatake/licence issue",
+    "licence:seats": "pnpm --filter @uchibatake/licence seats"
   },
   "engines": {
     "node": ">=22"

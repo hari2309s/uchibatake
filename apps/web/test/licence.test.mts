@@ -234,3 +234,34 @@ test("licence: the saved key is plain text with the key, its link and what it's 
   keep({ key, activation: "nonsense" });
   assert.equal(await L.saveLicenceKey(), false);
 });
+
+test("licence: taking it off frees this phone's seat when online, and forgets it here either way", async () => {
+  fresh();
+  reply = server();
+  await L.activate(key);
+  asked.length = 0;
+  let sent: { key?: string; seat?: string } | null = null;
+  reply = async (url, body) => {
+    sent = body;
+    return url === "/api/licence/release" ? { status: 200, body: { freed: true } } : "offline";
+  };
+  assert.equal(await L.takeOffLicence(), "freed");
+  assert.deepEqual(asked, ["/api/licence/release"]);
+  assert.deepEqual(sent, { key, seat: await mySeat() }, "the key and this phone's seat, nothing else");
+  assert.equal(offlineMode(), false);
+  assert.equal((await L.licenceState()).kind, "none");
+
+  // No connection, or the server can't say: forgotten here, and the seat still counts.
+  for (const [isOnline, answer] of [[false, null], [true, "offline"], [true, { status: 503, body: { problem: "later" } }]] as const) {
+    fresh();
+    reply = server();
+    await L.activate(key);
+    asked.length = 0;
+    online = isOnline;
+    reply = async () => answer ?? "offline";
+    assert.equal(await L.takeOffLicence(), "kept");
+    assert.equal(asked.length, isOnline ? 1 : 0);
+    assert.equal(offlineMode(), false);
+    online = true;
+  }
+});

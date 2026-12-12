@@ -196,6 +196,7 @@ select t.fails($$select * from public.uchi_push$$, 'phones can''t read the push 
 select t.fails($$select public.uchi_licence_activate('lic_0123456789abcdef', 'seat_0123456789abcdef')$$, 'phones can''t activate a licence directly', 'permission denied');
 select t.fails($$select * from public.uchi_licences$$, 'phones can''t read licences', 'permission denied');
 select t.fails($$select * from public.uchi_licence_seats$$, 'phones can''t read seats', 'permission denied');
+select t.fails($$select public.uchi_licence_release('lic_0123456789abcdef', 'seat_0123456789abcdef')$$, 'phones can''t free a seat directly', 'permission denied');
 
 -- The daily note -------------------------------------------------------------------------
 
@@ -234,6 +235,9 @@ select t.ok(public.uchi_licence_activate('lic_0123456789abcdef', 'seat_aaaaaaaaa
 select t.ok(public.uchi_licence_activate('lic_0123456789abcdef', 'seat_aaaaaaaaaaaaaaaa') = 'ok', 'the same phone again: still ok, no new seat');
 select t.ok(public.uchi_licence_activate('lic_0123456789abcdef', 'seat_bbbbbbbbbbbbbbbb') = 'ok', 'a second phone takes the last seat');
 select t.ok(public.uchi_licence_activate('lic_0123456789abcdef', 'seat_cccccccccccccccc') = 'full', 'a third phone: full');
+select t.ok(public.uchi_licence_release('lic_0123456789abcdef', 'seat_bbbbbbbbbbbbbbbb') = 'freed', 'a phone taken off frees its seat');
+select t.ok(public.uchi_licence_release('lic_0123456789abcdef', 'seat_bbbbbbbbbbbbbbbb') = 'none', 'freeing it again: nothing to free');
+select t.ok(public.uchi_licence_activate('lic_0123456789abcdef', 'seat_cccccccccccccccc') = 'ok', 'the freed seat goes to another phone');
 select t.ok(public.uchi_licence_activate('lic_unknown_000000000', 'seat_aaaaaaaaaaaaaaaa') = 'unknown', 'an unknown licence');
 select t.ok(public.uchi_licence_refunded('lic_0123456789abcdef') = false, 'not refunded');
 update public.uchi_licences set refunded_at = now() where id = 'lic_0123456789abcdef';

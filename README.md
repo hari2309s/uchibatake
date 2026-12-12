@@ -186,6 +186,9 @@ was refunded (the licence id only).
 2. Run `supabase/migrations/20261206000000_uchi_licences.sql`.
 3. Until payments are integrated: `pnpm licence:issue --seats 5` signs a licence, records it, and prints the key
    and its activation link (`--dry-run` to only print).
+4. Phones: "Take it off this phone" frees its place when online. For a phone that can't (lost, reset),
+   `pnpm licence:seats <key or id>` lists a licence's phones, and `--free <seat>` or `--free-all` frees them
+   (needs `SUPABASE_SECRET_KEY` in `.env.local`; run `supabase/migrations/20261212100000_uchi_licence_release.sql`).
 
 Vercel: set the root directory to `apps/web`, add the two `NEXT_PUBLIC_SUPABASE_*` variables, and
 `ENABLE_EXPERIMENTAL_COREPACK=1` so the pinned pnpm is used.
@@ -201,7 +204,7 @@ Vercel: set the root directory to `apps/web`, add the two `NEXT_PUBLIC_SUPABASE_
 | `pnpm test` | Unit tests (every package and web) |
 | `pnpm test:db` | Every migration on a fresh Postgres, then the server's rules (`supabase/tests/rules.sql`); set `DATABASE_URL` to a Postgres 15+ it may create a database in |
 | `pnpm --filter @uchibatake/web sw` | Build the service worker alone (`src/sw/sw.ts` → `public/sw.js`; `dev` and `build` do it first) |
-| `pnpm licence:keygen licence\|activation` · `pnpm licence:issue` | One of the Offline licence's two signing pairs · issue one licence |
+| `pnpm licence:keygen licence\|activation` · `pnpm licence:issue` · `pnpm licence:seats` | One of the Offline licence's two signing pairs · issue one licence · list or free a licence's phones |
 | `pnpm e2e:install` · `pnpm test:e2e` | Install Playwright's browser · browser tests (phone and desktop, light and dark; build first: they refuse a build older than the code) |
 
 ## Where your data goes
