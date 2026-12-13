@@ -75,13 +75,6 @@ export function Spaces() {
           </span>
           <span aria-hidden className="text-ink-soft">›</span>
         </Link>
-        <div className="rise flex min-h-16 items-center justify-between border-t border-rule pt-1.5 text-ink-faint" style={{ "--i": spaces.length + 1 } as React.CSSProperties}>
-          <span className="flex flex-col gap-0.5">
-            <span className="text-[17px] font-medium">Farm or allotment</span>
-            <span className="text-[16px]">For a volkstuin later on</span>
-          </span>
-          <span className="rounded-[2px] border border-ink-soft px-2 py-1 text-[15px] tracking-[.1em] text-ink-soft">COMING SOON</span>
-        </div>
       </div>
     </div>
   );

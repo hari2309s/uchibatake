@@ -49,9 +49,6 @@ export function Where() {
           </figure>
         ))}
       </div>
-      <p {...rise(0)} className="border-t border-rule pt-4 text-[16px] text-ink-soft">
-        Farms: coming.
-      </p>
     </section>
   );
 }

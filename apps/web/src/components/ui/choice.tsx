@@ -9,9 +9,8 @@ export interface ChoiceOption<V extends string = string> {
   hint?: string;
   /** Leading visual (an ensō, a sun disc…). */
   leading?: React.ReactNode;
-  /** Shown greyed with a gentle reason instead of being hidden (03a), or a "COMING SOON" tag (Farm). */
+  /** Shown greyed with a gentle reason instead of being hidden (03a). */
   disabled?: boolean;
-  tag?: string;
 }
 
 /**
@@ -82,7 +81,6 @@ export function ChoiceList<V extends string>(props: {
                 <span className={cn(variant === "radio" ? "font-mincho text-[22px]" : "text-[18px] font-medium")}>{o.label}</span>
                 {o.hint ? <span className={cn("text-[16px] leading-[1.45]", o.disabled ? "text-ink-faint" : "text-ink-soft")}>{o.hint}</span> : null}
               </span>
-              {o.tag ? <span className="rounded-[2px] border border-ink-soft px-2 py-1 text-[15px] tracking-[.1em] text-ink-soft">{o.tag}</span> : null}
               {variant === "radio" ? (
                 <span aria-hidden className={cn("h-[22px] w-[22px] flex-none rounded-full border-ink transition-[border-width] duration-300 ease-out", on ? "border-[6px]" : "border-[1.5px]")} />
               ) : null}

@@ -95,18 +95,17 @@ export function Onboarding({ step }: { step: Step }) {
       <Frame step={step} onSkip={next} action={<Button onClick={next}>Continue</Button>}>
         <Heading title="Where will you grow?" lede="Choose any. You can add more later." />
         <div className="px-8 pt-5">
-          <ChoiceList<SpaceType | "farm">
+          <ChoiceList<SpaceType>
             legend="Where will you grow?"
             hideLegend
             value={draft.where}
-            onChange={(v) => change({ where: v.filter((x): x is SpaceType => x !== "farm") })}
+            onChange={(v) => change({ where: v })}
             options={[
               { value: "balcony", label: "Balcony", hint: "Pots and planters outside" },
               { value: "windowsill", label: "Indoors, on a windowsill", hint: "Herbs and small greens" },
               { value: "rack", label: "Vertical rack", hint: "Shelves, towers, water-grown" },
               { value: "backyard", label: "Backyard", hint: "Beds in the ground" },
               { value: "greenhouse", label: "Greenhouse", hint: "Covered and sheltered" },
-              { value: "farm", label: "Farm", disabled: true, tag: "COMING SOON" },
             ]}
           />
         </div>

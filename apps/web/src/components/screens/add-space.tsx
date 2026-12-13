@@ -191,19 +191,18 @@ export function AddSpace() {
       <>
         {heading("What kind of space?")}
         <div className="px-8 pt-5">
-          <ChoiceList<SpaceType | "farm">
+          <ChoiceList<SpaceType>
             legend="What kind of space?"
             hideLegend
             multiple={false}
             value={a.type ? [a.type] : []}
-            onChange={([t]) => t !== "farm" && set({ type: t, name: a.name || NAMES[t] })}
+            onChange={([t]) => t && set({ type: t, name: a.name || NAMES[t] })}
             options={[
               { value: "balcony", label: "Balcony", hint: "Pots and planters outside" },
               { value: "windowsill", label: "Windowsill", hint: "Herbs and small greens" },
               { value: "rack", label: "Vertical rack", hint: "Shelves, towers, water-grown" },
               { value: "backyard", label: "Backyard", hint: "Beds in the ground" },
               { value: "greenhouse", label: "Greenhouse", hint: "Covered and sheltered" },
-              { value: "farm", label: "Farm", disabled: true, tag: "COMING SOON" },
             ]}
           />
         </div>

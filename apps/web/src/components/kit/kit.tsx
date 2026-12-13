@@ -145,7 +145,6 @@ function Pane({ theme }: { theme: "light" | "dark" }) {
               { value: "balcony", label: "Balcony", hint: "Pots and planters outside" },
               { value: "windowsill", label: "Indoors, on a windowsill", hint: "Herbs and small greens" },
               { value: "rack", label: "Vertical rack", hint: "Shelves, towers, water-grown" },
-              { value: "farm", label: "Farm", disabled: true, tag: "COMING SOON" },
             ]}
           />
           <ChoiceList
