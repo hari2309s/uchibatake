@@ -1,4 +1,6 @@
+import { withJapan } from "./japan.ts";
 import { EXTRA, MORE_CROPS } from "./more.ts";
+import { NEW_CROPS } from "./new.ts";
 import type { Crop, Source, Window } from "./types.ts";
 
 /*
@@ -628,7 +630,7 @@ const BASE: Crop[] = [
   ),
 ];
 
-/** Every crop: the RHS ones with their timing, regions and extra sources, then the newer ones. */
+/** Every crop: the RHS ones with their timing, regions and extra sources, then the newer ones; each with its Japanese dates. */
 export const CROPS: Crop[] = [
   ...BASE.map((c) => {
     const x = EXTRA[c.id];
@@ -636,4 +638,5 @@ export const CROPS: Crop[] = [
     return { ...c, timing: x.timing ?? c.timing, popularIn: x.popularIn, aka: [...(c.aka ?? []), ...(x.aka ?? [])], sources: [...c.sources, ...(x.sources ?? [])] };
   }),
   ...MORE_CROPS,
-];
+  ...NEW_CROPS,
+].map(withJapan);

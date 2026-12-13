@@ -43,6 +43,8 @@ export interface GrowClimate {
 
 export interface Place {
   climate: ClimateType;
+  /** ISO 3166 alpha-2 ("JP"): Japan has its own seed-packet dates. */
+  country?: string | null;
   hemisphere: 1 | -1;
   /** Null for older fields saved before this existed: then only maritime (RHS) dates are given. */
   grow: GrowClimate | null;

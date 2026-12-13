@@ -56,8 +56,10 @@ on your phone; nothing needs an account to work. We run no AI: the plant photo c
 - **Spaces** — a balcony, windowsill, rack, backyard or greenhouse (ensō compass, three-times sun check, size);
   what grows there and what it's good for now, spring and summer; rack tank and feeding, grow-light hours,
   greenhouse vents and the outside temperature.
-- **Plants for where you live** — 37 crops, from kale and courgettes to shiso, napa cabbage and komatsuna. In
-  mild maritime places (UK, Netherlands, Pacific Northwest) dates are the RHS's; everywhere else they're worked
+- **Plants for where you live** — 47 crops, from kale and courgettes to shiso, daikon and komatsuna. In
+  mild maritime places (UK, Netherlands, Pacific Northwest) dates are the RHS's. In Japan, 27 crops follow Sakata
+  Seed's calendars for the place's seed-packet zone (cold, general or warm, from its mean yearly temperature,
+  with Hokkaido's own rows where Sakata gives them). Everywhere else they're worked
   out from your own frost dates and 30-year temperatures (UNH Extension frost weeks, Purdue minimum
   temperatures, Johnny's heat limits). Crops popular in your region (EU, Japan, Korea, USA) come first. Where
   no source covers your climate, the app says so instead of guessing.

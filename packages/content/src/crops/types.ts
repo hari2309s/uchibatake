@@ -44,6 +44,13 @@ export interface HowTo {
   steps: HowToStep[];
 }
 
+/**
+ * Japan's growing zones, as Japanese seed packets use them, by the place's mean
+ * yearly temperature: colder than 9 °C (Hokkaido), 9–12 °C (cold),
+ * 12–15 °C (general, or intermediate) and 15–18 °C (warm). Warmer than 18 °C (Okinawa) has none.
+ */
+export type JapanZone = "coldest" | "cold" | "general" | "warm";
+
 /** A neighbour: another crop in the catalogue, or a plant we don't carry (by name). */
 export type Neighbour = string | { name: string };
 
@@ -75,6 +82,8 @@ export interface Crop {
   sowVerb?: string;
   /** RHS dates for mild maritime places (key "temperate"). */
   windows: Partial<Record<ClimateType, ClimateWindows>>;
+  /** Dates from a Japanese seed company's calendar, by zone (crops/japan.ts). Used for places in Japan. */
+  japan?: Partial<Record<JapanZone, ClimateWindows>>;
   /** Frost- and temperature-relative timing, for everywhere else (crops/timing.ts). */
   timing?: Timing;
   /** Where families commonly grow it: ranks it first for them. */

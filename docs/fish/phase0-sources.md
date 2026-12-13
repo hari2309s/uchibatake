@@ -8,7 +8,7 @@ Researched 2026-12-11.
 
 - **FAO589** — Somerville et al., *Small-scale aquaponic food production*, FAO Fisheries and Aquaculture Technical Paper 589, 2014.
 - **EU-IAS** — EU list of invasive alien species of Union concern (Implementing Regulation 2016/1141 as amended, latest 2025/1422, in force 7 Aug 2025).
-- **UK-ILFA** — GOV.UK, "Introduce or keep non-native fish, lobsters and crayfish" (England and Wales; updated 15 Oct 2026).
+- **UK-ILFA** — GOV.UK, "Introduce or keep non-native fish and shellfish" (England and Wales; rechecked 13 Dec 2026: no licence for common carp, goldfish, ide or orfe, or rainbow trout).
 - **JP-IAS** — 環境省「特定外来生物等一覧」and 外来生物法 規制内容 (env.go.jp/nature/intro).
 - **POND-FEED** — pond-keeping guides (JBL PROPOND, Pond Planet, RSPCA winter fish care). Accepted by the owner (2026-12-11) as the feeding-by-temperature source.
 - **FAO-CARP** — FAO Cultured Aquatic Species fact sheet, *Cyprinus carpio* (2009): fao.org/fishery/docs/CDrom/aquaculture/I1129m/file/en/en_commoncarp.htm

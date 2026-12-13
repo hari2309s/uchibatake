@@ -8,8 +8,8 @@ import type { Source } from "./crops/types.ts";
 
 export const FAO_AQUAPONICS: Source = { title: "FAO: Small-scale aquaponic food production (2014)", url: "https://openknowledge.fao.org/items/56712861-9706-4b04-b86d-b0778a903b23" };
 export const FAO_CARP: Source = { title: "FAO: Cultured aquatic species, common carp", url: "https://www.fao.org/fishery/docs/CDrom/aquaculture/I1129m/file/en/en_commoncarp.htm" };
-export const EU_IAS: Source = { title: "EU list of invasive alien species (2025)", url: "https://environment.ec.europa.eu/topics/nature-and-biodiversity/invasive-alien-species_en" };
-export const UK_ILFA: Source = { title: "GOV.UK: Introduce or keep non-native fish", url: "https://www.gov.uk/guidance/introduce-or-keep-non-native-fish-lobsters-and-crayfish" };
+export const EU_IAS: Source = { title: "EU Implementing Regulation 2025/1422: update of the list of invasive alien species", url: "https://eur-lex.europa.eu/eli/reg_impl/2025/1422/oj/eng" };
+export const UK_ILFA: Source = { title: "GOV.UK: Introduce or keep non-native fish and shellfish", url: "https://www.gov.uk/guidance/introduce-or-keep-non-native-fish-and-shellfish" };
 export const JP_IAS: Source = { title: "Ministry of the Environment: invasive alien species list", url: "https://www.env.go.jp/nature/intro/2outline/list.html" };
 export const JP_KHV: Source = { title: "Tokyo: koi herpesvirus and carp", url: "https://www.sangyo-rodo.metro.tokyo.lg.jp/nourin/khv_exp07.pdf" };
 export const POND_FEED: Source = { title: "JBL PROPOND: feeding pond fish season by season", url: "https://www.jbl.de/en-ba/blog/detail/875" };
@@ -113,7 +113,7 @@ export const FISH_RULES: Record<FishMarket, FishRules> = {
     answer: "Common carp, rainbow trout and Nile tilapia aren't on the EU invasive species list. Pond loach was added in 2025, so it can't be kept.",
     short: "Carp, trout, tilapia fine; pond loach not",
     notHere: {},
-    banned: ["Pond loach", "Pumpkinseed", "Black bullhead", "Topmouth gudgeon", "Mosquitofish"],
+    banned: ["Pond loach", "Pumpkinseed", "Black bullhead", "Topmouth gudgeon", "Mosquitofish", "Chinese sleeper", "Northern snakehead", "White perch"],
     checkLocally: "Your country may have its own rules too.",
     sources: [EU_IAS],
   },
@@ -126,10 +126,10 @@ export const FISH_RULES: Record<FishMarket, FishRules> = {
     sources: [UK_ILFA, ENG_ORDER],
   },
   jp: {
-    answer: "Carp, rainbow trout, tilapia and loach can be kept at home. European perch, bluegill, black bass and channel catfish are designated invasive species, so they can't be kept. Buy carp only where the seller knows where they came from, and never take carp from a river.",
+    answer: "Carp, rainbow trout, tilapia and loach can be kept at home. European perch, bluegill, black bass, channel catfish, pike and zander are designated invasive species, so they can't be kept. Buy carp only where the seller knows where they came from, and never take carp from a river.",
     short: "Carp, trout, tilapia fine; perch, bluegill, bass not",
     notHere: {},
-    banned: ["European perch", "Bluegill", "Black bass", "Channel catfish"],
+    banned: ["European perch", "Bluegill", "Black bass", "Channel catfish", "Pike", "Zander", "Ruffe", "Mosquitofish"],
     checkLocally: "Rules on moving carp differ by prefecture.",
     sources: [JP_IAS, JP_KHV],
   },

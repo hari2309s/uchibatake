@@ -100,5 +100,5 @@ test("words: plural crop names take a plural verb; the rule is checked against e
   assert.equal(pluralName("Pumpkins and squash"), true);
   assert.equal(pluralName("Kale"), false);
   const plurals = CROPS.map((c) => c.name).filter(pluralName).sort();
-  assert.deepEqual(plurals, ["Aubergines", "Broad beans", "Carrots", "Chives", "Cucumbers", "Dwarf French beans", "Green onions", "Leeks", "Pea shoots", "Peppers", "Potatoes", "Pumpkins and squash", "Strawberries", "Tomatoes"], "a new crop name: check the rule reads it right, then add it here");
+  assert.deepEqual(plurals, ["Aubergines", "Blueberries", "Broad beans", "Carrots", "Chives", "Cucumbers", "Dwarf French beans", "Green onions", "Leeks", "Onions", "Pea shoots", "Peppers", "Potatoes", "Pumpkins and squash", "Runner beans", "Strawberries", "Tomatoes", "Turnips"], "a new crop name: check the rule reads it right, then add it here");
 });

@@ -25,7 +25,7 @@ export function FirstSeasonView({ draft, today, onBegin }: { draft: Draft; today
   // Crop dates come from this place's frost dates and temperatures (maritime places: the RHS dates).
   const climateType = table ? ("temperate" as const) : (summary?.type ?? null);
   const lat = draft.place?.lat;
-  const place = useMemo<CropPlace | null>(() => (climateType && lat !== undefined ? { climate: climateType, hemisphere: lat < 0 ? -1 : 1, grow: summary ? growOf(summary) : null } : null), [climateType, lat, summary]);
+  const place = useMemo<CropPlace | null>(() => (climateType && lat !== undefined ? { climate: climateType, country: draft.place?.country ?? null, hemisphere: lat < 0 ? -1 : 1, grow: summary ? growOf(summary) : null } : null), [climateType, lat, summary, draft.place?.country]);
   const seasons = table ? AMSTERDAM : summary ? seasonsFromNormals(summary.normals, draft.place?.name || "here") : null;
   const plan = useMemo(() => {
     const spaces = draft.where.map((type) => ({ key: type, type, name: SPACE_NAMES[type] }));

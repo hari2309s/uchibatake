@@ -1,7 +1,7 @@
 import { almanacDay, MICROSEASONS } from "../microseasons.ts";
 import { CROPS } from "./data.ts";
 import { computeWindows, isMaritime, type Place } from "./timing.ts";
-import type { ClimateWindows, Crop, Neighbour, Region, Window } from "./types.ts";
+import type { ClimateWindows, Crop, JapanZone, Neighbour, Region, Window } from "./types.ts";
 
 export * from "./types.ts";
 export * from "./timing.ts";
@@ -97,6 +97,7 @@ export function inWindows(md: string, windows: Window[] | undefined): boolean {
 export function windowsFor(crop: Crop, place: Place | null): ClimateWindows | undefined {
   const from = datesFrom(crop, place);
   if (from === "indoors") return crop.windows.temperate;
+  if (from === "japan") return japanWindows(crop, place!);
   if (from === "rhs") return rhsWindows(crop, place!.hemisphere);
   if (from === "worked-out") return computeWindows(crop, place!.grow!);
   return undefined;
@@ -107,12 +108,30 @@ export function windowsFor(crop: Crop, place: Place | null): ClimateWindows | un
  * anywhere), the RHS (mild maritime places), worked out from the place's
  * climate, or none (we don't know there).
  */
-export function datesFrom(crop: Crop, place: Place | null): "indoors" | "rhs" | "worked-out" | null {
+export function datesFrom(crop: Crop, place: Place | null): "indoors" | "japan" | "rhs" | "worked-out" | null {
   if (!place) return null;
   const rhs = crop.windows.temperate;
   if (rhs && !rhs.sow && !rhs.plantOut && rhs.sowIndoors?.some((x) => x.from === "01-01" && x.to === "12-31")) return "indoors";
+  if (japanWindows(crop, place)) return "japan";
   if (isMaritime(place) && rhs) return "rhs";
   return place.grow && crop.timing && computeWindows(crop, place.grow) ? "worked-out" : null;
+}
+
+/**
+ * Japan's zone for a place, from its mean yearly temperature (crops/japan.ts).
+ * Null outside Japan, without temperatures, or warmer than 18 °C (Okinawa).
+ */
+export function japanZone(place: Place): JapanZone | null {
+  if ((place.country ?? "").toUpperCase() !== "JP" || !place.grow) return null;
+  const t = place.grow.meanTemp.reduce((a, b) => a + b, 0) / 12;
+  return t < 9 ? "coldest" : t < 12 ? "cold" : t < 15 ? "general" : t < 18 ? "warm" : null;
+}
+
+/** A crop's dates from a Japanese seed calendar for the place's zone; Hokkaido falls back to the cold zone's. */
+function japanWindows(crop: Crop, place: Place): ClimateWindows | undefined {
+  const zone = japanZone(place);
+  if (!zone || !crop.japan) return undefined;
+  return crop.japan[zone] ?? (zone === "coldest" ? crop.japan.cold : undefined);
 }
 
 function rhsWindows(crop: Crop, hemisphere: 1 | -1): ClimateWindows | undefined {

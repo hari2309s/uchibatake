@@ -49,7 +49,7 @@ test("fish, just looking: from Spaces to the rules, the fish that suit, and wint
   await page.getByRole("link", { name: "First, check the rules here" }).click();
   await expect(page.getByRole("heading", { name: "Is it allowed where you live?" })).toBeVisible();
   await expect(page.getByText(/Pond loach was added in 2025/)).toBeVisible();
-  await expect(page.getByRole("link", { name: /EU list of invasive alien species/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /EU Implementing Regulation 2025\/1422/ })).toBeVisible();
   await noSideScroll(page);
 
   await page.getByRole("link", { name: "That's clear, carry on" }).click();

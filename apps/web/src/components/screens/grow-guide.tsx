@@ -31,7 +31,8 @@ export function GrowGuide({ id }: { id: string }) {
   const cropPlace = placeOf(household);
   const w = windowsFor(crop, cropPlace);
   // Outside mild maritime places, the dates are worked out (crops/timing.ts), not copied from the RHS: say so.
-  const worked = datesFrom(crop, cropPlace) === "worked-out";
+  const from = datesFrom(crop, cropPlace);
+  const worked = from === "worked-out";
   const plantMonths = windowMonths([...(w?.sowIndoors ?? []), ...(w?.sow ?? []), ...(w?.plantOut ?? [])]);
   const harvestMonths = windowMonths(w?.harvest);
   const place = household.place || "here";
@@ -39,7 +40,7 @@ export function GrowGuide({ id }: { id: string }) {
   const start = w?.sow?.[0] ? { win: w.sow[0], verb: (crop.sowVerb ?? "Sow").toLowerCase() } : w?.plantOut?.[0] ? { win: w.plantOut[0], verb: "plant" } : w?.sowIndoors?.[0] ? { win: w.sowIndoors[0], verb: "sow indoors" } : null;
   const firstHarvest = w?.harvest?.find((x) => !(x.from === "01-01" && x.to === "12-31"));
   const caption = start
-    ? `The dot is now. In ${place}, ${start.verb} from ${dateWords(start.win.from)} to ${dateWords(start.win.to)}${firstHarvest ? `, and pick from ${dateWords(firstHarvest.from)}` : ""}.${worked ? " Worked out from your typical frost dates and temperatures, so give or take a week or two." : ""}`
+    ? `The dot is now. In ${place}, ${start.verb} from ${dateWords(start.win.from)} to ${dateWords(start.win.to)}${firstHarvest ? `, and pick from ${dateWords(firstHarvest.from)}` : ""}.${worked ? " Worked out from your typical frost dates and temperatures, so give or take a week or two." : from === "japan" ? " From a Japanese seed company's calendar for your part of Japan." : ""}`
     : undefined;
   const facts = (
     [

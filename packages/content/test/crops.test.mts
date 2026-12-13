@@ -1,5 +1,5 @@
 import { assert, test } from "./t.mts";
-import { clashes, CROPS, cropById, inWindows, neighbours, searchCrops, windowMicroseasons, windowMonths, windowsFor } from "../src/crops/index.ts";
+import { clashes, CROPS, cropById, datesFrom, inWindows, japanZone, neighbours, searchCrops, windowMicroseasons, windowMonths, windowsFor } from "../src/crops/index.ts";
 
 const MD = /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 
@@ -68,4 +68,50 @@ test("search: 'pea' finds pea shoots, garden pea and sugar snap; other names wor
   assert.equal(searchCrops("corn salad")[0].id, "lambs-lettuce");
   assert.equal(searchCrops("boerenkool")[0].id, "kale");
   assert.deepEqual(searchCrops("kalettes"), []);
+});
+
+// A place in Japan with a flat year at the given mean temperature: only the mean matters for the zone.
+const japan = (mean: number, country = "JP") => ({
+  climate: "temperate" as const,
+  country,
+  hemisphere: 1 as const,
+  grow: { lastFrost: null, firstFrost: null, meanTemp: Array(12).fill(mean), meanMin: Array(12).fill(mean - 5), meanMax: Array(12).fill(mean + 5) },
+});
+
+test("Japan: the zone follows the mean yearly temperature, as on seed packets", () => {
+  assert.equal(japanZone(japan(7)), "coldest");
+  assert.equal(japanZone(japan(10)), "cold");
+  assert.equal(japanZone(japan(13)), "general");
+  assert.equal(japanZone(japan(16)), "warm");
+  assert.equal(japanZone(japan(23)), null, "Okinawa is outside the seed-packet zones");
+  assert.equal(japanZone(japan(16, "NL")), null, "only places in Japan");
+});
+
+test("Japan: places there get the seed company's dates for their zone; Hokkaido falls back to the cold zone", () => {
+  const tomato = cropById("tomatoes")!;
+  assert.equal(datesFrom(tomato, japan(16)), "japan");
+  assert.deepEqual(windowsFor(tomato, japan(16)), tomato.japan!.warm);
+  assert.deepEqual(windowsFor(tomato, japan(13)), tomato.japan!.general);
+  assert.deepEqual(windowsFor(tomato, japan(7)), tomato.japan!.cold, "no Hokkaido row: the cold zone's dates");
+  const onions = cropById("onions")!;
+  assert.deepEqual(windowsFor(onions, japan(7)), onions.japan!.coldest, "Hokkaido sows onions in spring");
+  // Kale has warm-temperate dates only: a cold place in Japan doesn't get them.
+  assert.notEqual(datesFrom(cropById("kale")!, japan(10)), "japan");
+  assert.notEqual(datesFrom(tomato, japan(16, "NL")), "japan");
+});
+
+test("Japan: every date is a real day, and every crop with Japanese dates says where they came from", () => {
+  for (const c of CROPS) {
+    for (const z of Object.values(c.japan ?? {}))
+      for (const ws of Object.values(z ?? {})) for (const x of ws as { from: string; to: string }[]) assert.ok(MD.test(x.from) && MD.test(x.to), `${c.id}: ${x.from}–${x.to}`);
+    if (c.japan) assert.ok(c.sources.some((s) => s.url.includes("sakata-tsushin.com")), c.id);
+  }
+});
+
+test("Japan: Sakata's figures fill only what the RHS left empty, and clear those questions", () => {
+  const pak = cropById("pak-choi")!;
+  assert.equal(pak.difficulty, "very-easy");
+  assert.ok(!(pak.unsure ?? []).some((u) => u.startsWith("difficulty")));
+  assert.equal(cropById("garden-pea")!.difficulty, "easy", "an existing rating stays");
+  assert.equal(cropById("kale")!.spacingCm, 45, "the RHS spacing stays");
 });
