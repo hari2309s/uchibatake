@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import webpush from "web-push";
+import * as webpush from "web-push";
 import { CATCH_UP_MIN, isDue } from "@uchibatake/core/push-time";
 import { refuse, sameSecret } from "@/lib/server/guard";
 
