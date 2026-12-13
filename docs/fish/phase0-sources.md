@@ -20,8 +20,8 @@ Researched 2026-12-11.
 |---|---|---|---|
 | Common carp *Cyprinus carpio* | Not on the Union list (EU-IAS) | No licence needed (UK-ILFA) | Not 特定外来生物 (JP-IAS). Koi herpesvirus rules: see below |
 | Rainbow trout *Oncorhynchus mykiss* | Not on the Union list | No licence needed (except anadromous steelhead) | Not 特定外来生物 |
-| Nile tilapia *Oreochromis niloticus* | Not on the Union list | Not on the no-licence list → **licence from the Fish Health Inspectorate** (needs confirming against the GOV.UK species checklist) | Not 特定外来生物 |
-| Pond loach / ドジョウ *Misgurnus anguillicaudatus* | **On the Union list since 2025: can't be kept** | Covered by the EU-derived rules? **TO CHECK** | Not 特定外来生物 (native) |
+| Nile tilapia *Oreochromis niloticus* | Not on the Union list | **Licence needed in England**, even indoors: Perciformes is a listed order and tilapia isn't in the Part 2 exemptions (ENG-ORDER) | Not 特定外来生物 |
+| Pond loach / ドジョウ *Misgurnus anguillicaudatus* | **On the Union list since 2025: can't be kept** | **Licence needed in England**: Cypriniformes is listed and pond loach isn't exempt (ENG-ORDER) | Not 特定外来生物 (native) |
 | European perch *Perca fluviatilis* | Native | Native | **特定外来生物: keeping, moving and release prohibited** |
 | Channel catfish *Ictalurus punctatus* | Not on the Union list | Licence | **特定外来生物** |
 
@@ -95,11 +95,13 @@ Still **NO SOURCE**: outdoor growth for trout, and the design's "meals a year" (
 - Sourced: carp survive down to 4 °C (FAO589). If a pond freezes over with fish in it, act, because oxygen can drop (RHS pond care). Aeration in winter can chill the water further (POND-FEED).
 - **NO SOURCE:** the minimum depth for overwintering (the design says 60 cm), and "a 50 cm tub usually freezes through".
 
-## 9. Harvest (FI12, FI12b) — BLOCKED
+## 9. Harvest (FI12) — built 2026-12-13
 
-- The Humane Slaughter Association's *Humane Harvesting of Fish* is the right source, but hsa.org.uk refuses automated reading.
-- **The owner needs to download the guide and share the text** (or a copy with page numbers).
-- Until then, Phase C (harvest) has no content, and FI12b's steps aren't shown.
+- The HSA guide still can't be read automatically. NSW DPI's "Humane Harvesting of Fish" also refused. Used instead:
+  - **RSPCA-KILL** (RSPCA Australia knowledgebase, 2019): stun before bleeding. A "forceful and accurate blow to the head with a blunt instrument", aimed "just above the eyes". Check, and strike again if it isn't unconscious. Bleed by cutting the gill rakers. Keep fish in water "until immediately prior to stunning". Not suitable: ice in water, CO2, salt or ammonia baths, asphyxiation out of water, bleeding without stunning.
+  - **CARP-STUN** (BMC Veterinary Research 2018, PMC6020363): carp are stunned with a wooden or plastic club. A mishit or too little force is the main hazard, and carp often need more than one blow.
+- It's a grown-up's job. The app gives no eye-roll or gill checks (no source), only "if it still moves, strike again".
+- If the owner later gets the HSA guide, check these steps against it.
 
 ## Decisions (2026-12-11)
 
@@ -109,10 +111,8 @@ Still **NO SOURCE**: outdoor growth for trout, and the design's "meals a year" (
 
 ## Still open
 
-- Tilapia in England and Wales: confirm against the GOV.UK species checklist (xlsx) that a licence is needed.
-- Pond loach in the UK after 2025, the Netherlands' national rules, Scotland and Northern Ireland: "check locally" until sourced.
-- Harvest guidance: the owner to download the HSA *Humane Harvesting of Fish* guide.
-- Minimum overwintering depth, and whether a tub freezes through: no source yet.
+- Wales, Scotland and Northern Ireland's own orders for tilapia and loach, and the Netherlands' national rules: "check locally" until sourced. (England is settled by ENG-ORDER.)
+- Minimum overwintering depth, and whether a tub freezes through: still no authoritative source (only pond retailers, with figures from 45 cm to 1.5 m). The app gives no depth.
 
 ## 10. Daily care (FI09–FI11, FI15) — built in Phase B slice 4
 
@@ -121,3 +121,5 @@ Still **NO SOURCE**: outdoor growth for trout, and the design's "meals a year" (
 - **Frost and heat notices (FI10), RHS pond care:** "If your pond freezes over, take action if it contains fish, as oxygen levels can drop." "Melt some of the ice by placing a hot pan on the surface." "Never smash the ice, as the shock waves can harm fish." "Keep the water well oxygenated in hot, humid weather, especially if you have fish." Top up with rainwater if the level drops. FAO589 §3.4: warm water holds less oxygen.
 - **Looking after them (FI11), FAO589 §7.6.1 and Table 7.2:** signs of healthy fish; piping is an emergency (§7.3.3; remedies: restore aeration, reduce feed, from the hypoxia table). Ammonia poisoning remedy: water exchange of 20–50%. Daily: remove any dead fish (§8.5.1).
 - **When things end (FI15):** died or rehomed; never released (EU-IAS, JP-KHV). Harvest waits for Phase C.
+- **Pond page:** the last check in one line: "looked fine", or which readings need a look (readCheck's attention).
+- **Not built, on purpose:** a separate 氷 ice notice (the frost notice carries the pond's ice job), and a hot-night air-pump trigger (no sourced threshold; the heat notice covers hot days, as RHS's "hot, humid weather").

@@ -14,6 +14,9 @@ export const JP_IAS: Source = { title: "Ministry of the Environment: invasive al
 export const JP_KHV: Source = { title: "Tokyo: koi herpesvirus and carp", url: "https://www.sangyo-rodo.metro.tokyo.lg.jp/nourin/khv_exp07.pdf" };
 export const POND_FEED: Source = { title: "JBL PROPOND: feeding pond fish season by season", url: "https://www.jbl.de/en-ba/blog/detail/875" };
 export const RHS_POND: Source = { title: "RHS: pond care", url: "https://www.rhs.org.uk/ponds/care" };
+export const ENG_ORDER: Source = { title: "The Prohibition of Keeping or Release of Live Fish (Specified Species) (England) Order 2014", url: "https://www.legislation.gov.uk/uksi/2014/143/made" };
+export const RSPCA_KILL: Source = { title: "RSPCA: the most humane way to kill a fish for eating", url: "https://kb.rspca.org.au/knowledge-base/what-is-the-most-humane-way-to-kill-a-fish-intended-for-eating/" };
+export const CARP_STUN: Source = { title: "Stunning of common carp: a field and a laboratory study (BMC Veterinary Research, 2018)", url: "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6020363/" };
 
 export type FishMarket = "eu" | "uk" | "jp";
 
@@ -115,12 +118,12 @@ export const FISH_RULES: Record<FishMarket, FishRules> = {
     sources: [EU_IAS],
   },
   uk: {
-    answer: "In England and Wales, common carp and rainbow trout need no licence. Most other non-native fish need a licence from the Fish Health Inspectorate.",
+    answer: "In England and Wales, common carp and rainbow trout need no licence. In England, tilapia and pond loach do, even in a tank indoors, and so do most other non-native fish.",
     short: "Carp and trout need no licence",
-    notHere: { "nile-tilapia": "Ask the Fish Health Inspectorate whether you need a licence first." },
+    notHere: { "nile-tilapia": "Needs a licence in England, even in a tank indoors." },
     banned: [],
     checkLocally: "Scotland and Northern Ireland have their own rules.",
-    sources: [UK_ILFA],
+    sources: [UK_ILFA, ENG_ORDER],
   },
   jp: {
     answer: "Carp, rainbow trout, tilapia and loach can be kept at home. European perch, bluegill, black bass and channel catfish are designated invasive species, so they can't be kept. Buy carp only where the seller knows where they came from, and never take carp from a river.",
@@ -141,3 +144,20 @@ export const FISH_MARKET_NAMES: Record<FishMarket, string> = { eu: "EU", uk: "UK
 export function fishMonth(waterC: number): "feeding" | "slow" | "resting" {
   return waterC >= 10 ? "feeding" : waterC >= 5 ? "slow" : "resting";
 }
+
+/**
+ * Harvest (FI12): a quick, humane end, for grown-ups. RSPCA (stun before bleeding; a forceful, accurate blow
+ * just above the eyes; keep the fish in water until just before; check, and strike again if needed; bleed by
+ * cutting the gills) and CARP_STUN (carp often need more than one blow; a wooden or plastic club).
+ */
+export const FISH_HARVEST = {
+  have: ["A heavy wooden or plastic club", "A sharp knife", "A net and a wet cloth", "A bucket of pond water"],
+  steps: [
+    { heading: "Keep the fish in water until the moment.", detail: "Net one, and hold it firmly in the wet cloth, out of the water only now." },
+    { heading: "One hard, quick blow to the top of the head, just above the eyes.", detail: "Firm and accurate: that makes it senseless at once." },
+    { heading: "Check straight away. If it still moves, strike again at once.", detail: "Carp often need more than one blow." },
+    { heading: "Then bleed it: cut through the gills.", detail: "Only once it's still. Then clean it and keep it cold." },
+  ],
+  never: "Never leave a fish to die out of water, on ice, or in iced water. It's slow, not kind.",
+  sources: [RSPCA_KILL, CARP_STUN],
+} as const;

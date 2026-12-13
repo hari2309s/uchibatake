@@ -1,6 +1,6 @@
 "use client";
 
-import { EU_IAS, FAO_AQUAPONICS, fishById, JP_KHV, POND_FEED, RHS_POND } from "@uchibatake/content";
+import { EU_IAS, FAO_AQUAPONICS, fishById, FISH_HARVEST, JP_KHV, POND_FEED, RHS_POND } from "@uchibatake/content";
 import { feedingToday, waterTempNow } from "@uchibatake/core/fish";
 import type { FishStock, Space } from "@uchibatake/core/types";
 import { useRouter } from "next/navigation";
@@ -10,6 +10,9 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { Field } from "@/components/ui/field";
 import { Hitokoto } from "@/components/ui/notes";
+import { Seal } from "@/components/ui/seal";
+import { StepView } from "@/components/ui/step-view";
+import { Chips } from "@/components/ui/choice";
 import { PageLoader } from "@/components/ui/page-loader";
 import { Column } from "@/components/ui/shell";
 import { useFish, useMembers, useSpace, useWaterChecks } from "@/lib/data/hooks";
@@ -21,7 +24,7 @@ import { useToday } from "@/lib/use-today";
 /*
  * Fish, Phase B slice 4: feeding (FI09), looking after them (FI11) and when things end (FI15).
  * Feeding by water temperature is POND-FEED's; the rest is FAO 589 (§7.2, §7.3.3, §7.6, §8.5.1).
- * Harvest is Phase C (it waits on the Humane Slaughter Association's guide).
+ * Harvest (FI12) is RSPCA's humane method, with what's known about carp (FISH_HARVEST's sources).
  */
 
 const i = (n: number) => ({ "--i": n }) as React.CSSProperties;
@@ -249,5 +252,142 @@ export function FishEnd({ id }: { id: string }) {
         </Button>
       </div>
     </Column>
+  );
+}
+
+/** FI12 Harvest: what it takes, a quick humane end in four steps (grown-ups only), then the count and the 収 seal. */
+export function FishHarvest({ id }: { id: string }) {
+  const { db, session } = useData();
+  const router = useRouter();
+  const members = useMembers();
+  const { space, fish, today, loading } = useWater(id);
+  const home = (fish ?? []).filter((f) => f.status === "home");
+  const [stage, setStage] = useState<"before" | "steps" | "form" | "done">("before");
+  const [stockId, setStockId] = useState<string | null>(null);
+  const [count, setCount] = useState("1");
+  const [who, setWho] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [wasFirst, setWasFirst] = useState(false);
+  if (space === null) return <BackBar href="/spaces" label="Spaces" />;
+  if (loading || !space || !today || !fish) return <PageLoader back={{ href: "/spaces", label: "Spaces" }} />;
+  const stock = home.find((f) => f.id === stockId) ?? home[0];
+  if (!stock && stage !== "done") return <BackBar href={spaceHref(space)} label={space.name} />;
+  const kind = stock ? fishById(stock.fish_id) : undefined;
+  const name = (f: FishStock) => fishById(f.fish_id)?.name.toLowerCase() ?? "fish";
+  const n = Math.max(1, Math.min(stock?.count ?? 1, Math.round(Number(count) || 1)));
+
+  if (stage === "steps")
+    return <StepView title="A quick, kind end" numerals closeHref={spaceHref(space)} doneLabel="It's done" onDone={() => setStage("form")} steps={[...FISH_HARVEST.steps]} />;
+
+  const save = async () => {
+    if (!stock) return;
+    setBusy(true);
+    try {
+      const first = !(fish ?? []).some((f) => f.end === "harvested") && !(await db.journal_entries.toArray()).some((e) => e.seal === "収" && e.space_ids.includes(space.id));
+      const left = stock.count - n;
+      await update(db.fish, stock.id, left > 0 ? { count: left } : { count: 0, status: "ended", ended_on: today, end: "harvested" });
+      const writer = meOf(members ?? [], session)?.id ?? members?.[0]?.id;
+      const names = (members ?? []).filter((m) => who.includes(m.id)).map((m) => m.name);
+      if (writer)
+        await addJournalEntry(db, {
+          writer_id: writer,
+          written_on: today,
+          title: first ? "Our first fish from the pond" : "Fish from the pond",
+          text: `${n} ${name(stock)} from the ${space.name.toLowerCase()}${names.length ? `, by ${names.join(" and ")}` : ""}.`,
+          seal: first ? "収" : null,
+          planting_ids: [],
+          space_ids: [space.id],
+          photo_ids: [],
+          kind: "note",
+        });
+      setWasFirst(first);
+      setStage("done");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (stage === "done")
+    return (
+      <Column>
+        <div className="flex flex-1 flex-col items-center justify-center gap-5 px-8 text-center">
+          {wasFirst ? <Seal kind="収" size={72} press /> : null}
+          <h1 className="font-mincho text-[30px] font-normal">{wasFirst ? "Your first fish from the pond" : "Saved"}</h1>
+          <span className="text-[16px] text-ink-soft">Saved to the journal</span>
+        </div>
+        <div className="px-8 pb-[34px]">
+          <Button className="w-full" onClick={() => router.replace(spaceHref(space))}>
+            Done
+          </Button>
+        </div>
+      </Column>
+    );
+
+  if (stage === "form")
+    return (
+      <Column>
+        <div className="flex justify-end px-5 pt-2">
+          <CloseButton href={spaceHref(space)} />
+        </div>
+        <div className="flex flex-1 flex-col gap-5 px-8">
+          <h1 className="rise font-mincho text-[30px] font-normal">How many?</h1>
+          {home.length > 1 ? (
+            <fieldset className="rise flex flex-col gap-2" style={i(1)}>
+              <legend className="pb-2 text-[16px] text-ink-soft">Which fish</legend>
+              {home.map((f) => (
+                <label key={f.id} className={cn("tap flex min-h-14 cursor-pointer items-center justify-between border px-4 text-[17px]", stock?.id === f.id ? "border-2 border-ink" : "border-rule")}>
+                  <span>
+                    {f.count} {name(f)}
+                  </span>
+                  <input type="radio" name="fish-stock" className="sr-only" checked={stock?.id === f.id} onChange={() => setStockId(f.id)} />
+                </label>
+              ))}
+            </fieldset>
+          ) : null}
+          <div className="rise" style={i(2)}>
+            <Field label="How many" inputMode="numeric" value={count} onChange={(e) => setCount(e.target.value.replace(/[^\d]/g, ""))} />
+          </div>
+          {members?.length ? (
+            <div className="rise" style={i(3)}>
+              <Chips legend="Who did it" options={members.filter((m) => m.kind !== "child").map((m) => ({ value: m.id, label: m.name }))} value={who} onChange={setWho} />
+            </div>
+          ) : null}
+        </div>
+        <div className="px-8 pb-[34px] pt-6">
+          <Button variant="accent" className="w-full" disabled={busy} onClick={save}>
+            Save
+          </Button>
+        </div>
+      </Column>
+    );
+
+  return (
+    <div className="pb-10">
+      <BackBar href={spaceHref(space)} label={space.name} />
+      <div className="flex flex-col gap-2 px-8 pt-2">
+        <h1 className="rise font-mincho text-[34px] font-normal leading-[1.15]">Taking fish for the table</h1>
+        <span className="rise text-[16px] text-ink-soft" style={i(1)}>
+          {kind?.growth ?? "When they're grown."}
+        </span>
+      </div>
+      <p className="rise px-8 pt-5 font-mincho text-[21px] leading-[1.45]" style={i(2)}>
+        A job for a grown-up, done quickly and calmly. Children can help afterwards, with cleaning and cooking.
+      </p>
+      <section className="rise flex flex-col px-8 pt-6" style={i(3)} aria-label="Have ready">
+        <span className="pb-1 text-[16px] text-ink-soft">Have ready</span>
+        {FISH_HARVEST.have.map((h) => (
+          <div key={h} className="flex min-h-11 items-center border-t border-rule text-[17px] last:border-b">
+            {h}
+          </div>
+        ))}
+      </section>
+      <div className="rise px-8 pt-6" style={i(4)}>
+        <Button variant="accent" className="w-full" onClick={() => setStage("steps")}>
+          Show me how
+        </Button>
+      </div>
+      <Hitokoto className="rise mx-8 mt-7">{FISH_HARVEST.never}</Hitokoto>
+      <Sources items={[...FISH_HARVEST.sources]} />
+    </div>
   );
 }

@@ -33,6 +33,7 @@ export const SCREENS: [string, string][] = [
   ["/spaces/demo-pond/fish-feed", "A little food, now and then"],
   ["/spaces/demo-pond/fish-care", "Looking after them"],
   ["/spaces/demo-pond/fish-end", "What happened?"],
+  ["/spaces/demo-pond/fish-harvest", "Taking fish for the table"],
   ["/spaces/demo-rack/feed", "Measure the water"],
   ["/spaces/demo-balcony/sheltered", "Your year, sheltered"],
   ["/spaces/demo-greenhouse/winter-salads", "Winter salads under the greenhouse"],

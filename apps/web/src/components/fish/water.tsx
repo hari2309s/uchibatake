@@ -1,7 +1,7 @@
 "use client";
 
 import { fishById, FISH, fishMarket, FISH_RULES } from "@uchibatake/content";
-import { feedingToday, fishFor, litresOf, waterLine, waterTempNow, WATER_KIND_NAMES } from "@uchibatake/core/fish";
+import { feedingToday, fishFor, readCheck, type Reading, litresOf, waterLine, waterTempNow, WATER_KIND_NAMES } from "@uchibatake/core/fish";
 import { SUN_WORDS } from "@uchibatake/core/space-words";
 import type { Space, WaterKind } from "@uchibatake/core/types";
 import Link from "next/link";
@@ -161,6 +161,14 @@ export function AddWater() {
 }
 
 /** FI07 / FI16: a water space's page. Before fish: let the water settle, and the checks so far. */
+/** One line on the newest check: all fine, or what needs looking at (said in words, never colour). */
+function lastCheckLine(readings: Reading[]): string {
+  const off = readings.filter((r) => r.attention);
+  if (!readings.length) return "The last check had no readings.";
+  if (!off.length) return "The last check looked fine.";
+  return `At the last check, ${off.map((r) => (r.key === "ph" ? "pH" : r.name.toLowerCase())).join(" and ")} ${off.length > 1 ? "need" : "needs"} a look.`;
+}
+
 export function WaterSpace({ space }: { space: Space }) {
   const household = useHousehold();
   const fish = useFish(space.id);
@@ -198,6 +206,7 @@ export function WaterSpace({ space }: { space: Space }) {
           {[
             { view: "fish-feed", title: feedingToday(waterTempNow(checks, today)).title, sub: "Today's food, by the water's temperature" },
             { view: "fish-care", title: "Looking after them", sub: "What well looks like, and what to do if not" },
+            { view: "fish-harvest", title: "Taking fish for the table", sub: "When they're grown: a quick, kind end" },
             { view: "fish-end", title: "A fish died, or went to a new home", sub: "We'll keep the count right" },
           ].map((l) => (
             <Link key={l.view} href={href(l.view)} className="tap flex min-h-14 flex-col justify-center border-t border-rule py-2 last:border-b">
@@ -228,6 +237,7 @@ export function WaterSpace({ space }: { space: Space }) {
       )}
       <section className="rise flex flex-col px-8 pt-7" style={i(3)} aria-label="Water checks">
         <span className="pb-1 text-[16px] text-ink-soft">Water checks</span>
+        {checks?.length && home.length ? <p className="pb-2 text-[17px]">{lastCheckLine(readCheck(checks[0], { settling: false, plantsOnTop: space.water?.kind === "tub-plants", fish: fishById(home[0].fish_id) }))}</p> : null}
         {checks?.length ? (
           checks.slice(0, 3).map((c) => (
             <div key={c.id} className="flex min-h-11 items-center justify-between border-t border-rule text-[16px] last:border-b">

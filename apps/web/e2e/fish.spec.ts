@@ -25,6 +25,20 @@ test("fish, just looking: from Spaces to the rules, the fish that suit, and wint
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("heading", { name: "Back garden pond" })).toBeVisible();
   await expect(page.getByText("7 common carp")).toBeVisible();
+  await expect(page.getByText("The last check looked fine.")).toBeVisible();
+  // Taking two for the table: what to have ready, four steps, then the count and the first 収.
+  await page.getByRole("link", { name: /Taking fish for the table/ }).click();
+  await expect(page.getByRole("heading", { name: "Taking fish for the table" })).toBeVisible();
+  await expect(page.getByText(/Never leave a fish to die out of water/)).toBeVisible();
+  await noSideScroll(page);
+  await page.getByRole("button", { name: "Show me how" }).click();
+  for (let k = 0; k < 3; k++) await page.getByRole("button", { name: /^Next/ }).click();
+  await page.getByRole("button", { name: "It's done" }).click();
+  await page.getByRole("textbox", { name: "How many" }).fill("2");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("heading", { name: "Your first fish from the pond" })).toBeVisible();
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(page.getByText("5 common carp")).toBeVisible();
   await page.goto("/spaces");
   await page.getByRole("link", { name: /Fish, alongside the plants/ }).click();
   await expect(page.getByRole("heading", { name: "Fish, alongside the plants" })).toBeVisible();
