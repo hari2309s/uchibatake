@@ -232,7 +232,7 @@ export function SettingsView() {
       <h2 className={head}>Plant photo check</h2>
       <div className="px-8">
         <Link href="/settings/photo-check" className="rise tap flex min-h-14 items-center justify-between border-b border-rule text-[17px]" style={{ "--i": 8 } as React.CSSProperties}>
-          Your own AI key <span className="text-[16px] text-ink-soft">{ownKey ? "On ›" : "Optional ›"}</span>
+          Your own AI <span className="text-[16px] text-ink-soft">{ownKey ? "On ›" : "Optional ›"}</span>
         </Link>
       </div>
 

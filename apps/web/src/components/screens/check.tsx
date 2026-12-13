@@ -19,7 +19,7 @@ import { diagnose, shrink, SYMPTOMS, type Diagnosis, type Symptom } from "@/lib/
 import { useToday } from "@/lib/use-today";
 import { plantName } from "./parts";
 import Link from "next/link";
-import { getOwnKey, type OwnKey } from "@/lib/own-key";
+import { destination, getOwnKey, type OwnKey } from "@/lib/own-key";
 
 const NUMERALS = ["一", "二", "三", "四"];
 
@@ -242,7 +242,7 @@ function CheckPlantFlow({ id, own }: { id: string; own: OwnKey | null }) {
         </div>
       ) : (
         <p className="rise px-8 pt-3 text-[16px] leading-normal text-ink-soft" style={{ "--i": 2 } as React.CSSProperties}>
-          To have a photo looked at, add your own AI key.{" "}
+          To have a photo looked at, choose your own AI.{" "}
           <Link href="/settings/photo-check" className="underline underline-offset-4">
             Add a key
           </Link>
@@ -259,7 +259,11 @@ function CheckPlantFlow({ id, own }: { id: string; own: OwnKey | null }) {
       <div className="rise flex flex-col gap-2.5 px-8 pt-7" style={{ "--i": 4 } as React.CSSProperties}>
         {/* Truthfulness: say where the photo goes before it goes. */}
         <p className="text-[15px] leading-normal text-ink-soft">
-          {photo && own ? "When you tap below, this photo goes from this phone straight to OpenRouter, with your own key, to read it. It doesn't pass through us; their own rules apply. Your other photos stay on this phone." : "Without a photo, we'll go by what you see."}
+          {photo && own
+            ? own.provider === "ollama"
+              ? "When you tap below, this photo goes from this phone to your own computer (Ollama) to read it. It doesn't pass through us. Your other photos stay on this phone."
+              : `When you tap below, this photo goes from this phone straight to ${destination(own)}, with your own key, to read it. It doesn't pass through us; their own rules apply. Your other photos stay on this phone.`
+            : "Without a photo, we'll go by what you see."}
         </p>
         <Button
           disabled={!photo && !symptoms.length}

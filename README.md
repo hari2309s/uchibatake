@@ -66,9 +66,11 @@ on your phone; nothing needs an account to work. We run no AI: the plant photo c
   harvest (the 収 stamp), end of season, and when a plant doesn't make it.
 - **Something looks wrong?** — a photo and what you see. Fixes gentlest first. Without a key, symptom rules
   narrow each crop's curated problems on the phone.
-- **Plant photo check, bring your own key** — the family adds their own OpenRouter key (Settings › Plant photo
-  check); it's checked with OpenRouter, then kept on that phone only (never synced, exported or sent phone to
-  phone). A photo goes from the phone straight to OpenRouter; the model may only pick from the crop's curated
+- **Plant photo check, bring your own AI** — the family adds their own key from OpenRouter, OpenAI, Anthropic,
+  Google Gemini or Groq, or points it at Ollama on their own computer (Settings › Plant photo check), and picks
+  the model from the provider's own list. The key is checked with the provider, then kept on that phone only
+  (never synced, exported or sent phone to phone). A photo goes from the phone straight to the provider (or the
+  family's computer); the model may only pick from the crop's curated
   problems, and only our curated names and fixes are shown. Uchibatake runs no AI and holds no AI keys, so the
   check is in every plan, Offline too. The question and the answer check live in `packages/core/src/photo-check.ts`.
 - **Grow all year** — shelter for a space (cold frame, cloche, fleece, polytunnel…), each with its sourced effect
@@ -224,7 +226,7 @@ Vercel: set the root directory to `apps/web`, add the two `NEXT_PUBLIC_SUPABASE_
 - Your location is rounded to about a kilometre before it's used: to name your neighbourhood (OpenStreetMap),
   fetch the weather and your climate history (Open-Meteo). It isn't stored on any server unless you share your
   field (then the rough area goes with it, for the family's weather).
-- We run no AI. A plant photo is read only with your own AI key: it goes from your phone straight to OpenRouter
+- We run no AI. A plant photo is read only with an AI you choose: it goes from your phone straight to that provider (or Ollama on your computer)
   when you ask about it, never through our server. The key stays on your phone.
 - The daily note while closed: our server keeps the browser's push address and keys, linked to the account, with
   the time, time zone and last day sent; the push carries nothing from your field.

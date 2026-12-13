@@ -36,8 +36,8 @@ export function photoCheckMessages(cropName: string, problems: readonly CheckPro
   ];
 }
 
-/** The request body for a chat-completions endpoint. */
-export const photoCheckBody = (model: string, messages: ReturnType<typeof photoCheckMessages>) => ({ model, temperature: 0.2, max_tokens: 200, messages });
+/** The request body for a chat-completions endpoint. Room for a model that thinks before it answers. */
+export const photoCheckBody = (model: string, messages: ReturnType<typeof photoCheckMessages>, maxTokens = 1000) => ({ model, temperature: 0.2, max_tokens: maxTokens, messages });
 
 export interface PhotoAnswer {
   likely: string | null;
@@ -48,6 +48,11 @@ export interface PhotoAnswer {
 /** The model's reply, reduced to ids from the list (at most two more), or null if it isn't an answer. */
 export function readPhotoAnswer(reply: unknown, problems: readonly CheckProblem[]): PhotoAnswer | null {
   const text = (reply as { choices?: { message?: { content?: unknown } }[] } | null)?.choices?.[0]?.message?.content;
+  return readPhotoText(text, problems);
+}
+
+/** The model's answer as text (any provider), reduced the same way. */
+export function readPhotoText(text: unknown, problems: readonly CheckProblem[]): PhotoAnswer | null {
   if (typeof text !== "string") return null;
   let json: { likely?: unknown; also?: unknown; seen?: unknown };
   try {

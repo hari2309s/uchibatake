@@ -342,7 +342,7 @@ export function PhotoCheck() {
     <section id="photo-check" className={cn(section, "flex flex-wrap items-center gap-x-20 gap-y-14")}>
       <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-6">
         <span {...rise(0)} className="text-[15px] tracking-[.06em] text-ink-soft">
-          Every plan · Your own AI key
+          Every plan · Your own AI
         </span>
         <h2 {...rise(1)} className={h2}>
           Something looks wrong?
@@ -353,7 +353,7 @@ export function PhotoCheck() {
         <ul className="m-0 flex list-none flex-col border-t border-rule p-0">
           {[
             ["It only picks from a checked list.", "The model chooses among the problems we've sourced for that plant. The words and fixes you read are ours, never the model's."],
-            ["Your key stays on your phone.", "The photo goes from your phone straight to OpenRouter. The key isn't shared with your family or put in your export."],
+            ["Your AI, your choice.", "A key from OpenRouter, OpenAI, Anthropic, Google Gemini or Groq, or a model on your own computer. The photo goes straight there from your phone, and the key stays on it."],
             ["No key? It still helps.", "Tap what you see, holes, yellow leaves, spots, and the same list narrows down on your phone."],
           ].map(([t, d], i) => (
             <li key={t} {...rise(i)} className="flex flex-col gap-0.5 border-b border-rule py-4">

@@ -507,7 +507,7 @@
         <tr><td>Home Assistant URL and token</td><td><span class="tag stay">phone only</span> Kept in <code>meta</code>, which never syncs. Readings go from the hub straight to the phone.</td><td class="mono">sensors/hub.ts</td></tr>
         <tr><td>Phone-to-phone sharing</td><td><span class="tag stay">phones only</span> Straight between the family's phones (WebRTC, paired by QR), or as an encrypted field file. Signalling is the QR codes themselves; no server sees the field.</td><td class="mono">family/live.ts · family/file.ts</td></tr>
         <tr><td>Offline licence</td><td><span class="tag out">on switch-on</span> The licence key and a code made from a random phone id, to count seats; again only to renew a switch-on or free a seat. A weekly refund check sends the licence id only.</td><td class="mono">licence.ts · api/licence</td></tr>
-        <tr><td>Your own AI key</td><td><span class="tag stay">phone only</span> Kept in <code>meta</code> (never syncs, not exported, not sent phone to phone). With it, a photo you ask about goes from the phone straight to OpenRouter; we run no AI and never see it. Without it, no photo leaves the phone.</td><td class="mono">own-key.ts · core/photo-check</td></tr>
+        <tr><td>Your own AI</td><td><span class="tag stay">phone only</span> Provider, key and chosen model kept in <code>meta</code> (never syncs, not exported, not sent phone to phone). With it, a photo you ask about goes from the phone straight to the provider the family chose (OpenRouter, OpenAI, Anthropic, Google Gemini or Groq), or to Ollama on a computer at home; we run no AI and never see it. Without it, no photo leaves the phone.</td><td class="mono">own-key.ts · core/photo-check</td></tr>
         <tr><td>Analytics</td><td><span class="tag out">after yes</span> Named events, kinds and counts, cleaned paths, EU.</td><td class="mono">analytics.ts</td></tr>
         <tr><td>Share card</td><td><span class="tag stay">phone</span> Drawn on a canvas on the phone.</td><td class="mono">share-card.ts</td></tr>
       </table>
@@ -584,7 +584,7 @@
     ingest:  { x: 806, y: 560, w: 158, h: 66, t: "/ingest/*", s: "rewrite → PostHog" },
     meteo:   { x: 1008, y: 60, w: 164, h: 56, t: "Open-Meteo", s: "forecast · climate" },
     osm:     { x: 1008, y: 128, w: 164, h: 56, t: "Nominatim", s: "place names (OSM)" },
-    groq:    { x: 1008, y: 196, w: 164, h: 56, t: "OpenRouter", s: "the family's own key" },
+    groq:    { x: 1008, y: 196, w: 164, h: 56, t: "Their own AI", s: "provider or Ollama" },
     supa:    { x: 1008, y: 272, w: 164, h: 128, t: "Supabase", s: "Auth · uchi_rows" },
     push:    { x: 1008, y: 420, w: 164, h: 56, t: "Push service", s: "FCM · APNs" },
     hass:    { x: 1008, y: 488, w: 164, h: 56, t: "Home Assistant", s: "or a BLE sensor" },
@@ -693,7 +693,7 @@
       intro: "We run no AI. With the family's own key, the phone asks the model itself, and the model can only choose from the crop's curated problems. With no key or no network, plain rules narrow the same list.",
       steps: [
         ["content", "screens", "The crop's <b>curated problems</b>, with <code>cropById</code>. The question is written by <code>core/photo-check</code>."],
-        ["screens", "groq", "The photo, shrunk to 768 px on the phone, goes straight to OpenRouter with the family's key (<code>lib/own-key.ts</code>). Never through our server."],
+        ["screens", "groq", "The photo, shrunk to 768 px on the phone, goes straight to the family's chosen provider with their key, or to Ollama at home (<code>lib/own-key.ts</code>). Never through our server."],
         ["groq", "screens", "Only ids from that list are kept (<code>readPhotoAnswer</code>); anything else is dropped, and the model's own words aren't shown."],
         ["rules", "screens", "\"Most likely…\", \"It could also be…\", never a percentage. Fixes start with the gentlest."],
         ["rules", "screens", "<b>Fallback</b>: <code>lib/diagnose.ts</code> matches symptom chips to words in each problem."],
