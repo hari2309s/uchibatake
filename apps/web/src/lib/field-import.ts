@@ -70,7 +70,7 @@ export async function applyField(db: FieldDB, data: FieldData, files: Map<string
       if (!incoming.length) continue;
       const locals = await table(db, t).bulkGet(incoming.map((r) => r.id));
       // Marked to share on, as anything made here is (an account that later shares sends it).
-      const r = mergeRows(t, locals, incoming, { dirty: 1 });
+      const r = mergeRows(t, locals, incoming, { dirty: 1, now: Date.now() });
       if (r.put.length) await table(db, t).bulkPut(r.put);
       changes += r.taken;
     }

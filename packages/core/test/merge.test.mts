@@ -127,3 +127,20 @@ test("isRow: a row has an id, its field and its times; anything else from outsid
   for (const bad of [null, "row", [ok], { ...ok, id: "" }, { ...ok, id: 3 }, { ...ok, id: "x".repeat(201) }, { ...ok, household_id: undefined }, { ...ok, updated_at: "1" }, { ...ok, updated_at: Infinity }, { ...ok, deleted_at: "yes" }])
     assert.equal(isRow(bad), false, JSON.stringify(bad));
 });
+
+test("clock guard: a stamp far ahead of this phone's clock counts as now, from either phone", () => {
+  const now = 1_000_000_000;
+  const ahead = now + 60 * 60_000; // an hour ahead
+  // The other phone's clock is ahead: its edit is taken, restamped to now, so a later edit here can win.
+  let r = mergeRows("spaces", [row("a", now - 1000, { name: "mine" })], [row("a", ahead, { name: "theirs" })], { dirty: 1, now });
+  assert.equal(r.put[0].updated_at, now);
+  assert.equal(r.put[0].name, "theirs");
+  // This phone's own row stamped ahead doesn't hold off a real, newer edit from the other phone.
+  r = mergeRows("spaces", [row("b", ahead, { name: "mine" })], [row("b", now - 1000, { name: "theirs" })], { dirty: 1, now });
+  assert.equal(r.taken, 0, "older than now: still kept");
+  r = mergeRows("spaces", [row("b", ahead, { name: "mine" })], [row("b", now + 1000, { name: "theirs" })], { dirty: 1, now });
+  assert.equal(r.put[0]?.name, "theirs", "newer than now: taken, though the local stamp was ahead");
+  // Within 10 minutes: stamps are left as they are.
+  r = mergeRows("spaces", [undefined], [row("c", now + 5 * 60_000)], { dirty: 1, now });
+  assert.equal(r.put[0].updated_at, now + 5 * 60_000);
+});

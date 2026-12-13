@@ -353,7 +353,7 @@ export class FamilySync {
         }
         for (const [t, rows] of this.incoming) {
           const locals = await table(this.db, t).bulkGet(rows.map((r) => r.id));
-          const r = mergeRows(t, locals, rows, { dirty: 1 });
+          const r = mergeRows(t, locals, rows, { dirty: 1, now: Date.now() });
           if (r.put.length) await table(this.db, t).bulkPut(r.put);
           got += r.taken;
         }

@@ -82,12 +82,23 @@ export interface MergeResult<T extends Row> {
   kept: number;
 }
 
+/** How far ahead of this phone's clock a stamp may be before it counts as now (the server allows the same). */
+export const CLOCK_SLACK_MS = 10 * 60_000;
+
 /**
  * Merges incoming rows of one table into this phone's. `locals` is this phone's version of each
  * incoming row (same order; undefined if it doesn't have it). `dirty`: whether rows taken here
  * should be marked to be shared on (1 on a phone that also syncs with the server, else 0).
  */
-export function mergeRows<T extends Row>(t: SharedTable, locals: (T | undefined)[], incoming: T[], opts: { dirty: 0 | 1 }): MergeResult<T> {
+export function mergeRows<T extends Row>(t: SharedTable, locals: (T | undefined)[], incoming: T[], opts: { dirty: 0 | 1; now?: number }): MergeResult<T> {
+  // A clock guard, like the server's: with `now` (this phone's clock), a stamp more than 10 minutes
+  // ahead of it, here or from the other phone, counts as now. A phone whose clock runs ahead can't
+  // win every edit, and a row stamped far in the future can't hold everyone else's edits off.
+  if (opts.now !== undefined) {
+    const fix = <R extends Row | undefined>(r: R): R => (r && r.updated_at > opts.now! + CLOCK_SLACK_MS ? { ...r, updated_at: opts.now! } : r);
+    incoming = incoming.map(fix);
+    locals = locals.map(fix);
+  }
   const put: T[] = [];
   let same = 0;
   let kept = 0;
