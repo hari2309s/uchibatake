@@ -2,6 +2,7 @@ import { planImport, photoMime, readFieldJson, fieldIdOf, type FieldData } from 
 import { mergeRows, SHARED_TABLES } from "@uchibatake/core/merge";
 import type { Photo, Row } from "@uchibatake/core/types";
 import { getMeta, rowTable as table, type FieldDB } from "./data/db";
+import { applyGone, dropNotes, goneFor } from "./data/compact";
 import { householdId, live, setSettings } from "./data/repo";
 import { SHARING_KEY } from "./data/sync";
 import { unzip } from "./unzip";
@@ -58,22 +59,27 @@ export async function applyField(db: FieldDB, data: FieldData, files: Map<string
   if (plan === "different-field" || plan === "sharing-on") return { ok: false, problem: plan };
   let changes = 0;
   let photos = 0;
-  await db.transaction("rw", [...SHARED_TABLES.map((t) => table(db, t)), db.photos, db.meta], async () => {
+  await db.transaction("rw", [...SHARED_TABLES.map((t) => table(db, t)), db.photos, db.meta, db.gone], async () => {
     if (plan === "adopt") {
       // The empty field here makes way for the one coming in (whatever onboarding had started, and any leftovers).
       for (const t of SHARED_TABLES) await table(db, t).clear();
       await db.photos.clear();
+      await db.gone.clear();
     }
     for (const t of SHARED_TABLES) {
       // Only the field's own rows: nothing filed under another household comes in.
       const incoming = (data.tables[t] ?? []).filter((r) => r.household_id === fileField);
       if (!incoming.length) continue;
-      const locals = await table(db, t).bulkGet(incoming.map((r) => r.id));
+      const ids = incoming.map((r) => r.id);
+      const locals = await table(db, t).bulkGet(ids);
       // Marked to share on, as anything made here is (an account that later shares sends it).
-      const r = mergeRows(t, locals, incoming, { dirty: 1, now: Date.now() });
+      const r = mergeRows(t, locals, incoming, { dirty: 1, now: Date.now(), gone: await goneFor(db, t, ids) });
       if (r.put.length) await table(db, t).bulkPut(r.put);
+      await dropNotes(db, t, r.put);
       changes += r.taken;
     }
+    // Deleted long ago on the phone that sent the file: deleted here too.
+    for (const t of SHARED_TABLES) changes += await applyGone(db, t, data.gone?.[t] ?? []);
     // Photos: the ones this phone doesn't have yet (a photo never changes once taken).
     for (const p of data.photos) {
       const bytes = files.get(p.file);

@@ -1,4 +1,5 @@
 import Dexie, { type Table } from "dexie";
+import type { Gone } from "@uchibatake/core/compact";
 import type { FishStock, Harvest, Household, JournalEntry, Member, Notice, Photo, Planting, Reading, Reminder, Row, Seed, Sensor, SensorHour, Space, Task, WaterCheck } from "@uchibatake/core/types";
 
 /** Device-only key/value rows (settings, caches, onboarding progress). Never synced. */
@@ -52,6 +53,8 @@ export class FieldDB extends Dexie {
   fish!: Table<FishStock, string>;
   water_checks!: Table<WaterCheck, string>;
   meta!: Table<MetaRow, string>;
+  /** Deleted rows shrunk to a note (core/compact.ts): never synced, never read by screens. */
+  gone!: Table<Gone, string>;
 
   constructor(name: string, options?: ConstructorParameters<typeof Dexie>[1]) {
     super(name, options);
@@ -89,6 +92,8 @@ export class FieldDB extends Dexie {
       );
     // v5: fish in water spaces and the family's water checks (FI06, FI08).
     this.version(5).stores({ fish: "id, space_id, dirty", water_checks: "id, space_id, on, dirty" });
+    // v6: old deletions shrunk to gone notes, so a field stays small over the years (core/compact.ts).
+    this.version(6).stores({ gone: "key, tbl" });
     // Every write keeps open_due right, including rows arriving from another phone.
     this.tasks.hook("creating", (_key, t) => {
       const d = openDue(t);

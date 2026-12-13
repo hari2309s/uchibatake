@@ -254,4 +254,21 @@ reset role;
 select t.ok(to_regclass('public.uchi_rate') is null, 'the shared limit table is gone');
 select t.ok(to_regprocedure('public.uchi_rate_hit(text, text, integer, integer)') is null, 'and its function');
 
+-- Keeping the field small: sensor hours past 90 days go, nothing else does -------------
+
+reset role;
+insert into public.uchi_households (id) values ('fc');
+insert into public.uchi_rows (household_id, tbl, id, data, updated_at) values
+  ('fc', 'sensor_hours', 'old', jsonb_build_object('hour', to_char(now() - interval '200 days', 'YYYY-MM-DD"T"HH24')), 1),
+  ('fc', 'sensor_hours', 'new', jsonb_build_object('hour', to_char(now() - interval '2 days', 'YYYY-MM-DD"T"HH24')), 1),
+  ('fc', 'readings', 'old-night', jsonb_build_object('on', to_char(now() - interval '200 days', 'YYYY-MM-DD'), 'hour', '2000-01-01T00'), 1);
+set role authenticated;
+select t.fails($$select public.uchi_compact()$$, 'phones can''t run the clean-up', 'permission denied');
+reset role; set role service_role;
+select t.ok(public.uchi_compact() >= 1, 'the clean-up runs');
+reset role;
+select t.ok(not exists (select 1 from public.uchi_rows where household_id = 'fc' and id = 'old'), 'an hour past 90 days goes');
+select t.ok(exists (select 1 from public.uchi_rows where household_id = 'fc' and id = 'new'), 'a recent hour stays');
+select t.ok(exists (select 1 from public.uchi_rows where household_id = 'fc' and id = 'old-night'), 'readings stay, however old');
+
 \echo 'database rules: all passed'

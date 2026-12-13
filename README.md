@@ -148,6 +148,8 @@ again:
 - `20261212200000_uchi_rows_clock.sql` — a phone whose clock runs ahead can't win every edit
 - `20261212300000_uchi_rate.sql` then `20261213000000_uchi_rate_drop.sql` — the photo check's old limit per
   address, added and then dropped when the check moved to the family's own key (run both, in order)
+- `20261213100000_uchi_compact.sql` — sensor hours past 90 days are cleared once a day (pg_cron), as phones do;
+  each night's coldest and warmest stay in the readings
 
 Without them, everything works on one phone.
 
@@ -227,6 +229,7 @@ Vercel: set the root directory to `apps/web`, add the two `NEXT_PUBLIC_SUPABASE_
 - The daily note while closed: our server keeps the browser's push address and keys, linked to the account, with
   the time, time zone and last day sent; the push carries nothing from your field.
 - Thermometer and sensor readings are kept with your field: on the phone, and shared only if you share your field.
+  A sensor's hourly readings are kept for 90 days; old deletions shrink to a small note after 30 days.
   A home hub's address and key stay on the phone that reads it.
 - The share card is drawn on your phone; nothing is uploaded. Export gives you everything as a ZIP.
 

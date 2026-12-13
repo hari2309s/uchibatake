@@ -1,5 +1,7 @@
 import { isRow, mergeRows, shared, SHARED_TABLES, type SharedTable } from "@uchibatake/core/merge";
 import { isRowOf } from "@uchibatake/core/row-shape";
+import { isGoneItem, type GoneItem } from "@uchibatake/core/compact";
+import { applyGone, dropNotes, goneFor, goneItems } from "../data/compact";
 import { haves, toSend, type Have } from "@uchibatake/core/sync-plan";
 import { photoMime } from "@uchibatake/core/field-file";
 import type { Photo, Row, Settings } from "@uchibatake/core/types";
@@ -52,6 +54,8 @@ type Msg =
   | { t: "have-end"; photos: string[]; wantPhotos: boolean; settings?: Partial<Settings> }
   /** Rows as the family sees them; checked on arrival (isRow), as anything from another phone is. */
   | { t: "rows"; table: SharedTable; rows: unknown[] }
+  /** Rows this phone deleted long ago (gone notes, core/compact.ts) that the other phone still has older. */
+  | { t: "gone"; table: SharedTable; items: unknown[] }
   | { t: "photo"; row: Omit<Photo, "blob">; size: number }
   | { t: "sent" }
   | { t: "done" }
@@ -73,6 +77,7 @@ export class FamilySync {
   private peerDone = false;
   private over = false;
   private incoming = new Map<SharedTable, Row[]>();
+  private goneIn = new Map<SharedTable, GoneItem[]>();
   /** Photos coming in; `keep` false for one that isn't this field's image (its bytes still arrive, and are dropped). */
   private photosIn: { row: Omit<Photo, "blob">; size: number; parts: Uint8Array[]; got: number; keep: boolean }[] = [];
   private progress: Progress = { stage: "waiting", sent: 0, got: 0, photos: 0 };
@@ -257,6 +262,13 @@ export class FamilySync {
       this.incoming.set(m.table, list);
       return;
     }
+    if (m.t === "gone") {
+      if (!(SHARED_TABLES as readonly string[]).includes(m.table) || !Array.isArray(m.items)) return;
+      const list = this.goneIn.get(m.table) ?? [];
+      for (const g of m.items) if (isGoneItem(g)) list.push(g);
+      this.goneIn.set(m.table, list);
+      return;
+    }
     if (m.t === "photo") {
       const mime = photoMime(m.row?.mime);
       const keep = isRow(m.row) && m.row.household_id === this.pairing.field && !!mime;
@@ -277,7 +289,8 @@ export class FamilySync {
   private async sendHave() {
     if (!this.opts.join)
       for (const t of SHARED_TABLES) {
-        const all = haves(t, await table(this.db, t).toArray());
+        // Gone notes count as having the row (as deleted), so the other phone doesn't send its older copy.
+        const all = [...haves(t, await table(this.db, t).toArray()), ...(await goneItems(this.db, t)).map(([id, at]) => [id, at, "gone"] as Have)];
         for (let i = 0; i < all.length; i += 1000) {
           this.send({ t: "have", table: t, haves: all.slice(i, i + 1000) });
           await this.drain();
@@ -312,6 +325,13 @@ export class FamilySync {
         }
         if (chunk.length) this.send({ t: "rows", table: t, rows: chunk });
         this.set({ sent: this.progress.sent + rows.length });
+        // Deleted here long ago, and still there (older) on the other phone: say so, so it goes there too.
+        const theirs = new Map((this.peerHaves.get(t) ?? []).map((h) => [h[0], h[1]]));
+        const gone = (await goneItems(this.db, t)).filter(([id, at]) => (theirs.get(id) ?? Infinity) < at);
+        for (let i = 0; i < gone.length; i += 1000) {
+          this.send({ t: "gone", table: t, items: gone.slice(i, i + 1000) });
+          await this.drain();
+        }
       }
       // Photos go when both phones want them.
       if (this.opts.photos && this.peerHave.wantPhotos) {
@@ -342,21 +362,25 @@ export class FamilySync {
     let got = 0;
     let photos = 0;
     try {
-      await this.db.transaction("rw", [...SHARED_TABLES.map((t) => table(this.db, t)), this.db.photos, this.db.meta], async () => {
+      await this.db.transaction("rw", [...SHARED_TABLES.map((t) => table(this.db, t)), this.db.photos, this.db.meta, this.db.gone], async () => {
         // Joining: this phone's empty field makes way for the family's (leftovers of its own go too),
         // with the family's settings. Still empty? Checked again here: never a field someone has started since.
         if (this.opts.join) {
           if (!(await isEmptyField(this.db))) throw new Error("has-field");
           for (const t of SHARED_TABLES) await table(this.db, t).clear();
           await this.db.photos.clear();
+          await this.db.gone.clear();
           if (this.peerHave?.settings) await this.db.meta.put({ key: SETTINGS_KEY, value: this.peerHave.settings });
         }
         for (const [t, rows] of this.incoming) {
-          const locals = await table(this.db, t).bulkGet(rows.map((r) => r.id));
-          const r = mergeRows(t, locals, rows, { dirty: 1, now: Date.now() });
+          const ids = rows.map((r) => r.id);
+          const locals = await table(this.db, t).bulkGet(ids);
+          const r = mergeRows(t, locals, rows, { dirty: 1, now: Date.now(), gone: await goneFor(this.db, t, ids) });
           if (r.put.length) await table(this.db, t).bulkPut(r.put);
+          await dropNotes(this.db, t, r.put);
           got += r.taken;
         }
+        for (const [t, items] of this.goneIn) got += await applyGone(this.db, t, items);
         for (const p of this.photosIn) {
           if (!p.keep || p.got !== p.size || (await this.db.photos.get(p.row.id))) continue;
           await this.db.photos.put({ ...(p.row as Photo), blob: new Blob(p.parts as BlobPart[], { type: p.row.mime }), dirty: 0 });

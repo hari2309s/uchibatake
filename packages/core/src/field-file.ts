@@ -1,3 +1,4 @@
+import { isGoneItem, type GoneItem } from "./compact.ts";
 import type { SharedTable } from "./merge.ts";
 import { isRow, SHARED_TABLES } from "./merge.ts";
 import { isRowOf } from "./row-shape.ts";
@@ -18,6 +19,8 @@ export interface FieldData {
   tables: Partial<Record<SharedTable, Row[]>>;
   /** Photo rows (their bytes are files in the ZIP, at `file`). */
   photos: (Row & { file: string; mime?: string })[];
+  /** Rows deleted long ago on the sending phone, shrunk to notes (core/compact.ts), by table. Family files only. */
+  gone: Partial<Record<SharedTable, GoneItem[]>>;
 }
 
 /** field.json as written, read back; null if it isn't a field (or is from a newer version). */
@@ -29,7 +32,10 @@ export function readFieldJson(json: unknown): FieldData | { newer: true } | null
   // Each row as this build knows its table (row-shape.ts): anything else is left out, not written.
   for (const t of SHARED_TABLES) if (Array.isArray(d[t])) tables[t] = (d[t] as unknown[]).filter((r): r is Row => isRowOf(t, r));
   const photos = Array.isArray(d.photos) ? (d.photos as unknown[]).filter((p): p is Row & { file: string } => isRow(p) && typeof (p as { file?: unknown }).file === "string") : [];
-  return { format: d.format, exported_at: typeof d.exported_at === "string" ? d.exported_at : undefined, settings: (d.settings as Partial<Settings>) ?? undefined, tables, photos };
+  const gone: Partial<Record<SharedTable, GoneItem[]>> = {};
+  const g = d.gone as Record<string, unknown> | undefined;
+  if (g && typeof g === "object") for (const t of SHARED_TABLES) if (Array.isArray(g[t])) gone[t] = (g[t] as unknown[]).filter(isGoneItem);
+  return { format: d.format, exported_at: typeof d.exported_at === "string" ? d.exported_at : undefined, settings: (d.settings as Partial<Settings>) ?? undefined, tables, photos, gone };
 }
 
 /** The image types a photo may be (the app takes JPEGs; phones may hand over these too). Never SVG, which can carry script. */

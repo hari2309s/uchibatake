@@ -2,6 +2,8 @@ import { getMeta, rowTable, setMeta, type FieldDB, type SyncedTable } from "./db
 import type { Role, Row } from "@uchibatake/core/types";
 import { SHARED_TABLES, type SharedTable } from "@uchibatake/core/merge";
 import { isRowOf } from "@uchibatake/core/row-shape";
+import { tooOld } from "@uchibatake/core/compact";
+import { dropNotes, goneFor } from "./compact";
 
 /*
  * Sharing one family field between phones (opt-in, accounts only). Adapted
@@ -301,14 +303,18 @@ export class SyncEngine {
           if (list) list.push(r);
           else byTable.set(r.tbl, [r]);
         }
-      await this.db.transaction("rw", SHARED_TABLES.map((t) => this.table(t)), async () => {
+      await this.db.transaction("rw", [...SHARED_TABLES.map((t) => this.table(t)), this.db.gone], async () => {
+        const now = Date.now();
         for (const [t, list] of byTable) {
           const table = this.table(t);
           const locals = await table.bulkGet(list.map((r) => r.id));
+          const gone = await goneFor(this.db, t, list.map((r) => r.id));
           // Newest wins; an unpushed edit here that's at least as new stays.
           const incoming: Row[] = [];
           list.forEach((r, i) => {
             const local = locals[i];
+            // Deleted here long ago (a gone note) and this copy is no newer: it stays deleted.
+            if (!local && gone[i] !== undefined && r.updated_at <= gone[i]!) return;
             if (!local || (local.dirty === 1 ? local.updated_at < r.updated_at : local.updated_at <= r.updated_at)) {
               // A row this build can't read is left out (the cursor moves on), and remembered: a newer
               // build reads the share again. One of another field never comes in.
@@ -317,13 +323,14 @@ export class SyncEngine {
                 this.unreadable++;
                 return;
               }
-              if (row.household_id !== household) return;
+              if (row.household_id !== household || tooOld(t, row, now)) return;
               incoming.push(row);
               // Only a new row or a newer version counts as news (the rewound cursor re-reads a few seconds).
               if (!local || local.updated_at < r.updated_at) this.moved++;
             }
           });
           if (incoming.length) await table.bulkPut(incoming);
+          await dropNotes(this.db, t, incoming);
         }
       });
       const tail = rows[rows.length - 1];

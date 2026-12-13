@@ -18,6 +18,7 @@ import { ClimateBackfill } from "./climate-backfill";
 import { SensorReaderGate } from "./sensor-reader-gate";
 import { LicenceCheck } from "./licence-check";
 import { KeepField } from "./keep-field";
+import { TidyField } from "./tidy-field";
 import { ConsentNote } from "./consent-note";
 import { setMode } from "@/lib/analytics";
 import { Redirect } from "./redirect";
@@ -105,6 +106,7 @@ function Field({ path, children }: { path: string; children: React.ReactNode }) 
       <SensorReaderGate />
       <LicenceCheck />
       <KeepField />
+      <TidyField />
     </Column>
     </ForecastProvider>
   );

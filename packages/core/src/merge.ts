@@ -1,4 +1,5 @@
 import type { Row } from "./types.ts";
+import { tooOld } from "./compact.ts";
 
 /*
  * Merging a family's field (ADR-0003): one rule, wherever rows come from: a field file from
@@ -90,7 +91,7 @@ export const CLOCK_SLACK_MS = 10 * 60_000;
  * incoming row (same order; undefined if it doesn't have it). `dirty`: whether rows taken here
  * should be marked to be shared on (1 on a phone that also syncs with the server, else 0).
  */
-export function mergeRows<T extends Row>(t: SharedTable, locals: (T | undefined)[], incoming: T[], opts: { dirty: 0 | 1; now?: number }): MergeResult<T> {
+export function mergeRows<T extends Row>(t: SharedTable, locals: (T | undefined)[], incoming: T[], opts: { dirty: 0 | 1; now?: number; gone?: (number | undefined)[] }): MergeResult<T> {
   // A clock guard, like the server's: with `now` (this phone's clock), a stamp more than 10 minutes
   // ahead of it, here or from the other phone, counts as now. A phone whose clock runs ahead can't
   // win every edit, and a row stamped far in the future can't hold everyone else's edits off.
@@ -105,6 +106,11 @@ export function mergeRows<T extends Row>(t: SharedTable, locals: (T | undefined)
   // The newest of any repeats in what came in (a file can carry a row twice).
   const latest = new Map<string, { row: T; local: T | undefined }>();
   incoming.forEach((row, i) => {
+    // Deleted here long ago (a gone note, core/compact.ts), and this copy is no newer: it stays deleted.
+    const gone = opts.gone?.[i];
+    if (!locals[i] && gone !== undefined && row.updated_at <= gone) return void kept++;
+    // Too old to keep at all (a sensor hour past 90 days): left out.
+    if (opts.now !== undefined && tooOld(t, row, opts.now)) return void kept++;
     const prev = latest.get(row.id);
     if (!prev || decide(t, prev.row, row) === "take") latest.set(row.id, { row, local: locals[i] });
   });

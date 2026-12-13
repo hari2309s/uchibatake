@@ -1,6 +1,7 @@
 import { rowTable, SYNCED_TABLES, type FieldDB } from "./data/db";
 import { getSettings } from "./data/repo";
-import { isSharedTable, shared } from "@uchibatake/core/merge";
+import { isSharedTable, shared, SHARED_TABLES } from "@uchibatake/core/merge";
+import { goneItems } from "./data/compact";
 import type { Photo } from "@uchibatake/core/types";
 
 /*
@@ -101,6 +102,15 @@ export async function exportField(db: FieldDB, opts: { photos?: boolean; deletio
     }
     const rows = (await rowTable(db, t).toArray()).filter((r) => deletions || !r.deleted_at);
     data[t] = forFamily && isSharedTable(t) ? rows.map((r) => shared(t, r)) : rows;
+  }
+  // A family file also carries old deletions, shrunk to notes, so a phone that missed one deletes it too.
+  if (forFamily && deletions) {
+    const gone: Record<string, unknown> = {};
+    for (const t of SHARED_TABLES) {
+      const items = await goneItems(db, t);
+      if (items.length) gone[t] = items;
+    }
+    data.gone = gone;
   }
   files.unshift({ name: "field.json", data: new TextEncoder().encode(JSON.stringify(data, null, 2)) });
   return zip(files);
