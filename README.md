@@ -28,7 +28,7 @@ on your phone; nothing needs an account to work. We run no AI: the plant photo c
 ![BYOK](https://img.shields.io/badge/AI-bring_your_own_key-F55036)
 
 ![Curated content](https://img.shields.io/badge/Crops-RHS_·_UNH_·_Johnny's-5A544C)
-![Regions](https://img.shields.io/badge/For-EU_·_Japan_·_Korea_·_USA-1F1C19)
+![Regions](https://img.shields.io/badge/For-EU_·_UK_·_Japan-1F1C19)
 ![72 microseasons](https://img.shields.io/badge/七十二候-72_microseasons-1F1C19)
 
 ![pnpm](https://img.shields.io/badge/pnpm-workspaces-F69220?logo=pnpm&logoColor=white)
@@ -57,11 +57,11 @@ on your phone; nothing needs an account to work. We run no AI: the plant photo c
   what grows there and what it's good for now, spring and summer; rack tank and feeding, grow-light hours,
   greenhouse vents and the outside temperature.
 - **Plants for where you live** — 47 crops, from kale and courgettes to shiso, daikon and komatsuna. In
-  mild maritime places (UK, Netherlands, Pacific Northwest) dates are the RHS's. In Japan, 27 crops follow Sakata
+  mild maritime places (the UK, the Netherlands) dates are the RHS's. In Japan, 27 crops follow Sakata
   Seed's calendars for the place's seed-packet zone (cold, general or warm, from its mean yearly temperature,
   with Hokkaido's own rows where Sakata gives them). Everywhere else they're worked
   out from your own frost dates and 30-year temperatures (UNH Extension frost weeks, Purdue minimum
-  temperatures, Johnny's heat limits). Crops popular in your region (EU, Japan, Korea, USA) come first. Where
+  temperatures, Johnny's heat limits). Crops popular in your region (Europe and the UK, or Japan) come first. Where
   no source covers your climate, the app says so instead of guessing.
 - **Plants** — search, grow guides (facts in everyday words, the month strip for your place, neighbours as
   gardeners' tradition), how-to steps, start / where and when / first three steps, edit, timeline, log a

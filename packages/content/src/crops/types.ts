@@ -54,7 +54,8 @@ export type JapanZone = "coldest" | "cold" | "general" | "warm";
 /** A neighbour: another crop in the catalogue, or a plant we don't carry (by name). */
 export type Neighbour = string | { name: string };
 
-export type Region = "eu" | "us" | "jp" | "kr";
+/** Where Uchibatake is for: Europe (with the UK) and Japan. */
+export type Region = "eu" | "jp";
 
 export interface Source {
   title: string;
