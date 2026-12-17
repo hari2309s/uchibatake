@@ -13,6 +13,7 @@ import { DEMO_AREA, DEMO_GROW } from "@/lib/demo/place";
 import { placeOf } from "@uchibatake/core/place-of";
 import { DEMO_CROPS, DEMO_DAY, JOBS, OUT, WITH_FRAME } from "./copy";
 import { Phone, Ring, h2, lead, rise, section, useSeen } from "./shared";
+import { isoDate, parseIsoDate } from "@uchibatake/core/dates";
 
 /** L02 Wherever you live: five ink drawings. */
 export function Where() {
@@ -253,12 +254,10 @@ export function Family() {
   );
 }
 
-const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-
 /** An all-day calendar event (RFC 5545) for the visitor's own calendar app: nothing is sent anywhere. */
 function calendarFile(on: string, url: string): Blob {
   const day = on.replaceAll("-", "");
-  const next = new Date(`${on}T12:00:00`);
+  const next = parseIsoDate(on);
   next.setDate(next.getDate() + 1);
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
   const lines = [
@@ -269,7 +268,7 @@ function calendarFile(on: string, url: string): Blob {
     `UID:${day}-${Math.random().toString(36).slice(2)}@uchibatake`,
     `DTSTAMP:${stamp}`,
     `DTSTART;VALUE=DATE:${day}`,
-    `DTEND;VALUE=DATE:${ymd(next).replaceAll("-", "")}`,
+    `DTEND;VALUE=DATE:${isoDate(next).replaceAll("-", "")}`,
     "SUMMARY:Have a look at Uchibatake",
     `DESCRIPTION:See what can start where you live: ${url}`,
     `URL:${url}`,
@@ -287,9 +286,9 @@ export function NotGrowingYet() {
   const [added, setAdded] = useState(false);
   const tomorrow = useMemo(() => {
     if (!today) return undefined;
-    const d = new Date(`${today}T12:00:00`);
+    const d = parseIsoDate(today);
     d.setDate(d.getDate() + 1);
-    return ymd(d);
+    return isoDate(d);
   }, [today]);
   const on = picked || (today ? `${Number(today.slice(0, 4)) + (today.slice(5) < "03-01" ? 0 : 1)}-03-01` : "");
   const add = () => {

@@ -1,5 +1,5 @@
 import { cropById, type ProtectionId } from "@uchibatake/content";
-import { parseIsoDate } from "./dates.ts";
+import { formatDay, parseIsoDate } from "./dates.ts";
 import { deg, durationWords, type Forecast } from "./forecast.ts";
 import { pondNoticeJobs } from "./fish.ts";
 import type { FishStock, Notice, Planting, Space } from "./types.ts";
@@ -27,7 +27,7 @@ function tender(cropId: string | null): boolean {
 }
 
 const nameOf = (p: Planting) => (p.nickname ?? (p.crop_id ? cropById(p.crop_id)?.name : p.own_name) ?? "plants").toLowerCase();
-const weekday = (iso: string) => parseIsoDate(iso).toLocaleDateString("en-GB", { weekday: "long" });
+const weekday = (iso: string) => formatDay(iso, { weekday: "long" });
 
 export interface Reading {
   frostTonight: boolean;

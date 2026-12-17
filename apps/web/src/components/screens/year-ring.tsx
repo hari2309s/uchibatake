@@ -3,7 +3,7 @@
 // The ring and its data, with no database: the landing page draws it too. The app screen is growing-year.tsx.
 import { almanacDay, cropById, MICROSEASONS, microseasonEnd, SOLAR_TERMS, windowMicroseasons, windowsFor, type Place, type SeasonTable } from "@uchibatake/content";
 import { useId, useRef, useState } from "react";
-import { parseIsoDate } from "@uchibatake/core/dates";
+import { formatDay } from "@uchibatake/core/dates";
 import { listWords } from "@uchibatake/core/words";
 
 const C = 170;
@@ -17,7 +17,7 @@ const arc = (from: number, to: number, r: number) => {
   const span = (to - from + 72) % 72 || 72;
   return `M ${x1} ${y1} A ${r} ${r} 0 ${span > 36 ? 1 : 0} 1 ${x2} ${y2}`;
 };
-const md = (s: string) => parseIsoDate(`2001-${s}`).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
+const md = (s: string) => formatDay(`2001-${s}`, { day: "numeric", month: "long" });
 // Seasons told apart by line, never colour: solid, thin, dashed, dotted (C05).
 const STYLES = [
   { w: 7, dash: undefined },

@@ -18,6 +18,7 @@ import { useFish, useHousehold, useWaterChecks } from "@/lib/data/hooks";
 import { useData } from "@/lib/data/provider";
 import { addSpace } from "@/lib/data/repo";
 import { useToday } from "@/lib/use-today";
+import { formatDay } from "@uchibatake/core/dates";
 
 const i = (n: number) => ({ "--i": n }) as React.CSSProperties;
 const KIND_HINTS: Record<WaterKind, string> = { pond: "Dug into the garden.", tub: "On a balcony or by the back door.", "tub-plants": "The fish water feeds the plants." };
@@ -196,7 +197,7 @@ export function WaterSpace({ space }: { space: Space }) {
               <span className="font-mincho text-[21px]">
                 {f.count} {fishById(f.fish_id)?.name.toLowerCase() ?? "fish"}
               </span>
-              <span className="text-[16px] text-ink-soft">home since {new Date(`${f.home_on}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}</span>
+              <span className="text-[16px] text-ink-soft">home since {formatDay(f.home_on, { day: "numeric", month: "long" })}</span>
             </li>
           ))}
         </ul>
@@ -241,7 +242,7 @@ export function WaterSpace({ space }: { space: Space }) {
         {checks?.length ? (
           checks.slice(0, 3).map((c) => (
             <div key={c.id} className="flex min-h-11 items-center justify-between border-t border-rule text-[16px] last:border-b">
-              <span>{new Date(`${c.on}T12:00:00`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}</span>
+              <span>{formatDay(c.on, { weekday: "long", day: "numeric", month: "long" })}</span>
               <span className="font-mincho text-[18px]">{c.temp !== null ? `${c.temp}°` : ""}</span>
             </div>
           ))

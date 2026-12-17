@@ -11,7 +11,7 @@ import { useHousehold, useMembers, useSettings } from "@/lib/data/hooks";
 import { useData } from "@/lib/data/provider";
 import { setSettings } from "@/lib/data/repo";
 import { endSession } from "@/lib/data/session";
-import { parseIsoDate } from "@uchibatake/core/dates";
+import { formatDay } from "@uchibatake/core/dates";
 import { setTheme } from "@/lib/theme";
 import { useThemePref } from "@/lib/use-theme";
 import { WEEKDAYS } from "@uchibatake/core/words";
@@ -50,7 +50,7 @@ export function Profile() {
   const settings = useSettings();
   const theme = useThemePref();
   if (!household || !members) return <PageLoader />;
-  const since = parseIsoDate(household.since).toLocaleDateString("en-GB", { month: "long" });
+  const since = formatDay(household.since, { month: "long" });
   const signedIn = session.kind === "account" ? (session.provider === "google" ? "Google" : session.email || "Email link") : session.kind === "demo" ? "The demo" : "This phone only";
 
   return (

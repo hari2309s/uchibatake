@@ -14,3 +14,8 @@ export function addDays(iso: string, days: number): string {
   d.setDate(d.getDate() + days);
   return isoDate(d);
 }
+
+/** A "YYYY-MM-DD" day written out in British English ("Tuesday", "23 November"), as the family's own calendar day. */
+export function formatDay(iso: string, options: Intl.DateTimeFormatOptions): string {
+  return parseIsoDate(iso).toLocaleDateString("en-GB", options);
+}

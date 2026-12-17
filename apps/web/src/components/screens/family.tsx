@@ -13,7 +13,7 @@ import { canManageFamily, meOf } from "@/lib/data/me";
 import { useData } from "@/lib/data/provider";
 import { completeTask, live, reopenTask } from "@/lib/data/repo";
 import type { Member } from "@uchibatake/core/types";
-import { addDays, isoDate, parseIsoDate } from "@uchibatake/core/dates";
+import { addDays, formatDay, isoDate, parseIsoDate } from "@uchibatake/core/dates";
 import { useToday } from "@/lib/use-today";
 import { capitalise, numberWord } from "@uchibatake/core/words";
 import { useLiveQuery } from "dexie-react-hooks";
@@ -116,7 +116,7 @@ export function Family() {
                   <span className="flex flex-col gap-[3px]">
                     <span className={t.done_at ? "text-[17px] font-medium text-ink-soft" : "text-[17px] font-medium"}>{t.title}</span>
                     <span className="text-[16px] text-ink-soft">
-                      {who(t.assignee_id)?.name} · {parseIsoDate(t.due_on).toLocaleDateString("en-GB", { weekday: "long" })}
+                      {who(t.assignee_id)?.name} · {formatDay(t.due_on, { weekday: "long" })}
                     </span>
                   </span>
                 </label>
@@ -139,7 +139,7 @@ export function Family() {
       <Section title="Who helped" aside="This week, day by day." i={5} className="pt-[34px]">
         <div className="grid grid-cols-7 gap-1 pt-4" role="list">
           {week.map((day, i) => (
-            <div key={day} role="listitem" aria-label={`${parseIsoDate(day).toLocaleDateString("en-GB", { weekday: "long" })}: ${helped[i].map((m) => m.name).join(", ") || "no one yet"}`} className="flex flex-col items-center gap-1.5">
+            <div key={day} role="listitem" aria-label={`${formatDay(day, { weekday: "long" })}: ${helped[i].map((m) => m.name).join(", ") || "no one yet"}`} className="flex flex-col items-center gap-1.5">
               <span aria-hidden className={day === today ? "text-[16px] font-bold" : "text-[16px] text-ink-soft"}>
                 {"MTWTFSS"[i]}
               </span>

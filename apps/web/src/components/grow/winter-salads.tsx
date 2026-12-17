@@ -12,7 +12,7 @@ import { Seal } from "@/components/ui/seal";
 import { shelterOf } from "@uchibatake/core/microclimate";
 import { placeOf } from "@/lib/place-climate";
 import { useToday } from "@/lib/use-today";
-import { isoDate } from "@uchibatake/core/dates";
+import { formatDay, isoDate, parseIsoDate } from "@uchibatake/core/dates";
 import { inWindowsSafe, shelteredWindowsSafe } from "./months-card";
 
 /** Salad leaves that keep going in winter under cover (RHS: growing for winter), for MC10. */
@@ -39,7 +39,7 @@ export function WinterSalads({ spaceId }: { spaceId: string }) {
   const md = (iso: string) => iso.slice(5);
   const inSow = (x: (typeof candidates)[number], iso: string) => [...(x.w?.sow ?? []), ...(x.w?.sowIndoors ?? [])].some((w) => inWindowsSafe(md(iso), w));
   // Packets every three weeks, from about two months back to three months ahead.
-  const start = new Date(`${today}T12:00:00`);
+  const start = parseIsoDate(today);
   const packets: { on: string; crop: string }[] = [];
   for (let k = -3; k <= 5; k++) {
     const d = new Date(start.getTime() + k * STEP_DAYS * 86_400_000);
@@ -47,10 +47,10 @@ export function WinterSalads({ spaceId }: { spaceId: string }) {
     const fits = candidates.filter((x) => inSow(x, on));
     if (fits.length) packets.push({ on, crop: fits[(k + 30) % fits.length].c.id });
   }
-  const sown = (p: { on: string; crop: string }) => plantings.some((x) => x.space_id === space.id && x.crop_id === p.crop && Math.abs(new Date(`${x.started_on}T12:00:00`).getTime() - new Date(`${p.on}T12:00:00`).getTime()) <= 10 * 86_400_000);
+  const sown = (p: { on: string; crop: string }) => plantings.some((x) => x.space_id === space.id && x.crop_id === p.crop && Math.abs(parseIsoDate(x.started_on).getTime() - parseIsoDate(p.on).getTime()) <= 10 * 86_400_000);
   const next = packets.find((p) => p.on >= today && !sown(p));
   const sill = spaces.find((s) => s.type === "windowsill");
-  const longDay = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long" });
+  const longDay = (iso: string) => formatDay(iso, { day: "numeric", month: "long" });
 
   return (
     <div className="pb-10">

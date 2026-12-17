@@ -1,5 +1,6 @@
 import type { Sensor, SensorHour, SensorKind, Space } from "./types.ts";
 import { isIndoors } from "./space-words.ts";
+import { formatDay } from "./dates.ts";
 
 /*
  * The words for sensors (SN07, MC07b, MC08b). Every state is written in
@@ -80,7 +81,7 @@ export function brightHours(hours: SensorHour[], sensorId: string, day: string):
 /** The state line on a device card (SN07). */
 export function stateWords(sensor: Sensor, last: SensorHour | undefined, now: number): string {
   const state = stateOf(sensor, last, now);
-  if (state === "removed") return `Removed ${new Date(`${sensor.removed_on}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}. Its readings stay in your journal.`;
+  if (state === "removed") return `Removed ${formatDay(sensor.removed_on ?? "", { day: "numeric", month: "short" })}. Its readings stay in your journal.`;
   if (state === "quiet") return last ? `Quiet. No reading since ${clockWords(last.last_at)}. It may be out of range. The app goes on with the forecast.` : "No reading yet. The app goes on with the forecast.";
   const battery = last!.battery === null ? null : last!.battery < LOW_BATTERY ? "Battery low. Change it this week." : "battery good";
   const ago = agoWords(last!.last_at, now);

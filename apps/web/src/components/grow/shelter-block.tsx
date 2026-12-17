@@ -14,7 +14,7 @@ import type { Reading, Space } from "@uchibatake/core/types";
 import { deg, toUnits } from "@uchibatake/core/forecast";
 import { useForecastState } from "@/lib/forecast-context";
 import { finishedReadings, shelterWords, warmerBy } from "@uchibatake/core/microclimate";
-import { addDays, isoDate } from "@uchibatake/core/dates";
+import { addDays, formatDay, isoDate } from "@uchibatake/core/dates";
 import { useNow } from "@/lib/use-now";
 import { fToC } from "./shared";
 import { Dial } from "./sheltered-year";
@@ -31,7 +31,7 @@ export function ShelterBlock({ space }: { space: Space }) {
   const last = readings?.[0];
   const warm = warmerBy(readings ?? []);
   const who = (r: Reading) => members?.find((m) => m.id === r.by)?.name;
-  const day = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("en-GB", { weekday: "long" });
+  const day = (iso: string) => formatDay(iso, { weekday: "long" });
   const first = space.shelter?.protections.map(protectionById)[0]?.name.toLowerCase() ?? (space.greenhouse ? "greenhouse" : "space");
   const units = settings?.units;
   return (
