@@ -12,7 +12,8 @@ import { offlineMode } from "./offline-mode";
  * - After yes: page views and the short list of named events in this app
  *   (EVENTS), with kinds and counts only: never names, notes, photos, places,
  *   readings or account details. No autocapture, no session replay, no
- *   surveys, no heatmaps. The family is never identified.
+ *   surveys, no heatmaps, no place worked out from the address ($geoip_disable).
+ *   The family is never identified.
  * - Addresses are cleaned before sending: no query strings or fragments
  *   (invite codes, sign-in links), and ids in paths become ":id".
  * - Without NEXT_PUBLIC_POSTHOG_KEY, all of this is off and nothing is asked.
@@ -102,6 +103,16 @@ const cleanAll = (o: unknown, depth = 0): void => {
   }
 };
 
+/** Every event, just before it goes: addresses cleaned, and no place worked out from the connection's address (PostHog's GeoIP). */
+export function prepareEvent<E extends { properties: Record<string, unknown>; $set?: unknown; $set_once?: unknown }>(event: E | null): E | null {
+  if (!event) return event;
+  cleanAll(event.properties);
+  cleanAll(event.$set_once);
+  cleanAll(event.$set);
+  event.properties = { ...event.properties, $geoip_disable: true };
+  return event;
+}
+
 type Mode = "demo" | "guest" | "account" | "site";
 
 /** Analytics and flags at all: a key in this build, and not Offline mode (the one-time licence: no analytics, ever). */
@@ -141,13 +152,7 @@ function load(): Promise<PostHog | null> {
         respect_dnt: true,
         persistence: yes ? "localStorage+cookie" : "memory",
         opt_out_capturing_by_default: !yes,
-        before_send: (event) => {
-          if (!event) return event;
-          cleanAll(event.properties);
-          cleanAll(event.$set_once);
-          cleanAll(event.$set);
-          return event;
-        },
+        before_send: prepareEvent,
       });
       if (mode) posthog.register({ mode });
       // Keep each answer about flags on the device, for next time (and offline).
