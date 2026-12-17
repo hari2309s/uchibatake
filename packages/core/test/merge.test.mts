@@ -79,6 +79,7 @@ test("merge: this phone's own fields stay: the street address, the index field, 
   tasks.merge([row("t", 2, { open_due: "1999-01-01" })]);
   assert.equal(tasks.rows.get("t")!.open_due, "2026-12-07", "this phone's database works it out");
   assert.equal(decide("households", row("h", 3, { address: "A" }), row("h", 3, { address: "B" })), "same", "local-only fields don't count as a difference");
+  assert.equal(shared("sensors", row("sn", 1, { hub: "https://abc123.ui.nabu.casa" })).hub, undefined, "a sensor's hub address stays on its phone");
 });
 
 test("merge: a file carrying a row twice takes the newest", () => {

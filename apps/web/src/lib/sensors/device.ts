@@ -3,14 +3,14 @@
  * its connection). Kept in this browser only; never sent anywhere but the
  * family's shared field (as the sensor's `reader`).
  */
-const KEY = "uchibatake-device";
+export const DEVICE_KEY = "uchibatake-device";
 
 export function deviceId(): string {
   try {
-    let id = localStorage.getItem(KEY);
+    let id = localStorage.getItem(DEVICE_KEY);
     if (!id) {
       id = crypto.randomUUID();
-      localStorage.setItem(KEY, id);
+      localStorage.setItem(DEVICE_KEY, id);
     }
     return id;
   } catch {

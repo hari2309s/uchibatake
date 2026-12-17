@@ -22,11 +22,19 @@ export async function setHub(db: FieldDB, hub: Hub): Promise<void> {
   await setMeta(db, HUB_KEY, hub);
 }
 
-/** The hub a sensor is read from (sensors from before hubs were kept by address use the last one). */
+/**
+ * The hub a sensor is read from. A sensor without its address (from before hubs were kept by
+ * address, or brought back from a family file, which never carries it) uses the hub this phone
+ * knows, but only if it knows just one: with more, any guess could read another hub's sensor.
+ */
 export async function hubFor(db: FieldDB, url: string | null | undefined): Promise<Hub | undefined> {
   const last = await getHub(db);
-  if (!url) return last;
-  return (await getMeta<Record<string, Hub>>(db, HUBS_KEY))?.[url] ?? (last?.url === url ? last : undefined);
+  const hubs = (await getMeta<Record<string, Hub>>(db, HUBS_KEY)) ?? {};
+  if (!url) {
+    const known = new Set([...Object.keys(hubs), ...(last ? [last.url] : [])]);
+    return known.size === 1 ? last ?? Object.values(hubs)[0] : undefined;
+  }
+  return hubs[url] ?? (last?.url === url ? last : undefined);
 }
 
 export class HubError extends Error {

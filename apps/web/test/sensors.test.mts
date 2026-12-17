@@ -52,3 +52,14 @@ test("record: soil sensors don't write night readings", async () => {
   assert.equal((await db.sensor_hours.toArray())[0].soil, 33);
 });
 
+
+test("hubFor: a sensor without its hub address is read from the hub this phone knows, only if it knows one", async () => {
+  const { hubFor, setHub } = await import("../src/lib/sensors/hub.ts");
+  const db = fresh();
+  assert.equal(await hubFor(db, null), undefined, "no hub here: nothing to read from");
+  await setHub(db, { url: "https://home-a.example", token: "a" });
+  assert.equal((await hubFor(db, null))?.url, "https://home-a.example", "one hub: that one");
+  await setHub(db, { url: "https://home-b.example", token: "b" });
+  assert.equal(await hubFor(db, undefined), undefined, "two hubs: no guessing");
+  assert.equal((await hubFor(db, "https://home-a.example"))?.token, "a", "by address: that hub");
+});

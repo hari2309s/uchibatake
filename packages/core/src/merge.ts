@@ -18,9 +18,10 @@ export const isSharedTable = (t: string): t is SharedTable => (SHARED_TABLES as 
 /**
  * Fields that belong to this phone, never to the family: kept as they are here, left out of
  * what's compared and sent. `dirty` (waiting to be pushed to the server), the street address,
- * and `open_due` (the database's own index field).
+ * `open_due` (the database's own index field), and a sensor's home hub address (only the phone
+ * that reads the sensor needs it; for a Home Assistant Cloud hub it's the home's own web address).
  */
-const LOCAL_ONLY: Partial<Record<SharedTable, readonly string[]>> = { households: ["address"], tasks: ["open_due"] };
+const LOCAL_ONLY: Partial<Record<SharedTable, readonly string[]>> = { households: ["address"], tasks: ["open_due"], sensors: ["hub"] };
 const ALWAYS_LOCAL = ["dirty"];
 
 export const localOnlyFields = (t: SharedTable): readonly string[] => [...ALWAYS_LOCAL, ...(LOCAL_ONLY[t] ?? [])];
@@ -45,6 +46,18 @@ export function shared<T extends Row>(t: SharedTable, row: T): Record<string, un
   const out: Record<string, unknown> = Object.fromEntries(Object.entries(row));
   for (const k of localOnlyFields(t)) delete out[k];
   return out;
+}
+
+/**
+ * An incoming row, with this phone's own fields as they are here: taken from `local`, or left out
+ * if this phone has none (never the incoming values). Changes and returns `next`.
+ */
+export function keepOwnFields(t: SharedTable, next: Record<string, unknown>, local: object | undefined): Record<string, unknown> {
+  for (const k of localOnlyFields(t)) {
+    if (local && k in local) next[k] = (local as Record<string, unknown>)[k];
+    else delete next[k];
+  }
+  return next;
 }
 
 /** JSON with keys in a fixed order, so the same row reads the same on every phone. */
@@ -119,11 +132,7 @@ export function mergeRows<T extends Row>(t: SharedTable, locals: (T | undefined)
     if (d === "same") same++;
     else if (d === "keep") kept++;
     else {
-      const next = { ...row } as Record<string, unknown>;
-      for (const k of localOnlyFields(t)) {
-        if (local && k in local) next[k] = (local as Record<string, unknown>)[k];
-        else delete next[k];
-      }
+      const next = keepOwnFields(t, { ...row } as Record<string, unknown>, local);
       next.dirty = opts.dirty;
       put.push(next as T);
     }

@@ -271,4 +271,12 @@ select t.ok(not exists (select 1 from public.uchi_rows where household_id = 'fc'
 select t.ok(exists (select 1 from public.uchi_rows where household_id = 'fc' and id = 'new'), 'a recent hour stays');
 select t.ok(exists (select 1 from public.uchi_rows where household_id = 'fc' and id = 'old-night'), 'readings stay, however old');
 
+-- A sensor's home hub address never stays on the server, whichever build sent it (security review 2026-12-17).
+reset role;
+insert into public.uchi_rows (household_id, tbl, id, data, updated_at) values
+  ('fc', 'sensors', 'sn-hub', '{"hub": "https://abc123.ui.nabu.casa", "spot": "by the tomatoes"}', 1);
+update public.uchi_rows set data = data || '{"hub": "https://abc123.ui.nabu.casa"}', updated_at = 2 where household_id = 'fc' and id = 'sn-hub';
+select t.ok((select not (data ? 'hub') and data->>'spot' = 'by the tomatoes' from public.uchi_rows where household_id = 'fc' and id = 'sn-hub'), 'a sensor row keeps everything but its hub address');
+select t.ok((select tgenabled <> 'D' from pg_trigger where tgname = 'uchi_rows_guard'), 'the row guard is on after the clean-up');
+
 \echo 'database rules: all passed'

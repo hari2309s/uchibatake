@@ -1,5 +1,6 @@
 import Dexie, { type Table } from "dexie";
 import type { Gone } from "@uchibatake/core/compact";
+import { DEVICE_KEY } from "../sensors/device";
 import type { FishStock, Harvest, Household, JournalEntry, Member, Notice, Photo, Planting, Reading, Reminder, Row, Seed, Sensor, SensorHour, Space, Task, WaterCheck } from "@uchibatake/core/types";
 
 /** Device-only key/value rows (settings, caches, onboarding progress). Never synced. */
@@ -94,6 +95,24 @@ export class FieldDB extends Dexie {
     this.version(5).stores({ fish: "id, space_id, dirty", water_checks: "id, space_id, on, dirty" });
     // v6: old deletions shrunk to gone notes, so a field stays small over the years (core/compact.ts).
     this.version(6).stores({ gone: "key, tbl" });
+    // v7: a sensor's home hub address stays on the phone that reads it (core/merge.ts LOCAL_ONLY).
+    // Copies that came from other phones before that are dropped here; nothing to share on.
+    this.version(7)
+      .stores({})
+      .upgrade((tx) => {
+        let me: string | null;
+        try {
+          me = localStorage.getItem(DEVICE_KEY);
+        } catch {
+          return; // No storage to tell which sensors are this phone's: leave them as they are.
+        }
+        return tx
+          .table("sensors")
+          .toCollection()
+          .modify((s: Sensor) => {
+            if (s.reader !== me && "hub" in s) delete s.hub;
+          });
+      });
     // Every write keeps open_due right, including rows arriving from another phone.
     this.tasks.hook("creating", (_key, t) => {
       const d = openDue(t);

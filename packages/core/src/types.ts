@@ -310,7 +310,7 @@ export interface Sensor extends Row {
   spot: string | null;
   /** Home Assistant entities, by what they measure. */
   entities: Partial<Record<SensorValue | "battery", string>>;
-  /** The home hub's address it's read from (its key stays on the reading phone). */
+  /** The home hub's address it's read from. Kept on the reading phone only (merge.ts LOCAL_ONLY), like its key. */
   hub?: string | null;
   /** The phone that reads it (a device id kept on that phone). */
   reader: string;
