@@ -39,7 +39,7 @@ export interface Diagnosis {
 }
 
 /** The rules: problems whose name or signs match the chosen symptoms, most matches first. */
-export function bySymptoms(cropId: string, symptoms: Symptom[]): Diagnosis {
+function bySymptoms(cropId: string, symptoms: Symptom[]): Diagnosis {
   const problems = cropById(cropId)?.problems ?? [];
   const scored = problems
     .map((p, i) => {

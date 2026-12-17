@@ -17,7 +17,7 @@ import { publicKeyOf } from "@uchibatake/licence";
  * - the licence secret key is on the deployed server.
  */
 
-export interface LicenceServer {
+interface LicenceServer {
   licencePublicKey: string;
   activationSecretKey: string;
   db: SupabaseClient;

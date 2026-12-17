@@ -4,7 +4,7 @@
  */
 export type ThemePref = "system" | "light" | "dark";
 
-export const THEME_KEY = "uchibatake-theme";
+const THEME_KEY = "uchibatake-theme";
 
 export function readTheme(): ThemePref {
   try {
@@ -16,7 +16,7 @@ export function readTheme(): ThemePref {
   }
 }
 
-export function applyTheme(pref: ThemePref): void {
+function applyTheme(pref: ThemePref): void {
   const root = document.documentElement;
   root.classList.remove("light", "dark");
   if (pref !== "system") root.classList.add(pref);

@@ -19,7 +19,7 @@ import { listWords } from "@uchibatake/core/words";
 import { plantName } from "./parts";
 
 /** An everyday measure for a weight (06a: "a big colander"). */
-export function measureFor(grams: number): string {
+function measureFor(grams: number): string {
   if (grams < 60) return "a small handful";
   if (grams < 150) return "a bowl";
   if (grams < 300) return "a full bowl";

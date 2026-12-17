@@ -154,14 +154,6 @@ export function useSensors(spaceId?: string): Sensor[] | undefined {
   }, [db, spaceId]);
 }
 
-export function useSensor(id: string): Sensor | null | undefined {
-  const { db } = useData();
-  return useCached(db, `sensor:${id}`, async () => {
-    const s = await db.sensors.get(id);
-    return s && !s.deleted_at ? s : null;
-  }, [db, id]);
-}
-
 /** Sensor hours from `since` ("YYYY-MM-DDTHH") on, oldest first. */
 export function useSensorHours(since: string): SensorHour[] | undefined {
   const { db } = useData();

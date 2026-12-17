@@ -23,14 +23,14 @@ import { offlineMode } from "./offline-mode";
  * no id) are kept on the device, so flags still apply with no connection.
  */
 
-export const ANALYTICS_KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY ?? "";
+const ANALYTICS_KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY ?? "";
 export const ANALYTICS_ON = !!ANALYTICS_KEY;
 
 export type Consent = "yes" | "no" | null;
 const CONSENT_KEY = "uchibatake-analytics";
 
 /** The named events (and their only properties). */
-export interface Events {
+interface Events {
   space_added: { type: string };
   plant_added: { start_method: string; own_plant: boolean };
   job_done: { source: string };

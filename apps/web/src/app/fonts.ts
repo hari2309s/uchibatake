@@ -27,7 +27,7 @@ export const mincho = localFont({
   declarations: [{ prop: "unicode-range", value: "U+0000-024F, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0300-036F, U+2000-206F, U+20AC, U+2122, U+2190-2199, U+2212, U+2215, U+2248, U+2264-2265, U+2500, U+25CB, U+25CF, U+270E, U+2713, U+2715, U+FEFF, U+FFFD" }],
 });
 
-export const minchoJp = localFont({
+const minchoJp = localFont({
   variable: "--font-shippori-jp",
   src: [
     { path: "./fonts/ShipporiMincho-Regular-jp.woff2", weight: "400" },
@@ -52,7 +52,7 @@ export const gothic = localFont({
   declarations: [{ prop: "unicode-range", value: "U+0000-024F, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0300-036F, U+2000-206F, U+20AC, U+2122, U+2190-2199, U+2212, U+2215, U+2248, U+2264-2265, U+2500, U+25CB, U+25CF, U+270E, U+2713, U+2715, U+FEFF, U+FFFD" }],
 });
 
-export const gothicJp = localFont({
+const gothicJp = localFont({
   variable: "--font-zen-kaku-jp",
   src: [
     { path: "./fonts/ZenKakuGothicNew-Regular-jp.woff2", weight: "400" },

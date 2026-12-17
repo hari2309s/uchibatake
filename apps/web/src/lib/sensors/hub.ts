@@ -12,8 +12,8 @@ import type { Hub, HubProblem, HubState } from "@uchibatake/core/hub";
  */
 
 /** meta: the hub last linked here (for the next sensor), and every hub this phone knows, by address. */
-export const HUB_KEY = "hub";
-export const HUBS_KEY = "hubs";
+const HUB_KEY = "hub";
+const HUBS_KEY = "hubs";
 export const getHub = (db: FieldDB) => getMeta<Hub>(db, HUB_KEY);
 
 export async function setHub(db: FieldDB, hub: Hub): Promise<void> {

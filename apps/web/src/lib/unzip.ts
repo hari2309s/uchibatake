@@ -7,9 +7,9 @@
  */
 
 /** About 50,000 photos: far beyond a family's field. */
-export const MAX_FILES = 50_000;
+const MAX_FILES = 50_000;
 /** 2 GB unpacked, all entries together. */
-export const MAX_TOTAL = 2 * 1024 ** 3;
+const MAX_TOTAL = 2 * 1024 ** 3;
 
 class TooBig extends Error {}
 

@@ -206,8 +206,8 @@ function HowItWorks() {
   );
 }
 
-/** Where your readings go (in setup and Settings): each line true of the code. */
-export function WhereReadingsGo() {
+/** Where your readings go (at the foot of the sensors list): each line true of the code. */
+function WhereReadingsGo() {
   const rows: [string, string][] = [
     ["Typed in", "Kept on this phone."],
     ["Bluetooth", "Read and kept by this phone."],

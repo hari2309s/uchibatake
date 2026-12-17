@@ -78,7 +78,7 @@ const anthropicClient = async (key: string) => {
 
 const ollamaBase = (url: string) => url.replace(/\/+$/, "");
 
-export type ListResult = { ok: true; models: string[] } | { ok: false; problem: "wrong-key" | "not-now" | "no-ollama" };
+type ListResult = { ok: true; models: string[] } | { ok: false; problem: "wrong-key" | "not-now" | "no-ollama" };
 
 /**
  * The models this key (or this Ollama) can use for a photo, which also checks the key: a wrong

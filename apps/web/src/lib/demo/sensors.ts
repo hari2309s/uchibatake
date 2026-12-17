@@ -12,7 +12,7 @@ import { DEMO_HOUSEHOLD, S } from "./seed";
  * demo is open a new one comes every five minutes, so nothing goes stale.
  */
 
-export const DEMO_READER = "demo";
+const DEMO_READER = "demo";
 export const DS = { air: "demo-sensor-air", soil: "demo-sensor-soil", light: "demo-sensor-light", tank: "demo-sensor-tank", trough: "demo-sensor-trough" } as const;
 
 /** The greenhouse: coldest about 3° at 5 am, warmest about 19° at 1 pm. */
@@ -22,7 +22,7 @@ function ghTemp(d: Date): number {
   return x <= 8 ? 3 + (16 * (1 - Math.cos((Math.PI * x) / 8))) / 2 : 19 - (16 * (1 - Math.cos((Math.PI * (x - 8)) / 16))) / 2;
 }
 
-export function demoSample(id: string, d: Date): Sample | null {
+function demoSample(id: string, d: Date): Sample | null {
   const t = ghTemp(d);
   if (id === DS.air) return { temp: t, humidity: Math.round(88 - ((t - 3) / 16) * 26), battery: 100 };
   if (id === DS.soil) return { soil: 46, battery: 12 };

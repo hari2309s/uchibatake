@@ -16,7 +16,7 @@ import { STATE_CACHE, STATE_URL } from "@/sw/shared";
  */
 
 const PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
-export const PUSH_CONFIGURED = !!PUBLIC_KEY;
+const PUSH_CONFIGURED = !!PUBLIC_KEY;
 
 
 /** Tells the service worker which field this phone uses (or none). */

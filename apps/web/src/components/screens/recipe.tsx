@@ -21,7 +21,7 @@ import { HarvestSheet } from "./harvest-sheet";
 const NUMERALS = ["一", "二", "三", "四", "五", "六"];
 
 /** Which of a recipe's field ingredients are growing here, and where. */
-export function fromField(r: Recipe, plantings: Planting[], spaces: Space[]) {
+function fromField(r: Recipe, plantings: Planting[], spaces: Space[]) {
   return r.field.map((f) => {
     const p = plantings.find((x) => x.crop_id === f.crop && x.status === "growing");
     return { ...f, planting: p, space: p ? spaces.find((s) => s.id === p.space_id) : undefined };
@@ -33,13 +33,13 @@ type Diet = (typeof DIETS)[number];
 const kept = (diet: string[]) => DIETS.filter((d) => diet.includes(d));
 
 /** A recipe suits a family when it lists every diet they keep. */
-export const suitsDiet = (r: Recipe, diet: string[]) => kept(diet).every((d) => d in r.suits);
+const suitsDiet = (r: Recipe, diet: string[]) => kept(diet).every((d) => d in r.suits);
 
 /** The changes a family's diets need ("Use gluten-free pasta."). */
-export const dietNotes = (r: Recipe, diet: string[]) => kept(diet).map((d: Diet) => r.suits[d]).filter((x): x is string => !!x);
+const dietNotes = (r: Recipe, diet: string[]) => kept(diet).map((d: Diet) => r.suits[d]).filter((x): x is string => !!x);
 
 /** Which of a recipe's field ingredients are ready now, and which within two weeks (by name). */
-export function readiness(r: Recipe, plantings: Planting[], spaces: Space[], today: string, place: Place | null): { ready: string[]; soon: string[] } {
+function readiness(r: Recipe, plantings: Planting[], spaces: Space[], today: string, place: Place | null): { ready: string[]; soon: string[] } {
   const ready: string[] = [];
   const soon: string[] = [];
   for (const f of fromField(r, plantings, spaces)) {

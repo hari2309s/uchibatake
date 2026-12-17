@@ -88,7 +88,7 @@ export interface SyncStatus {
 }
 
 /** How much one run moves: rows per push and per pull, and rounds of each before the run ends. */
-export interface SyncLimits {
+interface SyncLimits {
   pushBatch: number;
   pullPage: number;
   maxRounds: number;

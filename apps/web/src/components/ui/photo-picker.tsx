@@ -7,7 +7,7 @@ import { preparePhoto, type NewPhoto } from "@/lib/photos";
 import { PhotoSlot } from "./field";
 
 /** Object URLs for blobs, made with them (no frame pointing at a revoked URL), revoked once replaced. */
-export function useBlobUrls(blobs: (Blob | undefined)[]): (string | undefined)[] {
+function useBlobUrls(blobs: (Blob | undefined)[]): (string | undefined)[] {
   const urls = useMemo(() => blobs.map((b) => (b ? URL.createObjectURL(b) : undefined)), [blobs]);
   useEffect(() => () => urls.forEach((u) => u && URL.revokeObjectURL(u)), [urls]);
   return urls;

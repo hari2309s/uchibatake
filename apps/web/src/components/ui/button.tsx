@@ -9,8 +9,8 @@ import { cn } from "./cn";
  * - quiet: underlined text link-button ("How to plant cloves", "Replay the stamp")
  * Heights: 56 (default), 64 (step views, for muddy hands), 52 (secondary under a primary).
  */
-export type ButtonVariant = "primary" | "accent" | "outline" | "quiet";
-export type ButtonSize = "md" | "lg" | "sm";
+type ButtonVariant = "primary" | "accent" | "outline" | "quiet";
+type ButtonSize = "md" | "lg" | "sm";
 
 export function buttonClass(variant: ButtonVariant = "primary", size: ButtonSize = "md", className?: string) {
   const h = variant === "quiet" ? "min-h-11" : size === "lg" ? "h-16 text-[18px]" : size === "sm" ? "h-[52px] text-[17px]" : "h-14 text-[17px]";
