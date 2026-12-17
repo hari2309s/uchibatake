@@ -7,6 +7,7 @@ import { Seal } from "@/components/ui/seal";
 import { useHarvests, useHousehold, useJournal, usePlanting, useSpace } from "@/lib/data/hooks";
 import type { SealKind } from "@uchibatake/core/types";
 import { growthStatus } from "@uchibatake/core/growth";
+import { plantStory } from "@uchibatake/core/story";
 import { isIndoors } from "@uchibatake/core/space-words";
 import { useToday } from "@/lib/use-today";
 import { plantName, shortDate } from "./parts";
@@ -24,23 +25,19 @@ export function Timeline({ id }: { id: string }) {
   if (p === null) return <BackBar href="/spaces" label="Spaces" />;
   if (!p || !today) return <PageLoader back={{ href: "/spaces", label: "Spaces" }} />;
   const name = plantName(p);
-  const pages = (journal ?? []).filter((j) => j.planting_ids.includes(p.id));
-  const told = new Set(pages.filter((j) => j.seal === "収").map((j) => j.written_on));
   type M = { on: string; seal?: SealKind; title: string; sub?: string };
-  // A page written the day it started tells the start: one moment, not two.
-  const startPage = pages.find((j) => j.written_on === p.started_on);
   // Don't repeat a page's title at the start of its text ("Full and dark. Full and dark, and…").
   const body = (title: string | null, text: string) => (title && text.toLowerCase().startsWith(title.toLowerCase()) ? text.slice(title.length).replace(/^[\s,.;:–-]+/, "").replace(/^./, (c) => c.toUpperCase()) : text);
-  const moments: M[] = [
-    ...(startPage ? [] : [{ on: p.started_on, seal: "芽" as const, title: START[p.start_method], sub: p.quantity_note ?? undefined }]),
-    ...pages.map((j) => ({
-      on: j.written_on,
-      seal: j === startPage ? ("芽" as const) : (j.seal ?? undefined),
-      title: j.title ?? (j === startPage ? START[p.start_method] : j.text),
-      sub: [j === startPage ? p.quantity_note : null, j.title ? body(j.title, j.text) : null].filter(Boolean).join(". ") || undefined,
-    })),
-    ...(harvests ?? []).filter((h) => !told.has(h.picked_on)).map((h) => ({ on: h.picked_on, seal: "収" as const, title: "Picked", sub: h.note ?? (h.unit === "g" ? `about ${h.amount} g` : `${h.amount}`) })),
-  ].sort((a, b) => a.on.localeCompare(b.on));
+  // A page written the day it started tells the start: one moment, not two.
+  const moments: M[] = plantStory(p, journal ?? [], harvests ?? []).map((m): M => {
+    if (m.kind === "harvest") return { on: m.on, seal: "収", title: "Picked", sub: m.harvest.note ?? (m.harvest.unit === "g" ? `about ${m.harvest.amount} g` : `${m.harvest.amount}`) };
+    if (m.kind === "start") {
+      const j = m.page;
+      return { on: m.on, seal: "芽", title: j?.title ?? START[p.start_method], sub: [p.quantity_note, j?.title ? body(j.title, j.text) : null].filter(Boolean).join(". ") || undefined };
+    }
+    const j = m.page;
+    return { on: m.on, seal: j.seal ?? undefined, title: j.title ?? j.text, sub: (j.title ? body(j.title, j.text) : null) || undefined };
+  });
   const g = growthStatus(p, today, { indoors: isIndoors(space), place: placeOf(household) });
 
   return (

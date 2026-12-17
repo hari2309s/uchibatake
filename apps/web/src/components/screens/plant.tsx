@@ -1,6 +1,7 @@
 "use client";
 
 import type { SealKind } from "@/components/ui/seal";
+import type { JournalEntry } from "@uchibatake/core/types";
 import { PhotoFrame } from "@/components/ui/photo";
 import { usePhotos } from "@/components/ui/photo-picker";
 import { useRouter } from "next/navigation";
@@ -18,6 +19,7 @@ import { Seal } from "@/components/ui/seal";
 import { useHarvests, useHousehold, useJournal, usePlanting, useSpace } from "@/lib/data/hooks";
 import { parseIsoDate } from "@uchibatake/core/dates";
 import { growthStatus } from "@uchibatake/core/growth";
+import { plantStory } from "@uchibatake/core/story";
 import { isIndoors } from "@uchibatake/core/space-words";
 import { useToday } from "@/lib/use-today";
 import { HarvestSheet } from "./harvest-sheet";
@@ -48,13 +50,18 @@ export function PlantDetail({ id, editing: fromRoute = false }: { id: string; ed
 
   type Moment = { on: string; seal?: SealKind; text: string };
   const pages = (journal ?? []).filter((j) => j.planting_ids.includes(p.id));
-  const told = new Set(pages.filter((j) => j.seal === "収").map((j) => j.written_on));
-  const story: Moment[] = [
-    ...pages.map((j) => ({ on: j.written_on, seal: j.seal ?? undefined, text: j.title ? `${j.title}.` : j.text })),
-    ...(harvests ?? []).filter((h) => !told.has(h.picked_on)).map((h) => ({ on: h.picked_on, seal: "収" as const, text: h.note ?? (h.unit === "g" ? `About ${h.amount} g picked.` : `${h.amount} picked.`) })),
-    { on: p.started_on, text: `${START_WORDS[p.start_method]}${p.quantity_note ? `: ${p.quantity_note}` : ""}.` },
-  ]
-    .sort((a, b) => b.on.localeCompare(a.on))
+  const pageLine = (j: JournalEntry): Moment => ({ on: j.written_on, seal: j.seal ?? undefined, text: j.title ? `${j.title}.` : j.text });
+  // Newest first, in short lines; within a day, its pages, then its pickings, then the start.
+  const RANK = { page: 0, harvest: 1, start: 2 } as const;
+  const story = plantStory(p, pages, harvests ?? [])
+    .flatMap((m): (Moment & { rank: number })[] =>
+      m.kind === "start"
+        ? [...(m.page ? [{ ...pageLine(m.page), rank: RANK.page }] : []), { on: m.on, text: `${START_WORDS[p.start_method]}${p.quantity_note ? `: ${p.quantity_note}` : ""}.`, rank: RANK.start }]
+        : m.kind === "page"
+          ? [{ ...pageLine(m.page), rank: RANK.page }]
+          : [{ on: m.on, seal: "収", text: m.harvest.note ?? (m.harvest.unit === "g" ? `About ${m.harvest.amount} g picked.` : `${m.harvest.amount} picked.`), rank: RANK.harvest }]
+    )
+    .sort((a, b) => b.on.localeCompare(a.on) || a.rank - b.rank)
     .slice(0, 8);
 
   // Its photos: from its journal pages and its harvests, newest first.
