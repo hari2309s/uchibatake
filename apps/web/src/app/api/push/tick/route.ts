@@ -52,7 +52,14 @@ export async function POST(req: Request) {
   const subject = process.env.VAPID_SUBJECT;
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SECRET_KEY;
-  if (!pub || !priv || !subject || !url || !key) return refuse("not-set-up", 503);
+  if (!pub || !priv || !subject || !url || !key) {
+    // pg_cron doesn't read the answer: the server log is where a broken daily note shows. Names only, never values.
+    const missing = Object.entries({ NEXT_PUBLIC_VAPID_PUBLIC_KEY: pub, VAPID_PRIVATE_KEY: priv, VAPID_SUBJECT: subject, NEXT_PUBLIC_SUPABASE_URL: url, SUPABASE_SECRET_KEY: key })
+      .filter(([, v]) => !v)
+      .map(([k]) => k);
+    console.error(`[push/tick] not set up: missing ${missing.join(", ")}`);
+    return refuse("not-set-up", 503);
+  }
   webpush.setVapidDetails(subject, pub, priv);
   const admin = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 
@@ -61,6 +68,8 @@ export async function POST(req: Request) {
   let sent = 0;
   let removed = 0;
   let failed = 0;
+  /** The first database error claiming a day, for the log (the rest are usually the same). */
+  let claimError: string | null = null;
   const send = async (due: { s: Sub; date: string }[]) => {
     for (let i = 0; i < due.length && Date.now() - started < RUN_BUDGET_MS; i += BATCH) {
       await Promise.all(
@@ -73,6 +82,7 @@ export async function POST(req: Request) {
           // Claim today first: only one run gets the row back.
           const claim = await admin.from("uchi_push").update({ last_sent_on: date }).eq("id", s.id).or(`last_sent_on.is.null,last_sent_on.neq.${date}`).select("id");
           if (claim.error) {
+            claimError ??= `${claim.error.code ?? ""} ${claim.error.message}`;
             failed++;
             return;
           }
@@ -102,12 +112,18 @@ export async function POST(req: Request) {
   let after = "00000000-0000-0000-0000-000000000000";
   for (;;) {
     const picked = await admin.rpc("uchi_push_due", { p_now: now.toISOString(), p_catch_up: CATCH_UP_MIN, p_after: after, p_limit: PAGE });
-    if (picked.error) return refuse("later", 500);
+    if (picked.error) {
+      // e.g. the database missing a migration (uchi_push_due's columns): nobody gets a note until it's fixed.
+      console.error(`[push/tick] uchi_push_due failed: ${picked.error.code ?? ""} ${picked.error.message}`);
+      return refuse("later", 500);
+    }
     const page = (picked.data ?? []) as Sub[];
     if (!page.length) break;
     after = page[page.length - 1].id;
     await send(dueOf(page));
     if (page.length < PAGE || Date.now() - started >= RUN_BUDGET_MS) break;
   }
+  // Counts only: no push addresses or keys in the log.
+  if (failed) console.warn(`[push/tick] ${failed} not sent (sent ${sent}, removed ${removed})${claimError ? `; claiming failed: ${claimError}` : ""}`);
   return Response.json({ sent, removed, failed });
 }
