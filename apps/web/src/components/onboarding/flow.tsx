@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Progress } from "@/components/ui/bars";
 import { Button } from "@/components/ui/button";
 import { ChoiceList, Chips, Tabs } from "@/components/ui/choice";
@@ -65,20 +65,27 @@ export function Onboarding({ step }: { step: Step }) {
   const today = useToday();
   const [draft, setDraft] = useState<Draft | null>(null);
 
+  // Whether the family has changed anything here: the draft as loaded needn't be saved back.
+  const edited = useRef(false);
+
   useEffect(() => {
-    loadDraft(db).then(setDraft);
+    // The saved draft, unless the family has already started changing this one.
+    loadDraft(db).then((saved) => setDraft((d) => (edited.current && d ? d : saved)));
   }, [db]);
+
+  // Kept as it changes (a state updater only works out the next draft: React may run it twice).
+  useEffect(() => {
+    if (draft && edited.current) void saveDraft(db, draft);
+  }, [db, draft]);
 
   // Already set up (a returning guest, or someone signing in again): onboarding would overwrite it. Go Home.
   const household = useHousehold();
   if (household?.onboarded_at) return <Redirect to="/" />;
 
-  const change = (patch: Partial<Draft>) =>
-    setDraft((d) => {
-      const next = { ...(d ?? EMPTY_DRAFT), ...patch };
-      void saveDraft(db, next);
-      return next;
-    });
+  const change = (patch: Partial<Draft>) => {
+    edited.current = true;
+    setDraft((d) => ({ ...(d ?? EMPTY_DRAFT), ...patch }));
+  };
   const go = (s: Step) => router.push(`/start/${s}`);
   const next = () => {
     const i = STEPS.indexOf(step);
