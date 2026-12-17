@@ -65,3 +65,18 @@ test("server: the licence service runs only with two separate pairs, and no lice
   assert.equal(await licenceSetupProblem({ ...env, VERCEL: "1", LICENCE_SECRET_KEY: licence.secretKey }), "licence-secret-on-server");
   assert.equal(await licenceSetupProblem({ ...env, LICENCE_SECRET_KEY: licence.secretKey }), null, "locally it's kept for licence:issue");
 });
+
+test("security headers: scripts only from here, never framed, no eval outside development", async () => {
+  const { contentSecurityPolicy, securityHeaders } = await import("../src/security-headers.ts");
+  const prod = contentSecurityPolicy({ dev: false });
+  assert.ok(prod.includes("script-src 'self' 'unsafe-inline'"), "scripts from this site (and Next's own inline ones)");
+  assert.ok(!prod.includes("unsafe-eval"), "no eval in production");
+  for (const d of ["frame-ancestors 'none'", "object-src 'none'", "base-uri 'none'", "form-action 'self'"]) assert.ok(prod.includes(d), d);
+  assert.ok(!/script-src[^;]*https:/.test(prod), "no script from another site");
+  assert.ok(prod.includes("http://[::1]:*") && !/connect-src[^;]* http: /.test(prod), "plain http only to this computer (Ollama), IPv6 too");
+  assert.ok(!prod.includes("vercel.live"), "no preview toolbar in production");
+  assert.ok(contentSecurityPolicy({ dev: true }).includes("'unsafe-eval'"), "development's tools need eval");
+  assert.ok(contentSecurityPolicy({ dev: false, preview: true }).includes("frame-src https://vercel.live"), "a preview shows Vercel's comments toolbar");
+  const names = securityHeaders({ dev: false }).map((h) => h.key);
+  for (const n of ["Content-Security-Policy", "X-Frame-Options", "X-Content-Type-Options", "Referrer-Policy", "Permissions-Policy", "Strict-Transport-Security"]) assert.ok(names.includes(n), n);
+});
