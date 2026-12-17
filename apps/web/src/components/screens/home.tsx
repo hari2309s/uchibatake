@@ -13,10 +13,7 @@ import { recipeForThisWeek } from "./recipe";
 import { ButtonLink } from "@/components/ui/button";
 import { Enso } from "@/components/ui/enso";
 import { NoticeRow } from "@/components/ui/notice";
-import { useFish, useHousehold, usePlantings, useSettings, useSpaces, useTasksForDay } from "@/lib/data/hooks";
-import { useData } from "@/lib/data/provider";
-import { useLiveQuery } from "dexie-react-hooks";
-import { live } from "@/lib/data/repo";
+import { useFish, useHousehold, useNoticeOn, usePlantings, useSettings, useSpaces, useTasksForDay } from "@/lib/data/hooks";
 import { growthStatus, readyWords } from "@uchibatake/core/growth";
 import { isIndoors, spaceLine } from "@uchibatake/core/space-words";
 import { useToday } from "@/lib/use-today";
@@ -31,7 +28,6 @@ function thingsLeft(n: number): string {
 
 /** 02 Home: the season, today's small things, the spaces, what's ready soon. */
 export function Home() {
-  const { db } = useData();
   const today = useToday();
   const household = useHousehold();
   const settings = useSettings();
@@ -39,7 +35,7 @@ export function Home() {
   const fish = useFish();
   const plantings = usePlantings();
   const tasks = useTasksForDay(today ?? "");
-  const notice = useLiveQuery(async () => (today ? (await live(db.notices)).find((n) => n.for_date === today) : undefined), [db, today]);
+  const notice = useNoticeOn(today);
   if (!today || !household || !plantings) return <PageLoader />;
 
   const growing = (plantings ?? []).filter((p) => p.status === "growing");

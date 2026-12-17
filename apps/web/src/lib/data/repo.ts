@@ -59,6 +59,11 @@ export async function live<T extends Row>(table: Table<T, string>): Promise<T[]>
   return (await table.toArray()).filter((r) => !r.deleted_at);
 }
 
+/** The notice for a day ("YYYY-MM-DD"), by index: there's at most one a day worth showing. */
+export async function noticeOn(db: FieldDB, day: string, kind?: Notice["kind"]): Promise<Notice | undefined> {
+  return (await db.notices.where("for_date").equals(day).toArray()).find((n) => !n.deleted_at && (!kind || n.kind === kind));
+}
+
 // ── Household context ───────────────────────────────────────────────────────
 
 /** The household on this device (one per database). */

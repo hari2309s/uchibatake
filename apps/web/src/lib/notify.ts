@@ -1,6 +1,6 @@
 import { getMeta, setMeta, type FieldDB } from "./data/db";
-import { getSettings, live } from "./data/repo";
-import { isoDate } from "@uchibatake/core/dates";
+import { getSettings, live, noticeOn } from "./data/repo";
+import { addDays, isoDate } from "@uchibatake/core/dates";
 import { clockMinutes as minutes, frostWarningBody, isQuiet, jobsLine, openThisWeek, openToday, weekLine } from "@uchibatake/core/notes";
 import { NOTES_SENT_KEY } from "@/sw/shared";
 
@@ -51,7 +51,8 @@ async function checkInner(db: FieldDB, now: Date): Promise<void> {
     // Once a week instead, when chosen: only on that day, about the week ahead.
     const weekly = settings.noteWeekday !== null;
     if (!weekly || now.getDay() === settings.noteWeekday) {
-      const tasks = await db.tasks.toArray();
+      // Open jobs due by today (or by the week's end), by index: done ones never count here.
+      const tasks = await db.tasks.where("open_due").belowOrEqual(weekly ? addDays(today, 6) : today).toArray();
       const line = weekly ? weekLine(openThisWeek(tasks, today)) : jobsLine(openToday(tasks, today));
       if (line) await show(weekly ? "This week in the field" : "Today in the field", line, "daily", weekly ? "/week" : "/");
     }
@@ -59,7 +60,7 @@ async function checkInner(db: FieldDB, now: Date): Promise<void> {
   }
 
   if (settings.frostWarnings && sent.frost !== today) {
-    const frost = (await live(db.notices)).find((n) => n.kind === "frost" && n.for_date === today);
+    const frost = await noticeOn(db, today, "frost");
     // The warning goes out when it's useful: about an hour before sunset (the notice's time), or from 15:00.
     const due = frost ? minutes(frost.remind_at ?? "15:00") <= now.getHours() * 60 + now.getMinutes() : false;
     if (frost && due) {
