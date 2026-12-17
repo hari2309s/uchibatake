@@ -1,0 +1,10 @@
+# Secret scanning (.github/workflows/security.yml): gitleaks' own rules, and these known non-secrets.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Test-only licence signing pairs: never the real ones (see the file's header)"
+paths = [
+  '''apps/web/e2e/licence-test-keys\.ts''',
+  '''\.github/workflows/ci\.yml''',
+]
