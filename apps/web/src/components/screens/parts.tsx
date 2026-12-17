@@ -15,11 +15,11 @@ export function plantName(p: Planting): string {
 
 /** The plant's ensō, named so it can glide into the plant page. */
 /** The household's climate, for crop windows (null until we know it: then we say less). */
-export function useClimate() {
+function useClimate() {
   return usePlace();
 }
 
-export function PlantEnso({ p, today, size = 52, indoors = false }: { p: Planting; today: string; size?: number; indoors?: boolean }) {
+function PlantEnso({ p, today, size = 52, indoors = false }: { p: Planting; today: string; size?: number; indoors?: boolean }) {
   const g = growthStatus(p, today, { indoors, place: useClimate() });
   return (
     <ViewTransition name={`enso-${p.id}`} share="enso-morph" default="none">

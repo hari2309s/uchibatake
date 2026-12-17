@@ -25,7 +25,7 @@ const JOHNNYS_ASIAN: Source = { title: "Johnny's Selected Seeds: Asian greens, k
 const JOHNNYS_SHISO: Source = { title: "Johnny's Selected Seeds: Shiso, key growing information", url: "https://www.johnnyseeds.com/growers-library/herbs/shiso-key-growing-information.html" };
 const JOHNNYS_LETTUCE: Source = { title: "Johnny's Selected Seeds: Lettuce, key growing information", url: "https://www.johnnyseeds.com/growers-library/vegetables/lettuce/lettuce-key-growing-information.html" };
 const JOHNNYS_CILANTRO: Source = { title: "Johnny's Selected Seeds: Cilantro, key growing information", url: "https://www.johnnyseeds.com/growers-library/herbs/cilantro-coriander/cilantro-coriander-key-growing-information.html" };
-export const TEMPERATURE_RULES: Source = { title: "Purdue Vegetable Crops Hotline: Setting your transplants up for success", url: "https://vegcropshotline.org/?p=13666" };
+const TEMPERATURE_RULES: Source = { title: "Purdue Vegetable Crops Hotline: Setting your transplants up for success", url: "https://vegcropshotline.org/?p=13666" };
 
 const ALL: Region[] = ["eu", "jp"];
 

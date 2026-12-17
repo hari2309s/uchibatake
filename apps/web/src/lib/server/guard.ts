@@ -21,7 +21,7 @@ export function rateLimiter(perWindow: number, windowMs: number): (ip: string) =
   };
 }
 
-export function sameOrigin(req: Request): boolean {
+function sameOrigin(req: Request): boolean {
   const host = req.headers.get("host");
   const from = req.headers.get("origin") ?? req.headers.get("referer");
   if (!host || !from) return false;
@@ -32,7 +32,7 @@ export function sameOrigin(req: Request): boolean {
   }
 }
 
-export const clientIp = (req: Request) => req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+const clientIp = (req: Request) => req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
 
 /** A refusal: { problem } with its status. */
 export const refuse = (problem: string, status: number) => Response.json({ problem }, { status, headers: { "Cache-Control": "no-store" } });

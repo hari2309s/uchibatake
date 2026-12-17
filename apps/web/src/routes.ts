@@ -13,7 +13,7 @@ type Part = string | { id: string; not?: string[] } | { view: string; of: string
 const id = (name: string, not?: string[]) => ({ id: name, not });
 const view = (name: string, of: string[]) => ({ view: name, of });
 
-export const ITEM_ROUTES: Part[][] = [
+const ITEM_ROUTES: Part[][] = [
   ["add", id("crop"), view("step", ["start", "steps", "where"])],
   ["crops", id("id"), "how-to", id("slug")],
   ["crops", id("id")],

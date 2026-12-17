@@ -30,8 +30,8 @@ export { offlineMode, useOfflineMode } from "./offline-mode";
  *   there's a connection.
  */
 
-export const LICENCE_PUBLIC_KEY = process.env.NEXT_PUBLIC_LICENCE_PUBLIC_KEY ?? "";
-export const ACTIVATION_PUBLIC_KEY = process.env.NEXT_PUBLIC_LICENCE_ACTIVATION_PUBLIC_KEY ?? "";
+const LICENCE_PUBLIC_KEY = process.env.NEXT_PUBLIC_LICENCE_PUBLIC_KEY ?? "";
+const ACTIVATION_PUBLIC_KEY = process.env.NEXT_PUBLIC_LICENCE_ACTIVATION_PUBLIC_KEY ?? "";
 /** True when this build can check licences: both public keys, and two different pairs (the server refuses one pair for both). */
 export const LICENCE_ON = !!LICENCE_PUBLIC_KEY && !!ACTIVATION_PUBLIC_KEY && LICENCE_PUBLIC_KEY !== ACTIVATION_PUBLIC_KEY;
 
@@ -81,7 +81,7 @@ function subscribe(l: () => void): () => void {
   };
 }
 
-export type LicenceState =
+type LicenceState =
   | { kind: "none" }
   | { kind: "active"; licence: Licence }
   | { kind: "refunded"; licence: Licence }

@@ -64,7 +64,7 @@ async function clearField(db: FieldDB) {
   });
 }
 
-export type ShareResult = { ok: true } | { other: Membership };
+type ShareResult = { ok: true } | { other: Membership };
 
 /**
  * "Share between phones": registers this field and sends it. If this account
@@ -165,7 +165,6 @@ export async function deleteAccountEverywhere(): Promise<void> {
 }
 
 export const isSharing = async (db: FieldDB) => !!(await getMeta<Sharing>(db, SHARING_KEY));
-export const lastShared = (db: FieldDB) => getMeta<number>(db, LAST_SHARED_KEY);
 export type { Role };
 
 const JOIN_KEY = "uchibatake-join";

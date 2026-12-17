@@ -3,7 +3,7 @@
 import { useId } from "react";
 import { cn } from "./cn";
 
-export interface ChoiceOption<V extends string = string> {
+interface ChoiceOption<V extends string = string> {
   value: V;
   label: string;
   hint?: string;

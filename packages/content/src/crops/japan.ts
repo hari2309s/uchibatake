@@ -27,7 +27,7 @@ const sakata = (n: number, what: string): Source => ({ title: `Sakata Seed: how 
 const ZONES_SOURCE: Source = { title: "Tohoku Seed: the regions on seed packets (Japanese)", url: "https://tohokuseed.co.jp/lecture/saibairei.html" };
 
 type Fill = Pick<Crop, "difficulty" | "spacingCm" | "pot" | "daysToFirstPick">;
-export interface JapanExtra extends Partial<Fill> {
+interface JapanExtra extends Partial<Fill> {
   japan?: Partial<Record<JapanZone, ClimateWindows>>;
   /** What the Japanese dates don't cover, for the owner to review. */
   note?: string;
@@ -37,7 +37,7 @@ export interface JapanExtra extends Partial<Fill> {
 /** One set of dates for both milder zones (a chart that merges them, or words for the warm-temperate zone). */
 const mild = (c: ClimateWindows) => ({ general: c, warm: c });
 
-export const JAPAN: Record<string, JapanExtra> = {
+const JAPAN: Record<string, JapanExtra> = {
   tomatoes: {
     difficulty: "some-care",
     japan: {

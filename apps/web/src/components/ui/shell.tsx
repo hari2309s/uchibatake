@@ -50,13 +50,3 @@ export function BottomNav() {
 export function Column({ children, className }: { children: React.ReactNode; className?: string }) {
   return <div className={cn("mx-auto flex min-h-dvh w-full max-w-[480px] flex-col", className)}>{children}</div>;
 }
-
-/** App screen: content plus the bottom nav. */
-export function AppShell({ children }: { children: React.ReactNode }) {
-  return (
-    <Column>
-      <main className="flex flex-1 flex-col pb-11">{children}</main>
-      <BottomNav />
-    </Column>
-  );
-}

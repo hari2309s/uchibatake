@@ -10,7 +10,7 @@ import { Seal } from "./seal";
 /** Notice marks: urgent by size and weight, never by colour. */
 export type NoticeKind = "frost" | "heat" | "rain" | "damp" | "dry" | "water";
 // Damp, dry and water come from sensor readings (MC08b).
-export const NOTICE_KANJI: Record<NoticeKind, string> = { frost: "霜", heat: "暑", rain: "雨", damp: "湿", dry: "渇", water: "水" };
+const NOTICE_KANJI: Record<NoticeKind, string> = { frost: "霜", heat: "暑", rain: "雨", damp: "湿", dry: "渇", water: "水" };
 const NOTICE_WORD: Record<NoticeKind, string> = { frost: "Frost", heat: "Heat", rain: "Heavy rain", damp: "Damp", dry: "Drying", water: "Water" };
 
 /** Notice row (13a, S04 frost): 5px sumi top rule, 34px kanji, title + line, chevron. */

@@ -5,7 +5,7 @@ import { supabase } from "./supabase";
 
 export type Provider = "google" | "email";
 
-export interface AccountUser {
+interface AccountUser {
   id: string;
   email: string;
   name: string | null;

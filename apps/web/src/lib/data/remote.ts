@@ -103,10 +103,6 @@ export async function joinWith(sb: SupabaseClient, code: string): Promise<Member
   return { household: rows[0].household_id, role: rows[0].role, memberId: rows[0].member_id };
 }
 
-export async function leaveField(sb: SupabaseClient): Promise<void> {
-  await rpc(sb, "uchi_leave");
-}
-
 export async function deleteAccount(sb: SupabaseClient): Promise<void> {
   await rpc(sb, "uchi_delete_me");
 }

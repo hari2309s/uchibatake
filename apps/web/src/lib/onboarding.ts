@@ -30,7 +30,7 @@ export interface Answers {
 export const SPACE_NAMES: Record<SpaceType, string> = { balcony: "Balcony", windowsill: "Windowsill", rack: "Vertical rack", backyard: "Back garden", greenhouse: "Greenhouse", water: "Pond or tub" };
 
 /** The space id onboarding gives a type, so finishing twice never makes two. */
-export const spaceKey = (householdId: string, type: SpaceType) => `${householdId}:space:${type}`;
+const spaceKey = (householdId: string, type: SpaceType) => `${householdId}:space:${type}`;
 
 /**
  * "Begin my season": writes everything onboarding gathered, in one go:

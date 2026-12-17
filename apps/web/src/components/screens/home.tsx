@@ -24,7 +24,7 @@ import { capitalise, listWords, numberWord } from "@uchibatake/core/words";
 import { plantName, PlantCell, Section, SeasonHeader } from "./parts";
 
 /** "Two things to do before dark", "One thing…", "All done". */
-export function thingsLeft(n: number): string {
+function thingsLeft(n: number): string {
   if (n === 0) return "All done";
   return `${capitalise(numberWord(n))} ${n === 1 ? "thing" : "things"} to do before dark`;
 }
