@@ -134,6 +134,20 @@ self.addEventListener("message", (event) => {
   if (event.data === "skip-waiting") void self.skipWaiting();
 });
 
+/**
+ * A file the previous build kept (activate leaves its cache for tabs still open on it): those tabs
+ * ask for that build's code, which this build's cache doesn't have and the server may no longer
+ * serve.
+ */
+async function keptByEarlierBuild(req: Request): Promise<Response | undefined> {
+  for (const name of await caches.keys()) {
+    if (!name.startsWith("uchibatake-static-") || name === STATIC) continue;
+    const hit = await (await caches.open(name)).match(req, { ignoreSearch: true });
+    if (hit) return hit;
+  }
+  return undefined;
+}
+
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
@@ -146,6 +160,14 @@ self.addEventListener("fetch", (event) => {
       caches.open(STATIC).then(async (c) => {
         const hit = await c.match(req, { ignoreSearch: true });
         if (hit) return hit;
+        // Code files are named by their content, so one an earlier build kept is the same file: this
+        // build keeps its own copy (the earlier cache goes at the next update). Icons aren't, so
+        // they always come fresh.
+        const earlier = url.pathname.startsWith("/_next/static/") ? await keptByEarlierBuild(req) : undefined;
+        if (earlier) {
+          void c.put(req, earlier.clone());
+          return earlier;
+        }
         const res = await fetch(req);
         if (res.ok) void c.put(req, res.clone());
         return res;
