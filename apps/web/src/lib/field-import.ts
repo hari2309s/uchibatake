@@ -1,6 +1,7 @@
 import { planImport, photoMime, readFieldJson, fieldIdOf, type FieldData } from "@uchibatake/core/field-file";
 import { mergeRows, SHARED_TABLES } from "@uchibatake/core/merge";
 import type { Photo, Row } from "@uchibatake/core/types";
+import { photoMeta } from "./photos";
 import { getMeta, rowTable as table, type FieldDB } from "./data/db";
 import { applyGone, dropNotes, goneFor } from "./data/compact";
 import { householdId, live, setSettings } from "./data/repo";
@@ -90,7 +91,7 @@ export async function applyField(db: FieldDB, data: FieldData, files: Map<string
       // Only an image: the file says what the bytes are, and anything else is left out.
       const mime = photoMime(meta.mime);
       if (!mime) continue;
-      await db.photos.put({ ...(meta as Omit<Photo, "blob">), mime, blob: new Blob([bytes as BlobPart], { type: mime }), dirty: 0 });
+      await db.photos.put({ ...photoMeta(meta as Photo), mime, blob: new Blob([bytes as BlobPart], { type: mime }), dirty: 0 });
       photos++;
     }
   });

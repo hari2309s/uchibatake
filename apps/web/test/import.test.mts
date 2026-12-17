@@ -152,3 +152,21 @@ test("import: a row filed under another household doesn't come in", async () => 
   assert.equal(await to.spaces.get(stray), undefined);
   assert.equal(await to.spaces.count(), json.spaces.length - 1);
 });
+
+test("photos: this phone's thumbnail stays on this phone, and one in a file is never taken", async () => {
+  const from = await demo();
+  const h = (await live(from.households))[0].id;
+  const jpeg = (b: number[]) => new Blob([new Uint8Array(b)], { type: "image/jpeg" });
+  await from.photos.put({ id: "ph1", household_id: h, created_at: 1, updated_at: 1, deleted_at: null, dirty: 0, blob: jpeg([1, 2, 3]), thumb: jpeg([9]), mime: "image/jpeg", width: 1, height: 1, owner_table: "plantings", owner_id: "p" });
+  const files = (await unzip(await exportField(from)))!;
+  const json = JSON.parse(new TextDecoder().decode(files.get("field.json")));
+  assert.equal("thumb" in json.photos[0], false, "the file carries the photo, not the thumbnail");
+  // A file that says it has one (it can only be text here) doesn't put that into the database.
+  json.photos[0].thumb = "not a picture";
+  files.set("field.json", new TextEncoder().encode(JSON.stringify(json)));
+  const to = await emptyPhone();
+  await importField(to, zip([...files].map(([name, data]) => ({ name, data }))));
+  const got = await to.photos.get("ph1");
+  assert.ok(got, "the photo comes in");
+  assert.equal(got!.thumb, undefined, "its thumbnail is made on this phone");
+});

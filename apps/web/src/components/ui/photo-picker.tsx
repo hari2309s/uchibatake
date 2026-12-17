@@ -3,7 +3,7 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useData } from "@/lib/data/provider";
-import { preparePhoto, type NewPhoto } from "@/lib/photos";
+import { makeThumb, preparePhoto, type NewPhoto } from "@/lib/photos";
 import { PhotoSlot } from "./field";
 
 /** Object URLs for blobs, made with them (no frame pointing at a revoked URL), revoked once replaced. */
@@ -23,6 +23,42 @@ export function usePhotos(ids: string[]): { id: string; url?: string; width: num
   const blobs = useMemo(() => (rows ?? []).map((r) => r!.blob), [rowKey]); // eslint-disable-line react-hooks/exhaustive-deps -- keyed by photo ids
   const urls = useBlobUrls(blobs);
   return (rows ?? []).map((r, i) => ({ id: r!.id, url: urls[i], width: r!.width, height: r!.height }));
+}
+
+/** Thumbnails are made one at a time: a journal of older photos opened at once mustn't decode them all together. */
+let thumbQueue: Promise<unknown> = Promise.resolve();
+/** Photos this browser couldn't read (a HEIC on desktop): not tried again while the app is open. */
+const noThumb = new Set<string>();
+
+/**
+ * A photo's small copy, for lists: decoding a 1600 px photo to show it at 72 px is slow on a phone.
+ * A photo saved without one (older, or from a file or another phone) gets one made once, here; until
+ * then, or if this browser can't make one, the photo itself shows.
+ */
+export function useThumbUrl(id: string): string | undefined {
+  const { db } = useData();
+  const row = useLiveQuery(() => db.photos.get(id), [db, id]);
+  const live = row && !row.deleted_at ? row : undefined;
+  const thumb = live?.thumb instanceof Blob ? live.thumb : undefined;
+  const needsThumb = !!live && !thumb && !noThumb.has(id);
+  useEffect(() => {
+    if (!needsThumb) return;
+    let gone = false;
+    const make = async () => {
+      if (gone) return;
+      const p = await db.photos.get(id);
+      if (!p || p.thumb || gone) return;
+      const t = await makeThumb(p.blob).catch(() => void noThumb.add(id));
+      if (t) await db.photos.update(id, { thumb: t });
+    };
+    thumbQueue = thumbQueue.then(make).catch(() => {});
+    return () => {
+      gone = true;
+    };
+  }, [db, id, needsThumb]);
+  const shown = thumb ?? live?.blob;
+  const blobs = useMemo(() => [shown], [shown]);
+  return useBlobUrls(blobs)[0];
 }
 
 /** A photo chosen in a form: already saved (id) or new (not saved until the form is). */

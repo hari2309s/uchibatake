@@ -3,6 +3,7 @@ import { getSettings } from "./data/repo";
 import { isSharedTable, shared, SHARED_TABLES } from "@uchibatake/core/merge";
 import { goneItems } from "./data/compact";
 import type { Photo } from "@uchibatake/core/types";
+import { photoMeta } from "./photos";
 
 /*
  * "Export my field" (M17): everything on this phone, as one ZIP made here:
@@ -93,8 +94,7 @@ export async function exportField(db: FieldDB, opts: { photos?: boolean; deletio
       const kept = (await db.photos.toArray()).filter((p) => !p.deleted_at);
       const fileOf = (p: Pick<Photo, "id" | "mime">) => `photos/${p.id}.${String(p.mime ?? "image/jpeg").split("/")[1] ?? "jpg"}`;
       data.photos = kept.map((p) => {
-        const { blob: _blob, ...rest } = p;
-        void _blob;
+        const rest = photoMeta(p);
         return { ...rest, file: fileOf(rest) };
       });
       for (const p of kept) files.push({ name: fileOf(p), data: new Uint8Array(await p.blob.arrayBuffer()) });
