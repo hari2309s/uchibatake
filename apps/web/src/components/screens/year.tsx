@@ -115,7 +115,9 @@ export function YearInField() {
         </div>
         <h2 className="font-mincho text-[24px] font-normal leading-tight">{title}</h2>
         <p className="text-[16px] leading-[1.6] text-ink-body">{line}</p>
-        <span className="text-[15px] tracking-[.16em] text-ink-soft">うちばたけ · UCHIBATAKE</span>
+        <span className="text-[15px] tracking-[.16em] text-ink-soft">
+          <span lang="ja">うちばたけ</span> · UCHIBATAKE
+        </span>
       </section>
       <div className="rise flex flex-col gap-2 px-8 pt-5" style={{ "--i": 7 } as React.CSSProperties}>
         <Button
