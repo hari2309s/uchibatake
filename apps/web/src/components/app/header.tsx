@@ -151,7 +151,7 @@ export function AppHeader() {
         <span className="truncate text-[15px] text-ink-soft">{date}</span>
       </div>
       {weather && temp !== null ? (
-        <div key={weather.at} className="fade-in flex flex-none flex-col items-end leading-tight" aria-label={`Now ${temp} degrees, ${weather.words.toLowerCase()}`}>
+        <div key={weather.at} className="fade-in flex flex-none flex-col items-end leading-tight" role="img" aria-label={`Now ${temp} degrees, ${weather.words.toLowerCase()}`}>
           <span className="flex items-center gap-1.5">
             <Sky code={weather.code} isDay={weather.isDay} size={26} />
             <span className="font-mincho text-[19px]">{temp}°</span>
