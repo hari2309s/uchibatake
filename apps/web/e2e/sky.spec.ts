@@ -50,15 +50,16 @@ test("the sky moves: in the header, and on the week page for now and each day", 
   }
 });
 
-test("with reduced motion the sky doesn't travel, but it still breathes", async ({ page }) => {
+test("with reduced motion the sky stays still", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await week(page);
   await openDemo(page);
   const cloud = page.locator("header svg.sky .sky-drift").last();
-  const look = () => cloud.evaluate((el) => ({ t: getComputedStyle(el).transform, o: getComputedStyle(el).opacity }));
+  const look = () => cloud.evaluate((el) => ({ t: getComputedStyle(el).transform, o: getComputedStyle(el).opacity, a: getComputedStyle(el).animationName }));
   const before = await look();
   await page.waitForTimeout(900);
   const after = await look();
   expect(after.t).toBe("none");
-  expect(after.o).not.toBe(before.o);
+  expect(after.a).toBe("none");
+  expect(after.o).toBe(before.o);
 });

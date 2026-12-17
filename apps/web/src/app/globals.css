@@ -618,38 +618,21 @@ html {
   .yr-hand {
     transition: none !important;
   }
-  /* The sky doesn't travel: every part of it only breathes, softly. */
-  @keyframes sky-bolt {
-    0%, 100% { opacity: 0.5; }
-    50% { opacity: 1; }
-  }
+  /* The sky only fades in, and then stays still: nothing travels, pulses or flashes (a flashing bolt least of all). */
   @keyframes sky-in {
     from { opacity: 0; }
     to { opacity: 1; }
-  }
-  @keyframes sky-glow {
-    0%, 100% { opacity: 0.55; transform: none; }
-    50% { opacity: 1; transform: none; }
   }
   .sky-rays,
   .sky-breathe,
   .sky-moon,
   .sky-drift,
-  .sky-drift-back {
-    animation: sky-glow 4.5s ease-in-out infinite;
-    animation-delay: var(--ph);
-  }
-  @keyframes sky-rain {
-    0%, 100% { opacity: 0.35; }
-    50% { opacity: 1; }
-  }
-  @keyframes sky-snow {
-    0%, 100% { opacity: 0.35; }
-    50% { opacity: 1; }
-  }
-  @keyframes sky-fog {
-    0%, 100% { opacity: 0.55; }
-    50% { opacity: 1; }
+  .sky-drift-back,
+  .sky-rain,
+  .sky-snow,
+  .sky-fog,
+  .sky-bolt {
+    animation: none;
   }
   @keyframes yr-hand-in {
     from { opacity: 0; }
