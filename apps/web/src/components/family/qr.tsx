@@ -23,7 +23,7 @@ export function QrCode({ text, label }: { text: string; label: string }) {
       </svg>
       <details className="w-full text-[16px] text-ink-soft">
         <summary className="tap flex min-h-11 cursor-pointer items-center justify-center">Can&apos;t scan? Copy the code</summary>
-        <textarea readOnly value={text} aria-label="The code, to copy" data-testid="code-text" className="mt-1 h-24 w-full rounded-[4px] border border-rule bg-card p-2 font-mono text-[15px] text-ink" onFocus={(e) => e.currentTarget.select()} />
+        <textarea readOnly value={text} aria-label="The code, to copy" data-testid="code-text" className="mt-1 h-24 w-full rounded-[4px] border border-ink-faint bg-card p-2 font-mono text-[15px] text-ink" onFocus={(e) => e.currentTarget.select()} />
         <button
           type="button"
           className="tap min-h-11 underline underline-offset-4"
@@ -126,7 +126,7 @@ export function QrScan({ onCode, label }: { onCode: (text: string) => boolean | 
         <label className="text-[16px] text-ink-soft" htmlFor="paste-code">
           Or paste a code
         </label>
-        <textarea id="paste-code" value={pasted} onChange={(e) => setPasted(e.target.value)} className="h-20 w-full rounded-[4px] border border-rule bg-card p-2 font-mono text-[15px] text-ink" />
+        <textarea id="paste-code" value={pasted} onChange={(e) => setPasted(e.target.value)} className="h-20 w-full rounded-[4px] border border-ink-faint bg-card p-2 font-mono text-[15px] text-ink" />
         <button type="submit" className="tap min-h-11 self-start text-[16px] font-medium underline underline-offset-4">
           Use this code
         </button>
