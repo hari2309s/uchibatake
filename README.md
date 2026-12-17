@@ -162,13 +162,19 @@ again:
   address, added and then dropped when the check moved to the family's own key (run both, in order)
 - `20261213100000_uchi_compact.sql` — sensor hours past 90 days are cleared once a day (pg_cron), as phones do;
   each night's coldest and warmest stay in the readings
+- `20261217000000_uchi_sensor_hub_local.sql` — a sensor's home hub address never stays on the server
+- `20261217100000_uchi_field_size.sql` — each shared field has a size limit (250,000 rows, 200 MB; change it in
+  `uchi_field_limits`); joining a full field still works
+- `20261217200000_uchi_push_claim_keys.sql` — a browser's daily note moves to another account only with that
+  browser's own push keys (run after the push migrations below)
 
 Without them, everything works on one phone.
 
 For analytics and feature flags (optional): PostHog, EU cloud. Set `NEXT_PUBLIC_POSTHOG_KEY` (the project's
 public key, `phc_…`). Requests go through `/ingest` on our own domain. Nothing is recorded until someone says
 yes (asked once; Settings › Help improve Uchibatake), only named events with kinds and counts, no autocapture
-or replays, and addresses are sent without query strings and with ids blanked. Flags: `useFlag("key")`
+or replays, addresses are sent without query strings and with ids blanked, and every event asks PostHog not to
+work out a location from the address (`$geoip_disable`). Flags: `useFlag("key")`
 (lib/use-analytics.ts) is the last known value (kept on the phone, so it works offline), `undefined` if never
 known, so pick a safe default; never use flags for what someone has paid for. posthog-js loads only after a yes
 or when a screen reads a flag. In PostHog, also turn on
@@ -255,6 +261,7 @@ apps/web/              Next.js app (App Router)
   src/components/      screens, onboarding, auth; grow/ (microclimates), sensors/, fish/, family/ (phone to
                        phone), landing/ (copy.ts: prices, FAQ)
   src/sw/              the service worker (TypeScript; built into public/sw.js) and what it shares with the app
+  src/security-headers.ts  the content security policy and other headers (next.config.ts)
   src/routes.ts        the address table: which page serves /plants/<id>, for next.config and the worker
   src/lib/             the app's side: data layer (Dexie repo, hooks, provider, sync), fetching (weather,
                        climate, places), sensors' connections, licence, analytics
