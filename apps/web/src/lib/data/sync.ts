@@ -47,6 +47,8 @@ const CURSOR_KEY = "shareCursor";
 /** The build that left rows out because it couldn't read them; a different build reads everything again. */
 const WAITING_KEY = "shareWaiting";
 export const CLOCK_AHEAD = "This phone's clock is ahead, so its changes were given the server's time. Setting the date and time to automatic keeps the family's changes in order.";
+/** The shared field has reached its size limit on the server: nothing is lost, it just stops growing there. */
+export const FIELD_FULL = "Your shared field has grown as big as sharing allows. What you add now stays on this phone; the family's changes still come here.";
 export const NEEDS_UPDATE = "Some of the family's changes need a newer Uchibatake. Update the app to see them.";
 
 export interface PullCursor {
@@ -72,7 +74,7 @@ export interface Remote {
 export class RemoteError extends Error {
   constructor(
     message: string,
-    readonly kind: "offline" | "auth" | "schema" | "gone" | "clock" | "other",
+    readonly kind: "offline" | "auth" | "schema" | "gone" | "clock" | "full" | "other",
     /** "clock": the server's own time (ms), when it refused rows stamped too far ahead of it. */
     readonly serverNow?: number
   ) {
@@ -97,6 +99,8 @@ export interface SyncLimits {
 }
 const LIMITS: SyncLimits = { pushBatch: 200, pullPage: 500, maxRounds: 50, maxRuns: 40 };
 const REWIND_MS = 5_000;
+/** After the server refuses a batch for size: rows tried one at a time, per run. */
+const SINGLE_TRIES = 50;
 
 /** Local row → what's stored in the share: without this phone's own fields (the street address, a sensor's hub address, …). */
 export function toRemote(t: SharedTable, row: Row): Omit<RemoteRow, "server_updated_at"> {
@@ -153,6 +157,10 @@ export class SyncEngine {
   private unreadable = 0;
   /** Whether the last run moved this phone's stamps back to the server's time (its clock is ahead). */
   private clockAhead = false;
+  /** The server refused a change that would grow the shared field past its limit (this run). */
+  private fieldFull = false;
+  /** Rows sent one at a time this run, after a refusal for size. */
+  private singleTries = 0;
 
   getStatus = (): SyncStatus => this.status;
 
@@ -199,6 +207,8 @@ export class SyncEngine {
       this.moved = 0;
       this.unreadable = 0;
       this.clockAhead = false;
+      this.fieldFull = false;
+      this.singleTries = 0;
       if (this.preflight) sharing = await this.preflight(sharing);
       // An earlier build left rows out: this one may read them, so read the share again from the start.
       const waiting = await getMeta<string>(this.db, WAITING_KEY);
@@ -210,7 +220,7 @@ export class SyncEngine {
       await setMeta(this.db, LAST_SHARED_KEY, Date.now());
       if (this.moved) this.lastMovedAt = Date.now();
       if (this.unreadable) await setMeta(this.db, WAITING_KEY, this.build);
-      this.set({ state: "idle", note: this.clockAhead ? CLOCK_AHEAD : (await getMeta<string>(this.db, WAITING_KEY)) === this.build ? NEEDS_UPDATE : null });
+      this.set({ state: "idle", note: this.clockAhead ? CLOCK_AHEAD : this.fieldFull ? FIELD_FULL : (await getMeta<string>(this.db, WAITING_KEY)) === this.build ? NEEDS_UPDATE : null });
     } catch (err) {
       this.more = false; // a failed run waits for the next look, never chains
       const kind = err instanceof RemoteError ? err.kind : "other";
@@ -244,26 +254,52 @@ export class SyncEngine {
           this.more = true;
           break;
         }
-        let rows = await table.where("dirty").equals(1).limit(this.limits.pushBatch).toArray();
+        const rows = await table.where("dirty").equals(1).limit(this.limits.pushBatch).toArray();
         if (!rows.length) break;
+        let sent: Row[];
         try {
-          await this.remote.push(sharing.household, rows.map((r) => toRemote(t, r)));
+          sent = await this.send(sharing, t, rows);
         } catch (err) {
-          // The server refused stamps too far ahead of its own time (this phone's clock): move them
-          // back to the server's time, and send once more.
-          if (!(err instanceof RemoteError && err.kind === "clock" && err.serverNow !== undefined)) throw err;
-          rows = await this.restamp(t, rows, err.serverNow);
-          this.clockAhead = true;
-          await this.remote.push(sharing.household, rows.map((r) => toRemote(t, r)));
+          if (!(err instanceof RemoteError && err.kind === "full")) throw err;
+          // The shared field is at its size limit, and something here would grow it. One row at a
+          // time (a few per run), so changes that don't grow it still go; the rest wait on this phone.
+          this.fieldFull = true;
+          sent = [];
+          for (const r of rows) {
+            if (this.singleTries >= SINGLE_TRIES) break;
+            this.singleTries++;
+            try {
+              sent.push(...(await this.send(sharing, t, [r])));
+            } catch (e) {
+              if (!(e instanceof RemoteError && (e.kind === "full" || e.kind === "clock"))) throw e;
+            }
+          }
         }
-        this.moved += rows.length;
+        this.moved += sent.length;
         await this.db.transaction("rw", table, async () => {
-          const now = await table.bulkGet(rows.map((r) => r.id));
-          const clean = rows.filter((r, i) => now[i]?.dirty === 1 && now[i]?.updated_at === r.updated_at).map((r) => ({ key: r.id, changes: { dirty: 0 as const } }));
+          const now = await table.bulkGet(sent.map((r) => r.id));
+          const clean = sent.filter((r, i) => now[i]?.dirty === 1 && now[i]?.updated_at === r.updated_at).map((r) => ({ key: r.id, changes: { dirty: 0 as const } }));
           if (clean.length) await table.bulkUpdate(clean);
         });
-        if (rows.length < this.limits.pushBatch) break;
+        // Some were refused (they stay waiting here): on to the next table.
+        if (sent.length < rows.length || rows.length < this.limits.pushBatch) break;
       }
+    }
+  }
+
+  /** Sends rows; the rows as sent (moved back to the server's time if it refused this phone's clock). */
+  private async send(sharing: Sharing, t: SharedTable, rows: Row[]): Promise<Row[]> {
+    try {
+      await this.remote.push(sharing.household, rows.map((r) => toRemote(t, r)));
+      return rows;
+    } catch (err) {
+      // The server refused stamps too far ahead of its own time (this phone's clock): move them
+      // back to the server's time, and send once more.
+      if (!(err instanceof RemoteError && err.kind === "clock" && err.serverNow !== undefined)) throw err;
+      const fixed = await this.restamp(t, rows, err.serverNow);
+      this.clockAhead = true;
+      await this.remote.push(sharing.household, fixed.map((r) => toRemote(t, r)));
+      return fixed;
     }
   }
 

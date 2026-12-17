@@ -279,4 +279,46 @@ update public.uchi_rows set data = data || '{"hub": "https://abc123.ui.nabu.casa
 select t.ok((select not (data ? 'hub') and data->>'spot' = 'by the tomatoes' from public.uchi_rows where household_id = 'fc' and id = 'sn-hub'), 'a sensor row keeps everything but its hub address');
 select t.ok((select tgenabled <> 'D' from pg_trigger where tgname = 'uchi_rows_guard'), 'the row guard is on after the clean-up');
 
+-- A shared field has a size limit (security review 2026-12-17).
+reset role;
+insert into public.uchi_households (id) values ('fz');
+select t.ok((select max_rows = 250000 from public.uchi_field_limits), 'the limit is set');
+update public.uchi_field_limits set max_rows = 3, max_bytes = 1000;
+insert into public.uchi_rows (household_id, tbl, id, data, updated_at) values ('fz', 'tasks', 'z1', '{"title": "Sow peas"}', 1), ('fz', 'tasks', 'z2', '{}', 1), ('fz', 'tasks', 'z3', '{}', 1);
+select t.ok((select rows = 3 from public.uchi_field_size where household_id = 'fz'), 'each row is counted');
+select t.fails($$insert into public.uchi_rows (household_id, tbl, id, data, updated_at) values ('fz', 'tasks', 'z4', '{}', 1)$$,
+  'a row past the limit is refused', 'uchi_field_full');
+select t.fails($$update public.uchi_rows set data = jsonb_build_object('title', repeat('x', 2000)), updated_at = 2 where household_id = 'fz' and id = 'z1'$$,
+  'growing past the bytes limit is refused', 'uchi_field_full');
+update public.uchi_rows set data = '{}', updated_at = 3 where household_id = 'fz' and id = 'z1';
+select t.ok((select rows = 3 and bytes = 6 from public.uchi_field_size where household_id = 'fz'), 'an edit that shrinks a row still goes, and is counted');
+delete from public.uchi_rows where household_id = 'fz' and id = 'z3';
+select t.ok((select rows = 2 from public.uchi_field_size where household_id = 'fz'), 'a row cleaned up frees its room');
+delete from public.uchi_households where id = 'fz';
+select t.ok(not exists (select 1 from public.uchi_field_size where household_id = 'fz'), 'a field deleted takes its count with it');
+-- Joining a full field still works (only the join's stamp passes); what the new member adds waits.
+\set o2 '00000000-0000-0000-0000-000000000011'
+\set j2 '00000000-0000-0000-0000-000000000012'
+insert into auth.users (id) values (:'o2'), (:'j2');
+update public.uchi_field_limits set max_rows = 250000, max_bytes = 200 * 1024 * 1024;
+select set_config('request.jwt.claim.sub', :'o2', false); set role authenticated;
+select public.uchi_share('fj');
+insert into public.uchi_rows (household_id, tbl, id, data, updated_at) values
+  ('fj', 'members', 'm-o2', jsonb_build_object('name', 'Sam', 'user_id', :'o2'), 1),
+  ('fj', 'members', 'm-j2', '{"name": "Ida"}', 1);
+select public.uchi_invite('helper', 'm-j2', 'Sam') as fj_code \gset
+reset role;
+update public.uchi_field_limits set max_rows = 2, max_bytes = (select bytes from public.uchi_field_size where household_id = 'fj');
+select set_config('request.jwt.claim.sub', :'j2', false); set role authenticated;
+select t.ok((select role from public.uchi_join(:'fj_code')) = 'helper', 'someone can still join a full field');
+select t.ok(current_setting('uchi.size_exempt', true) is distinct from 'on', 'the join''s pass ends with the join');
+select t.fails($$insert into public.uchi_rows (household_id, tbl, id, data, updated_at) values ('fj', 'tasks', 'jt', '{}', 1)$$,
+  'what they add to a full field is refused', 'uchi_field_full');
+reset role;
+update public.uchi_field_limits set max_rows = 250000, max_bytes = 200 * 1024 * 1024;
+set role authenticated;
+select t.fails($$select * from public.uchi_field_size$$, 'phones can''t read the counts', 'permission denied');
+select t.fails($$update public.uchi_field_limits set max_rows = 999999999$$, 'phones can''t change the limit', 'permission denied');
+reset role;
+
 \echo 'database rules: all passed'

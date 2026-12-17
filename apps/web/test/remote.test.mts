@@ -38,3 +38,9 @@ test("the server refusing a phone's clock: says so, with the server's time", asy
     (e: unknown) => e instanceof RemoteError && e.kind === "clock" && e.serverNow === 1765540000000
   );
 });
+
+test("the server refusing a write to a full field: says so (full), not a vague failure", async () => {
+  const { supabaseRemote } = await import("../src/lib/data/remote.ts");
+  const sb = { from: () => ({ upsert: async () => ({ error: { code: "P0001", message: "uchi_field_full" } }) }) } as unknown as SupabaseClient;
+  await assert.rejects(() => supabaseRemote(sb).push("h", []), (e: unknown) => e instanceof RemoteError && e.kind === "full");
+});
