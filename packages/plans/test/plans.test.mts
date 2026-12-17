@@ -16,8 +16,7 @@ test("Offline: everything that runs on the phone, nothing that needs our servers
 });
 
 test("before payments open, everything built stays open; after a plan ends, the field is still readable", () => {
-  for (const f of ["edit", "photo-check", "closed-app-notes", "microclimates", "sensors", "share-server", "share-phone"] as const) assert.equal(can("preview", f), true, f);
-  assert.equal(can("preview", "fish"), false, "not built yet");
+  for (const f of FEATURES) assert.equal(can("preview", f), true, f);
   for (const f of FEATURES) assert.equal(can("lapsed", f), false);
   assert.match(whyNot("lapsed", "edit")!, /still here to read/);
 });

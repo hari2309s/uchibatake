@@ -93,7 +93,7 @@ export function Pricing() {
             <Row>Frost, heat and rain notices</Row>
             <Row>The plant photo check, with your own AI key</Row>
             <Row>Notes even when the app is closed</Row>
-            <Row yes={false}>Grow all year, sensors, family sharing</Row>
+            <Row yes={false}>Grow all year, sensors, fish, family sharing</Row>
           </ul>
           <button type="button" disabled aria-describedby="pay-soon" className={soon}>
             Start with Field
@@ -110,9 +110,7 @@ export function Pricing() {
             <Row>Everything in Field</Row>
             <Row>Grow all year: microclimates and sensors</Row>
             <Row>Family sharing between phones, anywhere</Row>
-            <Row>
-              Fish <span className="text-ink-soft">· Coming</span>
-            </Row>
+            <Row>Fish, in a pond or a tub</Row>
           </ul>
           {/* The trial needs no card, so this one is open: it leads into the app. */}
           <Link href="/" onClick={() => track("landing_cta", { cta: "field_plus_trial" })} className="tap flex min-h-[52px] items-center justify-center rounded-[3px] bg-shu px-4 text-center text-[17px] font-medium text-on-ink no-underline">
@@ -127,7 +125,7 @@ export function Pricing() {
           <Price key={key} value={pr.off} unit="once" sub={["One payment, yours to keep", pr.vat].filter(Boolean).join(" · ")} />
           <ul className="m-0 flex flex-1 list-none flex-col border-t border-rule p-0 text-[16px]">
             <Row>No account, no subscription</Row>
-            <Row>Everything that runs on the phone, including microclimates, sensors and fish (coming)</Row>
+            <Row>Everything that runs on the phone, including microclimates, sensors and fish</Row>
             <Row>
               Phone-to-phone sharing: pair once by scanning a code, then catch up on the same Wi-Fi by scanning each other&apos;s codes, or by a field file
             </Row>

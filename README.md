@@ -14,7 +14,7 @@ on your phone; nothing needs an account to work. We run no AI: the plant photo c
 
 ![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
-![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
 ![View Transitions](https://img.shields.io/badge/View_Transitions-React_19-1F1C19?logo=react&logoColor=white)
 
@@ -55,7 +55,7 @@ on your phone; nothing needs an account to work. We run no AI: the plant photo c
   scroll), the date, the weather, a theme button (phone / light / dark) and your mark.
 - **Spaces** — a balcony, windowsill, rack, backyard or greenhouse (ensō compass, three-times sun check, size);
   what grows there and what it's good for now, spring and summer; rack tank and feeding, grow-light hours,
-  greenhouse vents and the outside temperature.
+  greenhouse vents and the outside temperature. A pond or a tub of water for fish, too (below).
 - **Plants for where you live** — 47 crops, from kale and courgettes to shiso, daikon and komatsuna. In
   mild maritime places (the UK, the Netherlands) dates are the RHS's. In Japan, 27 crops follow Sakata
   Seed's calendars for the place's seed-packet zone (cold, general or warm, from its mean yearly temperature,
@@ -80,7 +80,7 @@ on your phone; nothing needs an account to work. We run no AI: the plant photo c
   under cover where winters are UK-mild) or an honest "we don't know yet"; typed min/max readings ("about 4°
   warmer than outside"); your year outside and sheltered; what you could eat each month; winter-salad sowings
   every three weeks; frost notices and daily jobs for the shelter (air it, close it, read the thermometer).
-- **For the table** — 30 family recipes (Dutch, Japanese, Korean, American and more), so nearly every crop
+- **For the table** — 30 family recipes (Dutch, British, Japanese, Korean and more), so nearly every crop
   reaches the table: what's ready now, what's ready soon, dishes from where you live first, what children can
   help with, and notes for vegetarian, vegan and gluten-free families.
 - **Journal** — pages with photos and seals (済 収 種 芽), the seed box, and "Our year in the field" with a share
@@ -93,15 +93,15 @@ on your phone; nothing needs an account to work. We run no AI: the plant photo c
   outside, the 72 microseasons within), drawn in with a brush.
 - **Reminders** — add your own (once or every day), tick them off; with a time, a note comes then while the
   app is open.
-- **Notes** — a daily note and frost warnings, only after you allow them, never in quiet hours. Signed in, the
-  daily note also comes while the app is closed (an empty Web Push wakes the phone, which writes the note from
+- **Notes** — a daily note (or one a week, on the day you choose) and frost warnings, only after you allow them,
+  never in quiet hours. Signed in, the note also comes while the app is closed (an empty Web Push wakes the phone, which writes the note from
   its own field).
 - **Share between phones** (opt-in, signed in) — your field on your other phones and your family's; invites by
   link ("Send a link" → join), helpers or editors; the newest change wins. Photos and your street address stay
   on the phone.
 - **Install and offline** — add it to your home screen; once it has loaded, every screen opens offline (any plant, space or page, even ones not opened before); a quiet "new version" strip.
 - **Landing page** (`/welcome`, for marketing) — its own page; every way in leads to the app at `/`. Plans and
-  prices for the EU, UK and US; buying stays disabled until payments are integrated.
+  prices for the EU, the UK and Japan; buying stays disabled until payments are integrated.
 - **Family phones** (no account, or Offline) — pair once by QR code; catch up on the same Wi-Fi by scanning each
   other's codes (WebRTC, phone to phone, no server), or send a field file locked with the household key. One merge
   rule everywhere: newest wins, deletions travel (`@uchibatake/core/merge`).
@@ -113,6 +113,14 @@ on your phone; nothing needs an account to work. We run no AI: the plant photo c
   through it) or a standard Bluetooth sensor nearby (Android/Chrome). Readings show in words on the space's page
   with the last 24 hours, fill in "How cold does it get?", and add notices for damp air, heat, drying soil, a low
   tank and sour water. A sensor that goes quiet falls back to the forecast. Nothing is ever switched by the app.
+
+- **Fish, alongside the plants** (optional) — first just looking: what it involves, whether it's allowed where
+  you live (EU invasive-species list, England and Wales' licence rules, Japan's KHV rules), fish that suit
+  your place (common carp, rainbow trout, Nile tilapia), and winter. Then a pond or a tub (plants on top if you
+  like): getting the water ready, checking it, bringing the fish home, feeding by the water's temperature (a
+  child's job where there is one), looking after them, frost and heat jobs for the pond, harvest (RSPCA's humane
+  method) and when things end. Every number is sourced (`docs/fish/phase0-sources.md`: FAO 589, RHS, RSPCA…),
+  and honest about the amount: a tub gives a few meals a year.
 
 Not yet: a maker's cloud (SwitchBot's API is for personal use only; asking them first), and switching a grow
 light on a smart plug.
@@ -172,7 +180,7 @@ For the daily note while the app is closed (optional):
    `SUPABASE_SECRET_KEY` and `UCHI_CRON_SECRET` in Vercel (see `.env.example`).
 2. Run `supabase/migrations/20261127000000_uchi_push.sql`; turn on the `pg_cron` and `pg_net` extensions first.
    Then `20261205000000_uchi_push_due.sql`, so each run reads only the browsers that are due (without it the
-   tick still works, reading every row).
+   tick still works, reading every row), and `20261211000000_uchi_push_weekly.sql` (the note once a week).
 3. In the SQL editor, once:
    `select vault.create_secret('https://<your site>/api/push/tick', 'uchi_push_tick_url');`
    `select vault.create_secret('<UCHI_CRON_SECRET>', 'uchi_cron_secret');`
@@ -241,21 +249,23 @@ Vercel: set the root directory to `apps/web`, add the two `NEXT_PUBLIC_SUPABASE_
 
 ```
 apps/web/              Next.js app (App Router)
-  src/app/             routes: (app)/ screens, sign-in, start/ onboarding, auth/callback, dev/kit
+  src/app/             routes: (app)/ screens, sign-in, start/ onboarding, auth/callback, api/ (licence, push
+                       tick), dev/kit and dev/data
   src/components/ui/   Washi & Sumi primitives (ensō, seals, notices, sheet, step view…)
-  src/components/      screens, onboarding, auth; grow/ (microclimates), sensors/, landing/ (copy.ts: prices, FAQ)
+  src/components/      screens, onboarding, auth; grow/ (microclimates), sensors/, fish/, family/ (phone to
+                       phone), landing/ (copy.ts: prices, FAQ)
   src/sw/              the service worker (TypeScript; built into public/sw.js) and what it shares with the app
   src/routes.ts        the address table: which page serves /plants/<id>, for next.config and the worker
   src/lib/             the app's side: data layer (Dexie repo, hooks, provider, sync), fetching (weather,
                        climate, places), sensors' connections, licence, analytics
-packages/content/      curated, sourced content: crops (RHS, UNH, Johnny's) and their timing engine, shelter
-                       (RHS), recipes, the 72 microseasons, local seasons
+packages/content/      curated, sourced content: crops (RHS, UNH, Johnny's, Sakata) and their timing engine,
+                       shelter (RHS), fish (FAO, RHS, RSPCA), recipes, the 72 microseasons, local seasons
 packages/core/        the rules as plain functions (no React, database, network or browser): planting
-                       windows, growth, microclimates, weather rules, sensors in words, today's jobs, dates
+                       windows, growth, microclimates, weather rules, sensors in words, fish care, today's jobs, dates
 packages/licence/      the Offline licence: signed keys and phone activations (Ed25519), checked with no server
 packages/plans/        what each plan (trial, Field, Field+, Offline) includes, and what it may reach online
 supabase/migrations/   sharing between phones (tables, row level security, invites, family roles, account
-                       deletion, readings), the closed-app daily note and the Offline licence
+                       deletion, readings, sensors, fish), the closed-app note and the Offline licence
 supabase/tests/        the rules tested as each kind of person, on plain Postgres (shim.sql stands in for Supabase)
 ```
 

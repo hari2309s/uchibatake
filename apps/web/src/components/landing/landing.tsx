@@ -138,7 +138,7 @@ export function Landing() {
         <Family />
         <PhotoCheck />
 
-        {/* L07 Fish (coming) */}
+        {/* L07 Fish */}
         <section className="mx-auto max-w-[1280px] border-t border-rule px-[clamp(20px,4vw,48px)] py-[clamp(40px,5vw,72px)]">
           <div {...rise(0)} className="mx-auto flex max-w-[760px] flex-wrap items-center gap-x-9 gap-y-5 border border-rule bg-card p-[clamp(24px,4vw,40px)]">
             <svg width="96" height="64" viewBox="0 0 96 64" role="img" aria-label="Ink drawing of a tub of water with a fish" className="flex-none">
@@ -151,9 +151,9 @@ export function Landing() {
               </g>
             </svg>
             <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-2">
-              <span className="text-[15px] tracking-[.06em] text-ink-soft">Field+ · Coming</span>
+              <span className="text-[15px] tracking-[.06em] text-ink-soft">Field+ · Offline</span>
               <h2 className="font-mincho text-[28px] font-medium leading-[1.25]">Fish, in a pond or a tub</h2>
-              <p className="text-[17px] text-ink-soft text-pretty">Raising a few fish to eat, with plants on top if you like. Honest about the amount: a tub gives a few meals a year, a pond a little more. Not ready yet.</p>
+              <p className="text-[17px] text-ink-soft text-pretty">Raising a few fish to eat, with plants on top if you like. It starts with whether it&apos;s allowed where you live and which fish suit it, then getting the water ready, feeding by its temperature, and winter. Honest about the amount: a tub gives a few meals a year, a pond a little more.</p>
             </div>
           </div>
         </section>
