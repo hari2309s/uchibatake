@@ -35,7 +35,7 @@ export function PlantDetail({ id, editing: fromRoute = false }: { id: string; ed
   const household = useHousehold();
   const space = useSpace(p?.space_id ?? "");
   const harvests = useHarvests(id);
-  const journal = useJournal();
+  const journal = useJournal(id);
   const today = useToday();
   const [harvesting, setHarvesting] = useState(false);
   if (p === null) return <BackBar href="/spaces" label="Spaces" />;
@@ -49,7 +49,7 @@ export function PlantDetail({ id, editing: fromRoute = false }: { id: string; ed
     g.closed ? ["Done", "for the season"] : g.readyInDays === 0 ? ["Ready", "to pick"] : g.readyInDays === null ? ["Growing", ""] : g.readyInDays < 14 ? [String(g.readyInDays), "days to go"] : [String(Math.round(g.readyInDays / 7)), "weeks to go"];
 
   type Moment = { on: string; seal?: SealKind; text: string };
-  const pages = (journal ?? []).filter((j) => j.planting_ids.includes(p.id));
+  const pages = journal ?? [];
   const pageLine = (j: JournalEntry): Moment => ({ on: j.written_on, seal: j.seal ?? undefined, text: j.title ? `${j.title}.` : j.text });
   // Newest first, in short lines; within a day, its pages, then its pickings, then the start.
   const RANK = { page: 0, harvest: 1, start: 2 } as const;

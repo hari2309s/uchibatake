@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
-import { getSettings, live } from "./repo";
+import { getSettings, live, noticeOn } from "./repo";
 import { tasksForDay } from "@uchibatake/core/queries";
 import { parseIsoDate } from "@uchibatake/core/dates";
 import { getOwnKey, type OwnKey } from "../own-key";
@@ -111,10 +111,19 @@ export function useHarvests(plantingId?: string): Harvest[] | undefined {
   }, [db, plantingId]);
 }
 
-/** Journal pages, newest first. */
-export function useJournal(): JournalEntry[] | undefined {
+/** Journal pages, newest first: all of them, or (by index) the ones about one plant. */
+export function useJournal(plantingId?: string): JournalEntry[] | undefined {
   const { db } = useData();
-  return useCached(db, "journal", async () => (await live(db.journal_entries)).sort((a, b) => b.written_on.localeCompare(a.written_on) || b.created_at - a.created_at), [db]);
+  return useCached(db, `journal:${plantingId ?? "*"}`, async () => {
+    const rows = plantingId ? await db.journal_entries.where("planting_ids").equals(plantingId).toArray() : await db.journal_entries.toArray();
+    return rows.filter((j) => !j.deleted_at).sort((a, b) => b.written_on.localeCompare(a.written_on) || b.created_at - a.created_at);
+  }, [db, plantingId]);
+}
+
+/** The notice for a day, or null when there's none (undefined while it's read). */
+export function useNoticeOn(day: string | null | undefined): Notice | null | undefined {
+  const { db } = useData();
+  return useCached(db, `notice:${day ?? ""}`, async () => (day ? ((await noticeOn(db, day)) ?? null) : null), [db, day]);
 }
 
 export function useSeeds(): Seed[] | undefined {

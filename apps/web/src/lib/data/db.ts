@@ -114,6 +114,8 @@ export class FieldDB extends Dexie {
             if (s.reader !== me && "hub" in s) delete s.hub;
           });
       });
+    // v8: a plant's journal pages by index, not by reading every page (7 is the sensors' hub upgrade).
+    this.version(8).stores({ journal_entries: "id, written_on, dirty, *planting_ids" });
     // Every write keeps open_due right, including rows arriving from another phone.
     this.tasks.hook("creating", (_key, t) => {
       const d = openDue(t);

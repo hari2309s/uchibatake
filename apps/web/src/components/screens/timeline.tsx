@@ -19,7 +19,7 @@ export function Timeline({ id }: { id: string }) {
   const p = usePlanting(id);
   const space = useSpace(p?.space_id ?? "");
   const household = useHousehold();
-  const journal = useJournal();
+  const journal = useJournal(id);
   const harvests = useHarvests(id);
   const today = useToday();
   if (p === null) return <BackBar href="/spaces" label="Spaces" />;

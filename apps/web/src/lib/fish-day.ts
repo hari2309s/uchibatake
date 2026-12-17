@@ -9,7 +9,7 @@ import type { Task } from "@uchibatake/core/types";
 import { CHECK_EVERY_DAYS, daysSinceCheck, feedingToday, waterTempNow } from "@uchibatake/core/fish";
 
 export async function applyFishDay(db: FieldDB, today: string): Promise<void> {
-  const [spaces, fish, checks, members, tasks] = await Promise.all([live(db.spaces), live(db.fish), live(db.water_checks), live(db.members), live(db.tasks)]);
+  const [spaces, fish, checks, members] = await Promise.all([live(db.spaces), live(db.fish), live(db.water_checks), live(db.members)]);
   // Feeding is a child's job where there is one (FI09b), the youngest, as with the thermometer.
   const child = members.filter((m) => m.kind === "child").sort((a, b) => (a.age ?? 99) - (b.age ?? 99))[0];
   const base = { how: null, planting_ids: [], due_on: today, due_time: null, done_at: null, done_by: null, snoozed_until: null, skipped_at: null, source: "rule" as const } satisfies Partial<Task>;
@@ -33,7 +33,7 @@ export async function applyFishDay(db: FieldDB, today: string): Promise<void> {
       });
     }
     const since = daysSinceCheck(here, today);
-    const open = tasks.some((t) => t.space_id === s.id && !t.done_at && !t.skipped_at && t.rule_key?.startsWith(`water-check:${s.id}:`));
+    const open = (await db.tasks.where("rule_key").startsWith(`water-check:${s.id}:`).toArray()).some((t) => !t.deleted_at && !t.done_at && !t.skipped_at);
     if (!open && (since === null || since >= CHECK_EVERY_DAYS)) {
       await addTask(db, { ...base, title: `Check the water in the ${where}`, detail: "A test kit and five minutes.", why: "Once a week while fish are in it.", space_id: s.id, slot: null, assignee_id: null, rule_key: `water-check:${s.id}:${today}` });
     }

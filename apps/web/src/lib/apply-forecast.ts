@@ -58,8 +58,9 @@ export async function applyForecast(db: FieldDB, f: Forecast, householdId: strin
   }
   await shelterRhythm(db, f, spaces, plantings, today, r.frostTonight);
   if (r.rainedToday) {
-    for (const t of await db.tasks.where("due_on").belowOrEqual(today).toArray()) {
-      if (t.deleted_at || t.done_at || t.skipped_at || !/^water/i.test(t.title)) continue;
+    // Open jobs only (open_due is set on those alone), not every job ever done.
+    for (const t of await db.tasks.orderBy("open_due").toArray()) {
+      if (t.due_on > today || t.deleted_at || t.done_at || t.skipped_at || !/^water/i.test(t.title)) continue;
       if (!OUTDOOR(spaces.find((s) => s.id === t.space_id))) continue;
       await update(db.tasks, t.id, { skipped_at: Date.now(), why: "It rained today. The rain has it." });
     }

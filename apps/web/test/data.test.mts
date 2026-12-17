@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto";
 import { assert, test } from "./t.mts";
 import { FieldDB } from "../src/lib/data/db.ts";
-import { addTask, completeTask, create, live, logHarvest, nextStamp, remove, reopenTask, snoozeTask, toggleNoticeItem, update } from "../src/lib/data/repo.ts";
+import { addTask, completeTask, create, live, logHarvest, nextStamp, noticeOn, remove, reopenTask, snoozeTask, toggleNoticeItem, update } from "../src/lib/data/repo.ts";
 import { firstOfEach, harvestTotals, tasksForDay } from "@uchibatake/core/queries";
 import { DEMO_HOUSEHOLD, M, P, S, seedDemo, storyYear } from "../src/lib/demo/seed.ts";
 import { cropById } from "@uchibatake/content";
@@ -220,4 +220,21 @@ test("demo: a demo opened before the pond gets the new story, once", async () =>
   await update(db.fish, "demo-fish-carp", { count: 7 });
   await ensureDemo(db);
   assert.equal((await db.fish.get("demo-fish-carp"))!.count, 7);
+});
+
+test("by index: a plant's journal pages, and a day's notice", async () => {
+  const db = await demoDb();
+  // Every page that names the kale, and only those, from the planting index (not by reading them all).
+  const all = await live(db.journal_entries);
+  const kale = all.filter((j) => j.planting_ids.includes(P.kale)).map((j) => j.id).sort();
+  assert.ok(kale.length > 0, "the demo has pages about the kale");
+  const byIndex = (await db.journal_entries.where("planting_ids").equals(P.kale).toArray()).map((j) => j.id).sort();
+  assert.deepEqual(byIndex, kale);
+  // A day's notice: deleted ones don't count, and the kind can be asked for.
+  const day = "2026-11-24";
+  const n = await create(db.notices, { kind: "frost", for_date: day, low: -2, high: 5, remind_at: null, checklist: [] }, DEMO_HOUSEHOLD);
+  assert.equal((await noticeOn(db, day))?.id, n.id);
+  assert.equal(await noticeOn(db, day, "heat"), undefined);
+  await remove(db.notices, n.id);
+  assert.equal(await noticeOn(db, day), undefined);
 });

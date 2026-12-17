@@ -11,7 +11,7 @@ import { Seal } from "@/components/ui/seal";
 import { useHarvests, useMembers } from "@/lib/data/hooks";
 import { canManageFamily, meOf } from "@/lib/data/me";
 import { useData } from "@/lib/data/provider";
-import { completeTask, live, reopenTask } from "@/lib/data/repo";
+import { completeTask, reopenTask } from "@/lib/data/repo";
 import type { Member } from "@uchibatake/core/types";
 import { addDays, formatDay, isoDate, parseIsoDate } from "@uchibatake/core/dates";
 import { useToday } from "@/lib/use-today";
@@ -27,6 +27,11 @@ function memberLine(m: Member): string {
   return note ?? ROLE_WORDS[m.role];
 }
 
+const weekOf = (today: string) => {
+  const dow = (parseIsoDate(today).getDay() + 6) % 7;
+  return Array.from({ length: 7 }, (_, i) => addDays(today, i - dow));
+};
+
 /** 10 Family: who's in it, this week's small jobs, and who helped, day by day. */
 export function Family() {
   const { db, session } = useData();
@@ -36,12 +41,19 @@ export function Family() {
   const members = useMembers();
   const harvests = useHarvests();
   const today = useToday();
-  const tasks = useLiveQuery(() => live(db.tasks), [db]);
-  if (!members || !today || !tasks) return <PageLoader />;
-
   // This week, Monday to Sunday.
-  const dow = (parseIsoDate(today).getDay() + 6) % 7;
-  const week = Array.from({ length: 7 }, (_, i) => addDays(today, i - dow));
+  const week = today ? weekOf(today) : null;
+  // This week's jobs and the ones ticked this week, by index: not every job the family ever had.
+  const tasks = useLiveQuery(async () => {
+    if (!week) return undefined;
+    const from = parseIsoDate(week[0]);
+    from.setHours(0, 0, 0, 0);
+    const to = parseIsoDate(week[6]);
+    to.setHours(24, 0, 0, 0);
+    const [due, done] = await Promise.all([db.tasks.where("due_on").between(week[0], week[6], true, true).toArray(), db.tasks.where("done_at").between(from.getTime(), to.getTime(), true, false).toArray()]);
+    return [...new Map([...due, ...done].filter((t) => !t.deleted_at).map((t) => [t.id, t])).values()];
+  }, [db, week?.[0]]);
+  if (!members || !today || !week || !tasks) return <PageLoader />;
   const jobs = tasks.filter((t) => t.assignee_id && week[0] <= t.due_on && t.due_on <= week[6]).sort((a, b) => a.due_on.localeCompare(b.due_on));
   // One seal per person per day they helped: a job ticked or a picking.
   const helped = week.map((day) => {
