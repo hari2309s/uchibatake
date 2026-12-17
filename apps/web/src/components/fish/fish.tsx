@@ -1,6 +1,7 @@
 "use client";
 
-import { FISH, FISH_MARKET_NAMES, FISH_RULES, fishMarket, fishMonth, POND_FEED, RHS_POND, type Fish, type FishMarket, type Source } from "@uchibatake/content";
+import { Sources } from "./sources";
+import { FISH, FISH_MARKET_NAMES, FISH_RULES, fishMarket, fishMonth, POND_FEED, RHS_POND, type Fish, type FishMarket } from "@uchibatake/content";
 import Link from "next/link";
 import { BackBar } from "@/components/ui/bars";
 import { ButtonLink } from "@/components/ui/button";
@@ -19,22 +20,6 @@ import { useToday } from "@/lib/use-today";
 
 const i = (n: number) => ({ "--i": n }) as React.CSSProperties;
 const deg = ([a, b]: [number, number]) => `${a}–${b}°`;
-
-function From({ sources }: { sources: Source[] }) {
-  return (
-    <span className="text-[15px] text-ink-soft">
-      From:{" "}
-      {sources.map((s, k) => (
-        <span key={s.url}>
-          {k ? " · " : null}
-          <a href={s.url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-4">
-            {s.title}
-          </a>
-        </span>
-      ))}
-    </span>
-  );
-}
 
 const DRAW = { fill: "none", stroke: "currentColor", strokeWidth: 1.5 } as const;
 const KINDS: [string, string, React.ReactNode][] = [
@@ -127,7 +112,7 @@ export function FishAllowed() {
           <span className="text-[15px] uppercase tracking-[.12em] text-ink-soft">{[place, FISH_MARKET_NAMES[market]].filter(Boolean).join(" · ")}</span>
           <span className="text-[17px] leading-[1.45]">{rules.answer}</span>
           <span className="text-[16px] text-ink-soft">{rules.checkLocally}</span>
-          <From sources={rules.sources} />
+          <Sources items={rules.sources} as="list" />
         </div>
       ) : (
         <div className="rise mx-5 mt-3 flex flex-col gap-0.5 border border-dashed border-ink-soft bg-card px-3.5 py-2.5" style={i(2)}>
@@ -177,7 +162,7 @@ function FishCard({ fish }: { fish: Fish }) {
       </div>
       <span className="text-[16px] leading-[1.4]">{fish.note}</span>
       <span className="text-[16px] leading-[1.4] text-ink-soft">{fish.growth}</span>
-      <From sources={fish.sources} />
+      <Sources items={fish.sources} as="list" />
     </div>
   );
 }
@@ -282,12 +267,12 @@ export function FishWinter() {
       <div className="rise mx-7 mt-4 flex flex-col gap-1 border-t border-rule py-3" style={i(2)}>
         <span className="text-[17px] font-medium">Feeding as it cools</span>
         <p className="text-[16px] leading-normal text-ink-soft">Feed less once the water stays below about 10°, and stop below about 5°. Start again when it holds 10° in spring.</p>
-        <From sources={[POND_FEED]} />
+        <Sources items={[POND_FEED]} as="list" />
       </div>
       <div className="rise mx-7 flex flex-col gap-1 border-t border-rule py-3" style={i(3)}>
         <span className="text-[17px] font-medium">If it freezes over</span>
         <p className="text-[16px] leading-normal text-ink-soft">Act if a pond with fish freezes over: the oxygen in the water can run low.</p>
-        <From sources={[RHS_POND]} />
+        <Sources items={[RHS_POND]} as="list" />
       </div>
       <div className="rise mx-7 flex flex-col gap-1 border-y border-rule py-3" style={i(4)}>
         <span className="text-[17px] font-medium">Small tubs</span>

@@ -20,6 +20,7 @@ import { meOf } from "@/lib/data/me";
 import { useData } from "@/lib/data/provider";
 import { addJournalEntry, update } from "@/lib/data/repo";
 import { useToday } from "@/lib/use-today";
+import { Sources } from "./sources";
 
 /*
  * Fish, Phase B slice 4: feeding (FI09), looking after them (FI11) and when things end (FI15).
@@ -29,23 +30,6 @@ import { useToday } from "@/lib/use-today";
 
 const i = (n: number) => ({ "--i": n }) as React.CSSProperties;
 const spaceHref = (s: Pick<Space, "id">, view?: string) => `/spaces/${encodeURIComponent(s.id)}${view ? `/${view}` : ""}`;
-
-function Sources({ items }: { items: { title: string; url: string }[] }) {
-  return (
-    <p className="px-8 pt-6 text-[15px] leading-[1.5] text-ink-soft">
-      From{" "}
-      {items.map((s, k) => (
-        <span key={s.url}>
-          {k ? (k === items.length - 1 ? " and " : ", ") : ""}
-          <a href={s.url} target="_blank" rel="noreferrer" className="underline underline-offset-4">
-            {s.title}
-          </a>
-        </span>
-      ))}
-      .
-    </p>
-  );
-}
 
 function useWater(id: string) {
   const space = useSpace(id);
