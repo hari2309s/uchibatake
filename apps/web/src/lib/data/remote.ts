@@ -44,7 +44,9 @@ export function supabaseRemote(sb: SupabaseClient): Remote {
     async pull(household, after, limit) {
       if (offline()) throw new RemoteError(OFFLINE, "offline");
       let q = sb.from("uchi_rows").select("tbl,id,data,updated_at,deleted,server_updated_at").eq("household_id", household).order("server_updated_at", { ascending: true }).order("id", { ascending: true }).limit(limit);
-      if (after) q = after.id ? q.or(`server_updated_at.gt."${after.ts}",and(server_updated_at.eq."${after.ts}",id.gt."${after.id}")`) : q.gt("server_updated_at", after.ts);
+      // The `or` alone can't bound the (household_id, server_updated_at, id) index, so Postgres would read
+      // the whole field to find the next page: `gte` on the time gives the scan a start.
+      if (after) q = after.id ? q.gte("server_updated_at", after.ts).or(`server_updated_at.gt."${after.ts}",and(server_updated_at.eq."${after.ts}",id.gt."${after.id}")`) : q.gt("server_updated_at", after.ts);
       const { data, error } = await q;
       if (error) throw classify(error);
       return (data ?? []) as RemoteRow[];
