@@ -1,6 +1,6 @@
 "use client";
 
-import { usePhotos } from "@/components/ui/photo-picker";
+import { useThumbUrl } from "@/components/ui/photo-picker";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { JournalSheet } from "./journal-editor";
@@ -15,6 +15,9 @@ import { useToday } from "@/lib/use-today";
 import { numberWord } from "@uchibatake/core/words";
 import { Section, shortDate } from "./parts";
 
+/** About this many pages show at first, and each "Earlier pages" adds as many (whole months, so none is cut in two). */
+const PAGE = 30;
+
 const monthOf = (iso: string) => {
   const [y, m] = iso.split("-").map(Number);
   return new Date(y, m - 1, 1).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
@@ -24,6 +27,7 @@ const monthOf = (iso: string) => {
 export function Journal({ writing: fromRoute = false }: { writing?: boolean } = {}) {
   const router = useRouter();
   const [writing, setWriting] = useState(fromRoute);
+  const [showing, setShowing] = useState(PAGE);
   const closeWriting = () => {
     setWriting(false);
     // Opened at /journal/new: back to the journal itself.
@@ -35,7 +39,15 @@ export function Journal({ writing: fromRoute = false }: { writing?: boolean } = 
   const today = useToday();
   if (!entries || !today) return <PageLoader />;
   const year = today.slice(0, 4);
-  const months = [...new Set(entries.map((e) => monthOf(e.written_on)))];
+  // Whole months, until about `showing` pages: a family with years of notes doesn't draw them all at once.
+  const allMonths = [...new Set(entries.map((e) => monthOf(e.written_on)))];
+  const months: string[] = [];
+  let shown = 0;
+  for (const m of allMonths) {
+    if (months.length && shown >= showing) break;
+    months.push(m);
+    shown += entries.filter((e) => monthOf(e.written_on) === m).length;
+  }
   const writer = (id: string) => members?.find((m) => m.id === id)?.name ?? "";
   const totals = harvestTotals((harvests ?? []).filter((h) => h.picked_on.startsWith(year))).sort((a, b) => b.pickings - a.pickings);
 
@@ -93,6 +105,14 @@ export function Journal({ writing: fromRoute = false }: { writing?: boolean } = 
         </section>
       ))}
 
+      {months.length < allMonths.length ? (
+        <div className="flex justify-center px-8 pt-6">
+          <button type="button" onClick={() => setShowing((n) => n + PAGE)} className="tap flex min-h-11 items-center text-[16px] underline underline-offset-4">
+            Earlier pages
+          </button>
+        </div>
+      ) : null}
+
       {totals.length ? (
         <Section title="From the field this season" i={months.length + 1} className="pt-10">
           <ul className="pt-3">
@@ -114,12 +134,12 @@ export function Journal({ writing: fromRoute = false }: { writing?: boolean } = 
 
 /** A page's first photo, small and matted, beside its words. */
 function Thumb({ id }: { id: string }) {
-  const [p] = usePhotos([id]);
-  if (!p?.url) return null;
+  const url = useThumbUrl(id);
+  if (!url) return null;
   return (
     <span className="block h-[72px] w-[72px] flex-none border border-rule bg-card p-1">
       {/* eslint-disable-next-line @next/next/no-img-element -- on-device Blob URLs */}
-      <img src={p.url} alt="" loading="lazy" decoding="async" className="block h-full w-full object-cover" style={{ filter: "contrast(.92) saturate(.85) sepia(.08) brightness(1.03)" }} />
+      <img src={url} alt="" loading="lazy" decoding="async" className="block h-full w-full object-cover" style={{ filter: "contrast(.92) saturate(.85) sepia(.08) brightness(1.03)" }} />
     </span>
   );
 }

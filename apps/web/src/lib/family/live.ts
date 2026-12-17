@@ -5,6 +5,7 @@ import { applyGone, dropNotes, goneFor, goneItems } from "../data/compact";
 import { haves, toSend, type Have } from "@uchibatake/core/sync-plan";
 import { photoMime } from "@uchibatake/core/field-file";
 import type { Photo, Row, Settings } from "@uchibatake/core/types";
+import { photoMeta } from "../photos";
 import { getMeta, rowTable as table, type FieldDB } from "../data/db";
 import { isEmptyField } from "../field-import";
 import { SETTINGS_KEY } from "@/sw/shared";
@@ -339,9 +340,7 @@ export class FamilySync {
         for (const p of await this.db.photos.toArray()) {
           if (p.deleted_at || theirs.has(p.id)) continue;
           const bytes = new Uint8Array(await p.blob.arrayBuffer());
-          const { blob: _blob, ...row } = p;
-          void _blob;
-          this.send({ t: "photo", row, size: bytes.length });
+          this.send({ t: "photo", row: photoMeta(p), size: bytes.length });
           for (let i = 0; i < bytes.length; i += CHUNK_BYTES) {
             this.dc!.send(bytes.slice(i, i + CHUNK_BYTES));
             await this.drain();
@@ -383,7 +382,8 @@ export class FamilySync {
         for (const [t, items] of this.goneIn) got += await applyGone(this.db, t, items);
         for (const p of this.photosIn) {
           if (!p.keep || p.got !== p.size || (await this.db.photos.get(p.row.id))) continue;
-          await this.db.photos.put({ ...(p.row as Photo), blob: new Blob(p.parts as BlobPart[], { type: p.row.mime }), dirty: 0 });
+          // Only the row's own fields: a thumbnail is this phone's to make.
+          await this.db.photos.put({ ...photoMeta(p.row as Photo), blob: new Blob(p.parts as BlobPart[], { type: p.row.mime }), dirty: 0 });
           photos++;
         }
         // The pairing is this phone's (or its key refreshed) only now, with the field it belongs to.

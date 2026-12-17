@@ -221,6 +221,8 @@ export interface Notice extends Row {
 
 export interface Photo extends Row {
   blob: Blob;
+  /** A small copy for lists (journal pages), made on this phone. Never exported or sent: each phone makes its own. */
+  thumb?: Blob;
   mime: string;
   width: number;
   height: number;
