@@ -29,7 +29,7 @@ export const FEATURES = [
   "microclimates",
   /** Sensors: Home Assistant and Bluetooth. */
   "sensors",
-  /** Fish in a pond or tub (not built yet). */
+  /** Fish in a pond or tub. */
   "fish",
   /** Family sharing through the server, between phones anywhere (accounts). */
   "share-server",
@@ -38,7 +38,7 @@ export const FEATURES = [
 ] as const;
 export type Feature = (typeof FEATURES)[number];
 
-const ALL_BUILT: Feature[] = ["edit", "photo-check", "closed-app-notes", "microclimates", "sensors", "share-server", "share-phone"];
+const ALL_BUILT: Feature[] = ["edit", "photo-check", "closed-app-notes", "microclimates", "sensors", "fish", "share-server", "share-phone"];
 const FIELD: Feature[] = ["edit", "photo-check", "closed-app-notes"];
 const FIELD_PLUS: Feature[] = [...FIELD, "microclimates", "sensors", "fish", "share-server"];
 const OFFLINE: Feature[] = ["edit", "photo-check", "microclimates", "sensors", "fish", "share-phone"];
