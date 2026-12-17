@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Progress } from "@/components/ui/bars";
 import { Button } from "@/components/ui/button";
-import { ChoiceList, Chips, Tabs } from "@/components/ui/choice";
+import { ChoiceList, Chips, tabId, Tabs } from "@/components/ui/choice";
 import { Enso } from "@/components/ui/enso";
 import { Field } from "@/components/ui/field";
 import { Hitokoto } from "@/components/ui/notes";
@@ -187,15 +187,16 @@ export function Onboarding({ step }: { step: Step }) {
 
 function SunStep({ draft, change, next }: { draft: Draft; change: (p: Partial<Draft>) => void; next: () => void }) {
   const [tab, setTab] = useState<SpaceType>(draft.where[0] ?? "balcony");
+  const tabs = draft.where.length > 1;
   return (
     <Frame step="sun" onSkip={next} action={<Button onClick={next}>Continue</Button>}>
       <Heading title="How much sun does the spot get?" />
-      {draft.where.length > 1 ? (
+      {tabs ? (
         <div className="px-8 pt-[18px]">
-          <Tabs label="Your spaces" value={tab} onChange={setTab} tabs={draft.where.map((w) => ({ value: w, label: SPACE_NAMES[w] }))} />
+          <Tabs label="Your spaces" value={tab} onChange={setTab} panelId="sun-panel" tabs={draft.where.map((w) => ({ value: w, label: SPACE_NAMES[w] }))} />
         </div>
       ) : null}
-      <div className="px-8 pt-2">
+      <div className="px-8 pt-2" {...(tabs ? { role: "tabpanel", id: "sun-panel", "aria-labelledby": tabId("sun-panel", tab) } : {})}>
         <ChoiceList
           key={tab}
           legend={`Sun on the ${SPACE_NAMES[tab].toLowerCase()}`}
