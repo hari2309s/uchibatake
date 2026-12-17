@@ -44,3 +44,19 @@ test("the server refusing a write to a full field: says so (full), not a vague f
   const sb = { from: () => ({ upsert: async () => ({ error: { code: "P0001", message: "uchi_field_full" } }) }) } as unknown as SupabaseClient;
   await assert.rejects(() => supabaseRemote(sb).push("h", []), (e: unknown) => e instanceof RemoteError && e.kind === "full");
 });
+
+test("pulling the next page: bounded by the cursor's time, so the index can start there", async () => {
+  const { supabaseRemote } = await import("../src/lib/data/remote.ts");
+  const calls: string[] = [];
+  const q: Record<string, unknown> = {};
+  for (const m of ["select", "eq", "order", "limit", "gte", "gt", "or"])
+    q[m] = (...a: unknown[]) => (calls.push(`${m}(${a.map((x) => JSON.stringify(x)).join(",")})`), q);
+  q.then = (ok: (v: unknown) => void) => ok({ data: [], error: null });
+  const sb = { from: () => q } as unknown as SupabaseClient;
+  await supabaseRemote(sb).pull("h", { ts: "2026-12-17T10:00:00Z", id: "a" }, 100);
+  assert.ok(calls.includes('gte("server_updated_at","2026-12-17T10:00:00Z")'), calls.join(" "));
+  assert.ok(calls.some((c) => c.startsWith("or(")), "ties on the time still go by id");
+  calls.length = 0;
+  await supabaseRemote(sb).pull("h", { ts: "2026-12-17T10:00:00Z", id: "" }, 100);
+  assert.ok(calls.includes('gt("server_updated_at","2026-12-17T10:00:00Z")'));
+});
