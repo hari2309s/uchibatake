@@ -37,6 +37,14 @@ end
 $$;
 grant execute on all functions in schema t to public;
 
+-- A query's plan, as text (to check what the database will do, not only what it returns).
+create function t.plan(q text) returns text language plpgsql as $f$
+declare line text; out text := '';
+begin
+  for line in execute 'explain ' || q loop out := out || line || E'\n'; end loop;
+  return out;
+end $f$;
+
 -- The people: Sam owns the field; Rosie (editor), Ida (helper) and Jules join; a stranger.
 \set sam   '00000000-0000-0000-0000-000000000001'
 \set rosie '00000000-0000-0000-0000-000000000002'
@@ -66,6 +74,7 @@ insert into public.uchi_rows (household_id, tbl, id, data, updated_at) values
   ('f1', 'spaces', 's1', '{"name": "Balcony", "type": "balcony", "sort": 0}', 1);
 select t.ok((select count(*) from public.uchi_rows) = 7, 'Sam reads the field''s rows');
 select t.ok((select household_id from public.uchi_my_field()) = 'f1', 'Sam''s other phone finds the field');
+select t.ok(t.plan($$select * from public.uchi_rows$$) like '%InitPlan%' and t.plan($$select * from public.uchi_rows$$) not like '%uchi_role%', 'membership is checked once per query, not per row');
 
 -- Last write wins; rows stay in their field.
 update public.uchi_rows set data = '{"name": "The long balcony", "sort": 0}', updated_at = 5 where tbl = 'spaces' and id = 's1';
@@ -256,14 +265,8 @@ select t.ok(to_regprocedure('public.uchi_rate_hit(text, text, integer, integer)'
 
 -- Keeping the field small: sensor hours past 90 days go, nothing else does -------------
 -- The clean-up's search can use the sensor-hour index (sequential scans off, so a tiny table still shows it).
-create function pg_temp.plan(q text) returns text language plpgsql as $f$
-declare line text; out text := '';
-begin
-  for line in execute 'explain ' || q loop out := out || line || E'\n'; end loop;
-  return out;
-end $f$;
 set enable_seqscan = off;
-select t.ok(pg_temp.plan($$delete from public.uchi_rows where tbl = 'sensor_hours' and data ->> 'hour' < '2026-01-01T00'$$) like '%uchi_rows_sensor_hour%', 'old sensor hours are found by index');
+select t.ok(t.plan($$delete from public.uchi_rows where tbl = 'sensor_hours' and data ->> 'hour' < '2026-01-01T00'$$) like '%uchi_rows_sensor_hour%', 'old sensor hours are found by index');
 reset enable_seqscan;
 
 reset role;
