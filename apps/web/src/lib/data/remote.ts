@@ -19,6 +19,8 @@ function classify(error: PgError): RemoteError {
   // The server refused rows stamped too far ahead of its time (migration 20261212200000): it says its time.
   const clock = /uchi_clock_ahead:(\d+)/.exec(error.message);
   if (clock) return new RemoteError(error.message, "clock", Number(clock[1]));
+  // The shared field has reached its size limit on the server (migration 20261217100000).
+  if (/uchi_field_full/.test(error.message)) return new RemoteError(error.message, "full");
   if (code === "PGRST202" || code === "PGRST205" || code === "42P01" || code === "42883") return new RemoteError(error.message, "schema");
   if (code === "PGRST301" || code === "PGRST303") return new RemoteError(error.message, "auth");
   // Row level security said no: this account isn't (or is no longer) in the field.

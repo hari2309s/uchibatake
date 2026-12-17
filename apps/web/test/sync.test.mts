@@ -3,7 +3,7 @@ import { assert, test } from "./t.mts";
 import { FieldDB, setMeta } from "../src/lib/data/db.ts";
 import { create, live, update } from "../src/lib/data/repo.ts";
 import type { Household, New, Sensor, Space } from "@uchibatake/core/types";
-import { canWrite, CLOCK_AHEAD, fromRemote, NEEDS_UPDATE, RemoteError, SyncEngine, toRemote, type PullCursor, type Remote, type RemoteRow, type Sharing } from "../src/lib/data/sync.ts";
+import { canWrite, CLOCK_AHEAD, FIELD_FULL, fromRemote, NEEDS_UPDATE, RemoteError, SyncEngine, toRemote, type PullCursor, type Remote, type RemoteRow, type Sharing } from "../src/lib/data/sync.ts";
 import { space } from "./make.mts";
 
 /** An in-memory share that behaves like the server: newest updated_at wins; pulls in server order. */
@@ -95,6 +95,34 @@ test("sync: a helper's phone keeps changes to spaces to itself, but shares the d
   await helper.engine.sync();
   assert.equal(server.rows.size, 0);
   assert.equal((await helper.db.spaces.get("mine"))!.dirty, 1, "kept, still waiting");
+});
+
+test("sync: a full shared field: what would grow it waits here, the rest goes, and the family's changes still come", async () => {
+  /** Refuses any batch with a new row once it holds 2 rows (like the server's size limit). */
+  class FullServer extends FakeServer {
+    override async push(household: string, rows: Omit<RemoteRow, "server_updated_at">[]) {
+      if (rows.some((r) => !this.rows.has(`${r.tbl}|${r.id}`)) && this.rows.size + rows.filter((r) => !this.rows.has(`${r.tbl}|${r.id}`)).length > 2) throw new RemoteError("uchi_field_full", "full");
+      return super.push(household, rows);
+    }
+  }
+  const server = new FullServer();
+  const a = await phone(server);
+  const b = await phone(server);
+  await create(a.db.spaces, space("balc") as unknown as New<Space>, "h");
+  await create(a.db.spaces, space("sill") as unknown as New<Space>, "h");
+  await a.engine.sync();
+  assert.equal(server.rows.size, 2);
+  await update(a.db.spaces, "balc", { name: "The long balcony" });
+  await create(a.db.spaces, space("roof") as unknown as New<Space>, "h");
+  await b.engine.sync();
+  await create(b.db.spaces, space("rack") as unknown as New<Space>, "h");
+  await update(b.db.spaces, "sill", { name: "Kitchen sill" });
+  await b.engine.sync();
+  await a.engine.sync();
+  assert.deepEqual(a.engine.getStatus(), { state: "idle", note: FIELD_FULL });
+  assert.equal((await a.db.spaces.get("roof"))!.dirty, 1, "a new space waits on this phone");
+  assert.equal((await a.db.spaces.get("balc"))!.dirty, 0, "an edit to one already shared still goes");
+  assert.equal((await a.db.spaces.get("sill"))!.name, "Kitchen sill", "the family's changes still come");
 });
 
 test("sync: offline is a calm note, and nothing is lost", async () => {
