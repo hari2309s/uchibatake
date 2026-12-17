@@ -63,19 +63,25 @@ function ThemeButton() {
 }
 
 /**
- * The place's name. When it's too long for the header it scrolls slowly, round
- * and round, with soft edges (reduced motion: it ends in "…" instead).
+ * The place's name. When it's too long for the header it scrolls slowly once,
+ * with soft edges. It's a button then: a tap pauses or resumes it, and once it
+ * has gone by, a tap shows it again (reduced motion: it ends in "…" instead).
  */
 function PlaceName({ name }: { name: string }) {
   const box = useRef<HTMLSpanElement>(null);
   // A hidden copy, always there, measures the name (the visible spans change between modes).
   const ruler = useRef<HTMLSpanElement>(null);
   const [over, setOver] = useState(0);
+  // Each replay is a new track, so the animation runs from the start.
+  const [pass, setPass] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [done, setDone] = useState(false);
   useEffect(() => {
     const measure = () => {
       const b = box.current;
       const r = ruler.current;
-      if (b && r) setOver(r.scrollWidth > b.clientWidth + 1 ? r.scrollWidth : 0);
+      const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (b && r) setOver(!still && r.scrollWidth > b.clientWidth + 1 ? r.scrollWidth : 0);
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -83,21 +89,35 @@ function PlaceName({ name }: { name: string }) {
     return () => ro.disconnect();
   }, [name]);
   const gap = 40;
+  const tap = () => {
+    if (!done) return setPaused((p) => !p);
+    setDone(false);
+    setPaused(false);
+    setPass((n) => n + 1);
+  };
   return (
     <span ref={box} className={over ? "marquee-box relative block overflow-hidden" : "relative block overflow-hidden"} title={name}>
       <span ref={ruler} aria-hidden className="pointer-events-none invisible absolute left-0 top-0 whitespace-nowrap font-mincho text-[17px]">
         {name}
       </span>
       {over ? (
-        // Two copies on one track: when the first has gone by, the second is exactly where it started.
-        <span className="marquee-track flex w-max font-mincho text-[17px]" style={{ "--shift": `-${over + gap}px`, "--dur": `${Math.max(6, (over + gap) / 28)}s` } as React.CSSProperties}>
-          <span className="whitespace-nowrap" style={{ paddingRight: gap }}>
-            {name}
+        // Two copies on one track: when the first has gone by, the second is exactly where it started,
+        // so at the end the track comes back to rest without a jump and the real copy is the one in view.
+        <button type="button" onClick={tap} className="block w-full text-left">
+          <span
+            key={pass}
+            className={`flex w-max font-mincho text-[17px] ${done ? "" : "marquee-track"}`}
+            style={{ "--shift": `-${over + gap}px`, "--dur": `${Math.max(6, (over + gap) / 28)}s`, animationPlayState: paused ? "paused" : undefined } as React.CSSProperties}
+            onAnimationEnd={() => setDone(true)}
+          >
+            <span className="whitespace-nowrap" style={{ paddingRight: gap }}>
+              {name}
+            </span>
+            <span aria-hidden className="whitespace-nowrap" style={{ paddingRight: gap }}>
+              {name}
+            </span>
           </span>
-          <span aria-hidden className="whitespace-nowrap" style={{ paddingRight: gap }}>
-            {name}
-          </span>
-        </span>
+        </button>
       ) : (
         <span className="block truncate whitespace-nowrap font-mincho text-[17px]">{name}</span>
       )}
@@ -127,7 +147,7 @@ export function AppHeader() {
         <MarkIcon />
       </Link>
       <div className="flex min-w-0 flex-1 flex-col leading-tight">
-        <PlaceName name={household?.place || "Our field"} />
+        <PlaceName key={household?.place || ""} name={household?.place || "Our field"} />
         <span className="truncate text-[15px] text-ink-soft">{date}</span>
       </div>
       {weather && temp !== null ? (
