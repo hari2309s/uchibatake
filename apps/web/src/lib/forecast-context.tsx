@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect } from "react";
+import { createContext, useContext, useEffect, useMemo } from "react";
 import { getMeta, setMeta } from "./data/db";
 import { useHousehold, useSettings } from "./data/hooks";
 import { useData } from "./data/provider";
@@ -21,9 +21,15 @@ export function ForecastProvider({ children }: { children: React.ReactNode }) {
   const settings = useSettings();
   const raw = useForecast(db, household?.area ?? null);
   // A kept forecast from an earlier day: drop the days that have passed, so "today" is today (offline after midnight).
-  const days = raw.forecast && today ? raw.forecast.days.filter((d) => d.date >= today) : [];
-  const forecast = raw.forecast && days.length ? (days.length === raw.forecast.days.length ? raw.forecast : { ...raw.forecast, days }) : null;
-  const state: ForecastState = { ...raw, forecast, offline: raw.offline || (!!raw.forecast && !forecast) };
+  const forecast = useMemo(() => {
+    const days = raw.forecast && today ? raw.forecast.days.filter((d) => d.date >= today) : [];
+    return raw.forecast && days.length ? (days.length === raw.forecast.days.length ? raw.forecast : { ...raw.forecast, days }) : null;
+  }, [raw.forecast, today]);
+  // The same value until something in it changes: every screen reading the forecast re-renders only then.
+  const state = useMemo<ForecastState>(
+    () => ({ forecast, failed: raw.failed, retry: raw.retry, offline: raw.offline || (!!raw.forecast && !forecast) }),
+    [forecast, raw.failed, raw.retry, raw.offline, raw.forecast]
+  );
   const at = state.forecast?.at;
 
   useEffect(() => {
