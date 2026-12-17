@@ -2,6 +2,7 @@ import path from "node:path";
 import { loadEnvConfig } from "@next/env";
 import type { NextConfig } from "next";
 import { nextRewrites } from "./src/routes";
+import { securityHeaders } from "./src/security-headers";
 
 // The monorepo keeps one .env.local at the repo root; Next only looks in the app folder.
 // forceReload: Next has already loaded (and cached) the app folder's env by now.
@@ -31,6 +32,10 @@ const nextConfig: NextConfig = {
       ],
       fallback: [],
     };
+  },
+  // What a page may load and who may frame it: src/security-headers.ts.
+  async headers() {
+    return [{ source: "/:path*", headers: securityHeaders({ dev: process.env.NODE_ENV === "development", preview: process.env.VERCEL_ENV === "preview" }) }];
   },
   // PostHog's API paths end in a slash; don't redirect them.
   skipTrailingSlashRedirect: true,
