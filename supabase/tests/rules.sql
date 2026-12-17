@@ -357,4 +357,17 @@ select t.fails($$select * from public.uchi_field_size$$, 'phones can''t read the
 select t.fails($$update public.uchi_field_limits set max_rows = 999999999$$, 'phones can''t change the limit', 'permission denied');
 reset role;
 
+-- The ledger of migrations is the database owner's alone.
+set role authenticated;
+select t.fails($$select * from public.uchi_migrations$$, 'phones can''t read which migrations ran', 'permission denied');
+select t.fails($$select public.uchi_migration_once('29991231000000')$$, 'phones can''t record a migration', 'permission denied');
+reset role;
+set role anon;
+select t.fails($$select * from public.uchi_migrations$$, 'signed out: can''t read which migrations ran', 'permission denied');
+reset role;
+set role service_role;
+select t.fails($$delete from public.uchi_migrations$$, 'the server''s secret key can''t change which migrations ran', 'permission denied');
+select t.fails($$select public.uchi_migration_once('29991231000000')$$, 'nor record one', 'permission denied');
+reset role;
+
 \echo 'database rules: all passed'

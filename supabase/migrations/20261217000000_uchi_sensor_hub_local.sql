@@ -6,6 +6,20 @@
 -- 1. The row guard takes it out of every sensor row written from now on, whichever build sent it.
 -- 2. The rows already here lose it.
 
+-- Runs once: once the ledger exists (20261218000000_uchi_migrations.sql), this records itself in it,
+-- and a second run is refused. In one transaction (the SQL editor), a failure further down undoes both.
+do $$
+begin
+  if to_regclass('public.uchi_migrations') is not null then
+    if exists (select 1 from public.uchi_migrations where version = '20261217000000') then
+      raise exception 'Already run here: 20261217000000. Nothing was changed.'
+        using hint = '`pnpm db:status` lists the migrations this database still needs.';
+    end if;
+    insert into public.uchi_migrations (version) values ('20261217000000');
+  end if;
+end;
+$$;
+
 create or replace function public.uchi_rows_guard()
 returns trigger
 language plpgsql

@@ -26,9 +26,23 @@ run=(psql -X -q -v ON_ERROR_STOP=1 "$target")
 
 "${run[@]}" -f tests/shim.sql
 export PGOPTIONS="-c client_min_messages=warning"
+ledger=20261218000000
 for m in migrations/*.sql; do
-  # Plain Postgres has no pg_cron or Vault: the push migration says so and skips scheduling.
-  if ! out="$("${run[@]}" -f "$m" 2>&1)"; then
+  v="$(basename "$m")"; v="${v:0:14}"
+  # Each runs once (the ledger): older files check it at their top, newer ones record themselves in it.
+  # An index built concurrently can't run in a transaction, so it can't check; it's safe to run again.
+  if grep -qi "create index concurrently" "$m"; then
+    once=()
+  elif [[ "$v" < "$ledger" ]]; then
+    grep -q "where version = '$v'" "$m" || { echo "$m: no run-once check at its top (see $ledger)"; exit 1; }
+    once=(-1)
+  else
+    grep -q "^select public.uchi_migration_once('$v');" "$m" || { echo "$m: doesn't start with select public.uchi_migration_once('$v');"; exit 1; }
+    once=(-1)
+  fi
+  # As the SQL editor runs a file: in one transaction. Plain Postgres has no pg_cron or Vault: the push
+  # migration says so and skips scheduling.
+  if ! out="$("${run[@]}" ${once[@]+"${once[@]}"} -f "$m" 2>&1)"; then
     printf '%s\n' "$out"
     echo "migration failed: $m"
     exit 1
@@ -36,6 +50,15 @@ for m in migrations/*.sql; do
   printf '%s\n' "$out" | grep -v "pg_cron, pg_net or Vault not available" | grep . || true
 done
 echo "migrations: all applied"
+
+# The ledger: nothing left to run, and a file run a second time is refused without changing anything.
+missing="$(node status.mjs | "${run[@]}" -A -t)"
+[ -z "$missing" ] || { echo "the ledger is missing: $missing"; exit 1; }
+for m in migrations/20261211000000_uchi_push_weekly.sql "migrations/${ledger}_uchi_migrations.sql"; do
+  if out="$("${run[@]}" -1 -f "$m" 2>&1)"; then echo "$m ran a second time"; exit 1; fi
+  printf '%s' "$out" | grep -q "Already run here" || { printf '%s\n' "$out"; echo "$m: refused for the wrong reason"; exit 1; }
+done
+echo "migrations: each runs once"
 # Each check prints "ok - …"; query results go nowhere.
 PGOPTIONS="-c client_min_messages=notice" "${run[@]}" -o /dev/null -f tests/rules.sql 2>&1 | sed -E 's/^psql:[^ ]+ (NOTICE|ERROR):  //'
 

@@ -5,6 +5,20 @@
 -- uchi_remove_member: the owner takes someone off the shared field; they
 -- keep what's already on their phone, but can't read or write the share.
 
+-- Runs once: once the ledger exists (20261218000000_uchi_migrations.sql), this records itself in it,
+-- and a second run is refused. In one transaction (the SQL editor), a failure further down undoes both.
+do $$
+begin
+  if to_regclass('public.uchi_migrations') is not null then
+    if exists (select 1 from public.uchi_migrations where version = '20261128000000') then
+      raise exception 'Already run here: 20261128000000. Nothing was changed.'
+        using hint = '`pnpm db:status` lists the migrations this database still needs.';
+    end if;
+    insert into public.uchi_migrations (version) values ('20261128000000');
+  end if;
+end;
+$$;
+
 create or replace function public.uchi_set_role(p_user uuid, p_role text)
 returns void
 language plpgsql

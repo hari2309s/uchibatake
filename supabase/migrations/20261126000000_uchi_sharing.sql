@@ -14,6 +14,20 @@
 -- (the phone strips it before upload). Everything goes when the last member
 -- leaves or deletes their account.
 
+-- Runs once: once the ledger exists (20261218000000_uchi_migrations.sql), this records itself in it,
+-- and a second run is refused. In one transaction (the SQL editor), a failure further down undoes both.
+do $$
+begin
+  if to_regclass('public.uchi_migrations') is not null then
+    if exists (select 1 from public.uchi_migrations where version = '20261126000000') then
+      raise exception 'Already run here: 20261126000000. Nothing was changed.'
+        using hint = '`pnpm db:status` lists the migrations this database still needs.';
+    end if;
+    insert into public.uchi_migrations (version) values ('20261126000000');
+  end if;
+end;
+$$;
+
 -- Tables ---------------------------------------------------------------------
 
 create table if not exists public.uchi_households (

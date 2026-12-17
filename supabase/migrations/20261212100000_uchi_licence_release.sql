@@ -8,6 +8,20 @@
 --   `pnpm licence:seats` (service key).
 -- Phones never call this directly.
 
+-- Runs once: once the ledger exists (20261218000000_uchi_migrations.sql), this records itself in it,
+-- and a second run is refused. In one transaction (the SQL editor), a failure further down undoes both.
+do $$
+begin
+  if to_regclass('public.uchi_migrations') is not null then
+    if exists (select 1 from public.uchi_migrations where version = '20261212100000') then
+      raise exception 'Already run here: 20261212100000. Nothing was changed.'
+        using hint = '`pnpm db:status` lists the migrations this database still needs.';
+    end if;
+    insert into public.uchi_migrations (version) values ('20261212100000');
+  end if;
+end;
+$$;
+
 create or replace function public.uchi_licence_release(p_licence text, p_seat text)
 returns text
 language plpgsql

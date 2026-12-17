@@ -18,6 +18,7 @@
     "check": "pnpm lint && pnpm typecheck && pnpm build",
     "test": "pnpm -r test",
     "test:db": "supabase/tests/run.sh",
+    "db:status": "node supabase/status.mjs",
     "e2e:install": "pnpm --filter @uchibatake/web exec playwright install chromium",
     "test:e2e": "pnpm --filter @uchibatake/web test:e2e",
     "licence:keygen": "pnpm --filter @uchibatake/licence keygen",

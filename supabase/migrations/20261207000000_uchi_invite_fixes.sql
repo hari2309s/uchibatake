@@ -11,6 +11,20 @@
 -- join never moves someone else's member row to the joining account. The owner can
 -- cancel every open invite (uchi_revoke_invites).
 
+-- Runs once: once the ledger exists (20261218000000_uchi_migrations.sql), this records itself in it,
+-- and a second run is refused. In one transaction (the SQL editor), a failure further down undoes both.
+do $$
+begin
+  if to_regclass('public.uchi_migrations') is not null then
+    if exists (select 1 from public.uchi_migrations where version = '20261207000000') then
+      raise exception 'Already run here: 20261207000000. Nothing was changed.'
+        using hint = '`pnpm db:status` lists the migrations this database still needs.';
+    end if;
+    insert into public.uchi_migrations (version) values ('20261207000000');
+  end if;
+end;
+$$;
+
 -- "Send a link": owners and editors make an invite for a family member not yet joined.
 create or replace function public.uchi_invite(p_role text, p_member_id text, p_name text)
 returns text
