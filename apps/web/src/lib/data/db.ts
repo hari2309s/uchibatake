@@ -104,7 +104,8 @@ export class FieldDB extends Dexie {
         try {
           me = localStorage.getItem(DEVICE_KEY);
         } catch {
-          return; // No storage to tell which sensors are this phone's: leave them as they are.
+          // No storage: no sensor can be this phone's to read (its id would change each visit).
+          me = null;
         }
         return tx
           .table("sensors")

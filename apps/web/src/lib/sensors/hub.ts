@@ -37,6 +37,29 @@ export async function hubFor(db: FieldDB, url: string | null | undefined): Promi
   return hubs[url] ?? (last?.url === url ? last : undefined);
 }
 
+/** Every hub this phone knows, by address. */
+export async function knownHubs(db: FieldDB): Promise<Hub[]> {
+  const all = new Map(Object.entries((await getMeta<Record<string, Hub>>(db, HUBS_KEY)) ?? {}));
+  const last = await getHub(db);
+  if (last && !all.has(last.url)) all.set(last.url, last);
+  return [...all.values()];
+}
+
+/**
+ * For a sensor without its hub address on a phone that knows more than one: the one hub that has
+ * every entity the sensor reads. Undefined when none does, or more than one could (no guessing).
+ */
+export function hubWithAll(entities: Partial<Record<string, string>>, statesByHub: Map<string, readonly HubState[] | null>): string | undefined {
+  const ids = Object.values(entities).filter((e): e is string => !!e);
+  if (!ids.length) return undefined;
+  const fits = [...statesByHub].filter(([, states]) => {
+    if (!states) return false;
+    const have = new Set(states.map((s) => s.entity_id));
+    return ids.every((id) => have.has(id));
+  });
+  return fits.length === 1 ? fits[0][0] : undefined;
+}
+
 export class HubError extends Error {
   constructor(readonly problem: HubProblem) {
     super(problem);

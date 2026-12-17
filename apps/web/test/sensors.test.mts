@@ -63,3 +63,17 @@ test("hubFor: a sensor without its hub address is read from the hub this phone k
   assert.equal(await hubFor(db, undefined), undefined, "two hubs: no guessing");
   assert.equal((await hubFor(db, "https://home-a.example"))?.token, "a", "by address: that hub");
 });
+
+test("hubWithAll: a sensor without its hub's address finds the one hub with all its entities, or none", async () => {
+  const { hubWithAll } = await import("../src/lib/sensors/hub.ts");
+  const st = (...ids: string[]) => ids.map((entity_id) => ({ entity_id, state: "1", attributes: {} }));
+  const hubs = new Map([
+    ["https://a.example", st("sensor.balcony_temp", "sensor.balcony_humidity")],
+    ["https://b.example", st("sensor.balcony_temp", "sensor.tank_level")],
+    ["https://c.example", null],
+  ]);
+  assert.equal(hubWithAll({ temp: "sensor.balcony_temp", humidity: "sensor.balcony_humidity" }, hubs), "https://a.example", "only one hub has both");
+  assert.equal(hubWithAll({ temp: "sensor.balcony_temp" }, hubs), undefined, "two hubs could: no guessing");
+  assert.equal(hubWithAll({ temp: "sensor.unknown" }, hubs), undefined, "none has it");
+  assert.equal(hubWithAll({}, hubs), undefined, "nothing to match by");
+});

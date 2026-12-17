@@ -34,11 +34,9 @@ begin
 end;
 $$;
 
--- The guard is off for this one statement, in one transaction: it would refuse a row stamped
--- ahead of the server's clock, and this isn't an edit anyone made (no new stamp, nothing for
--- phones to pull).
-begin;
+-- The guard is off for this one statement (the migration runs in one transaction): it would
+-- refuse a row stamped ahead of the server's clock, and this isn't an edit anyone made (no new
+-- stamp, nothing for phones to pull).
 alter table public.uchi_rows disable trigger uchi_rows_guard;
 update public.uchi_rows set data = data - 'hub' where tbl = 'sensors' and data ? 'hub';
 alter table public.uchi_rows enable trigger uchi_rows_guard;
-commit;
