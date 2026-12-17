@@ -26,12 +26,14 @@ export function nextWait(quietRuns: number): number {
 export function Sharer() {
   const { db, session } = useData();
   const sharing = useLiveQuery(() => getMeta<Sharing>(db, SHARING_KEY), [db]);
+  const on = session.kind === "account" && !!sharing;
+  // Only while sharing: otherwise every edit would count 15 tables for nothing.
   const changed = useLiveQuery(async () => {
+    if (!on) return 0;
     let n = 0;
     for (const t of SHARED_TABLES) n += await db[t].where("dirty").equals(1).count();
     return n;
-  }, [db]);
-  const on = session.kind === "account" && !!sharing;
+  }, [db, on]);
 
   useEffect(() => {
     if (!on) return;
