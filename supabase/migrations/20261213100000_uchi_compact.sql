@@ -3,6 +3,20 @@
 -- the server. A day's slack, since an hour is written in the phone's own time.
 -- Phones never call this; pg_cron runs it once a day (without pg_cron, run it by hand now and then).
 
+-- Runs once: once the ledger exists (20261218000000_uchi_migrations.sql), this records itself in it,
+-- and a second run is refused. In one transaction (the SQL editor), a failure further down undoes both.
+do $$
+begin
+  if to_regclass('public.uchi_migrations') is not null then
+    if exists (select 1 from public.uchi_migrations where version = '20261213100000') then
+      raise exception 'Already run here: 20261213100000. Nothing was changed.'
+        using hint = '`pnpm db:status` lists the migrations this database still needs.';
+    end if;
+    insert into public.uchi_migrations (version) values ('20261213100000');
+  end if;
+end;
+$$;
+
 create or replace function public.uchi_compact()
 returns integer
 language plpgsql

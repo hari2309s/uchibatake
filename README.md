@@ -147,8 +147,12 @@ Supabase (Authentication › URL Configuration): set the **Site URL** to your de
 back to localhost. Turn on the **Google** provider with an OAuth client whose redirect URI is
 `https://<project-ref>.supabase.co/auth/v1/callback`.
 
-For sharing between phones, run these once in the SQL editor (or `supabase db push`); each is safe to run
-again:
+For sharing between phones, run these once each, in order, in the SQL editor (or `supabase db push`). Once
+`20261218000000_uchi_migrations.sql` has run, the database keeps a ledger of what has run and refuses a file a
+second time, changing nothing (before it, nothing stops a second run). `pnpm db:status` prints a query for the
+SQL editor that lists what this database hasn't run yet; no rows means it's up to date. New migrations start
+with `select public.uchi_migration_once('<version>');`. The check is each file's first statement, so the run
+must stop at the first error: the SQL editor does; with psql, use `psql -1 -v ON_ERROR_STOP=1 -f <file>`.
 
 - `supabase/migrations/20261126000000_uchi_sharing.sql` — the shared field, invites, account deletion
 - `20261128000000_uchi_family.sql` — the owner changes roles and takes someone out
@@ -167,6 +171,13 @@ again:
   `uchi_field_limits`); joining a full field still works
 - `20261217200000_uchi_push_claim_keys.sql` — a browser's daily note moves to another account only with that
   browser's own push keys (run after the push migrations below)
+- `20261217300000_uchi_compact_index.sql` — the nightly clean-up finds old sensor hours by index; built
+  concurrently, so run it on its own (it can't check the ledger; `pnpm db:status` looks for the index instead,
+  and running it again does nothing)
+- `20261217400000_uchi_rls_once.sql` — reading a field checks membership once per query
+- `20261217500000_uchi_push_tz.sql` — the daily note's time zones are checked when saved
+- `20261218000000_uchi_migrations.sql` — the ledger of migrations run (it records the ones above as run;
+  the weekly note only if its column is there)
 
 Without them, everything works on one phone.
 

@@ -10,6 +10,20 @@
 --   /api/licence/activate  → uchi_licence_activate (counts phones, atomically)
 --   /api/licence/status    → uchi_licence_refunded (the refund check, by licence id)
 
+-- Runs once: once the ledger exists (20261218000000_uchi_migrations.sql), this records itself in it,
+-- and a second run is refused. In one transaction (the SQL editor), a failure further down undoes both.
+do $$
+begin
+  if to_regclass('public.uchi_migrations') is not null then
+    if exists (select 1 from public.uchi_migrations where version = '20261206000000') then
+      raise exception 'Already run here: 20261206000000. Nothing was changed.'
+        using hint = '`pnpm db:status` lists the migrations this database still needs.';
+    end if;
+    insert into public.uchi_migrations (version) values ('20261206000000');
+  end if;
+end;
+$$;
+
 create table if not exists public.uchi_licences (
   id           text primary key check (id ~ '^[A-Za-z0-9_-]{16,64}$'),
   product      text not null default 'offline' check (product in ('offline')),

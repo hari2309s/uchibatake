@@ -6,6 +6,20 @@
 -- know), at or after its wake time and within the catch-up window, and not already woken
 -- that local day. A page at a time, by id (p_after). The tick still checks each row with isDue.
 
+-- Runs once: once the ledger exists (20261218000000_uchi_migrations.sql), this records itself in it,
+-- and a second run is refused. In one transaction (the SQL editor), a failure further down undoes both.
+do $$
+begin
+  if to_regclass('public.uchi_migrations') is not null then
+    if exists (select 1 from public.uchi_migrations where version = '20261205000000') then
+      raise exception 'Already run here: 20261205000000. Nothing was changed.'
+        using hint = '`pnpm db:status` lists the migrations this database still needs.';
+    end if;
+    insert into public.uchi_migrations (version) values ('20261205000000');
+  end if;
+end;
+$$;
+
 create or replace function public.uchi_push_due(p_now timestamptz, p_catch_up integer, p_after uuid default '00000000-0000-0000-0000-000000000000', p_limit integer default 1000)
 returns table (id uuid, endpoint text, p256dh text, auth text, hour smallint, minute smallint, tz text, last_sent_on date, local_date date)
 language sql

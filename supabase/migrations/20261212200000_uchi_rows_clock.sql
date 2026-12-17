@@ -7,6 +7,20 @@
 -- the phone moves its stamps back to it and sends again (apps/web/src/lib/data/sync.ts).
 -- Rows already on the server stay as they are.
 
+-- Runs once: once the ledger exists (20261218000000_uchi_migrations.sql), this records itself in it,
+-- and a second run is refused. In one transaction (the SQL editor), a failure further down undoes both.
+do $$
+begin
+  if to_regclass('public.uchi_migrations') is not null then
+    if exists (select 1 from public.uchi_migrations where version = '20261212200000') then
+      raise exception 'Already run here: 20261212200000. Nothing was changed.'
+        using hint = '`pnpm db:status` lists the migrations this database still needs.';
+    end if;
+    insert into public.uchi_migrations (version) values ('20261212200000');
+  end if;
+end;
+$$;
+
 create or replace function public.uchi_rows_guard()
 returns trigger
 language plpgsql

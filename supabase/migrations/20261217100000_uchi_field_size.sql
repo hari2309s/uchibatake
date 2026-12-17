@@ -10,6 +10,20 @@
 -- uchi_field_limits (one row), so they can be changed without a migration:
 --   update public.uchi_field_limits set max_rows = …, max_bytes = …;
 
+-- Runs once: once the ledger exists (20261218000000_uchi_migrations.sql), this records itself in it,
+-- and a second run is refused. In one transaction (the SQL editor), a failure further down undoes both.
+do $$
+begin
+  if to_regclass('public.uchi_migrations') is not null then
+    if exists (select 1 from public.uchi_migrations where version = '20261217100000') then
+      raise exception 'Already run here: 20261217100000. Nothing was changed.'
+        using hint = '`pnpm db:status` lists the migrations this database still needs.';
+    end if;
+    insert into public.uchi_migrations (version) values ('20261217100000');
+  end if;
+end;
+$$;
+
 create table if not exists public.uchi_field_limits (
   one       boolean primary key default true check (one),
   max_rows  integer not null check (max_rows > 0),

@@ -4,6 +4,20 @@
 -- time to wake it (a quarter hour), its time zone and the last day it was woken. Nothing from the field is stored or sent: the
 -- push only wakes the phone, which writes the note from its own field (sw.js).
 
+-- Runs once: once the ledger exists (20261218000000_uchi_migrations.sql), this records itself in it,
+-- and a second run is refused. In one transaction (the SQL editor), a failure further down undoes both.
+do $$
+begin
+  if to_regclass('public.uchi_migrations') is not null then
+    if exists (select 1 from public.uchi_migrations where version = '20261127000000') then
+      raise exception 'Already run here: 20261127000000. Nothing was changed.'
+        using hint = '`pnpm db:status` lists the migrations this database still needs.';
+    end if;
+    insert into public.uchi_migrations (version) values ('20261127000000');
+  end if;
+end;
+$$;
+
 create table if not exists public.uchi_push (
   id           uuid primary key default gen_random_uuid(),
   user_id      uuid not null default auth.uid() references auth.users (id) on delete cascade,
