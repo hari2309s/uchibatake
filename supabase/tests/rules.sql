@@ -223,9 +223,15 @@ select public.uchi_claim_push('https://fcm.googleapis.com/fcm/send/abc', 'k', 'a
 reset role; set role service_role;
 select t.ok((select weekday from public.uchi_push) = 4, 'a phone can choose its weekday');
 reset role; select set_config('request.jwt.claim.sub', :'rosie', false); set role authenticated;
-select public.uchi_claim_push('https://fcm.googleapis.com/fcm/send/abc', 'k2', 'a2', 9, 15, 'UTC');
+select public.uchi_claim_push('https://fcm.googleapis.com/fcm/send/abc', 'k', 'a', 9, 15, 'UTC');
 reset role;
 select t.ok((select user_id from public.uchi_push) = :'rosie', 'a browser that signs in as someone else moves to them');
+-- Security review 2026-12-17: the address alone isn't enough to take a browser's note.
+select set_config('request.jwt.claim.sub', :'x', false); set role authenticated;
+select t.fails($$select public.uchi_claim_push('https://fcm.googleapis.com/fcm/send/abc', 'other', 'keys', 7, 0, 'UTC')$$,
+  'a stranger with only the push address can''t take the note', 'push address in use');
+reset role;
+select t.ok((select user_id = :'rosie' and hour = 9 from public.uchi_push), 'the note stays with the browser''s account, as it was');
 select set_config('request.jwt.claim.sub', :'sam', false); set role authenticated;
 select public.uchi_drop_push('https://fcm.googleapis.com/fcm/send/abc');
 reset role;
