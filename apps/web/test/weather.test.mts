@@ -28,6 +28,11 @@ test("apply: a frost notice with its jobs and a fleece job, once per day however
   assert.equal(notices[0].remind_at, "16:00", "an hour before sunset");
   const fleece = (await live(db.tasks)).filter((t) => t.rule_key === "weather:fleece:2026-12-05");
   assert.equal(fleece.length, 1);
+  // Shared with the family: it says its temperature in °C and keeps it, and each phone shows its own unit.
+  const { inUnits } = await import("@uchibatake/core/forecast");
+  assert.equal(fleece[0].detail, "Frost tonight, down to −2°.");
+  assert.equal(fleece[0].temp_c, -2);
+  assert.equal(inUnits(fleece[0].detail!, "F", fleece[0].temp_c), "Frost tonight, down to 28°.");
 });
 
 test("apply: no notice when nothing growing needs it", async () => {

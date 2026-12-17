@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Seal } from "@/components/ui/seal";
-import { useMembers, useTasksForDay } from "@/lib/data/hooks";
+import { useMembers, useSettings, useTasksForDay } from "@/lib/data/hooks";
+import { inUnits } from "@uchibatake/core/forecast";
 import { meOf } from "@/lib/data/me";
 import { useData } from "@/lib/data/provider";
 import { completeTask, reopenTask } from "@/lib/data/repo";
@@ -11,6 +12,7 @@ import type { Task } from "@uchibatake/core/types";
 import { listWords } from "@uchibatake/core/words";
 
 function Row({ t, me, i }: { t: Task; me: string | null; i: number }) {
+  const units = useSettings()?.units;
   const { db } = useData();
   return (
     <li className="rise flex min-h-[72px] items-center gap-4 border-b border-rule last:border-b-0" style={{ "--i": i } as React.CSSProperties}>
@@ -20,7 +22,7 @@ function Row({ t, me, i }: { t: Task; me: string | null; i: number }) {
       </label>
       <Link href={`/today/${t.id}`} className="tap flex min-w-0 flex-1 flex-col gap-[3px] py-2">
         <span className={t.done_at ? "text-[17px] font-medium text-ink-soft transition-colors duration-500" : "text-[17px] font-medium transition-colors duration-500"}>{t.title}</span>
-        {t.detail ? <span className="text-[16px] text-ink-soft">{t.detail}</span> : null}
+        {t.detail ? <span className="text-[16px] text-ink-soft">{inUnits(t.detail, units, t.temp_c)}</span> : null}
       </Link>
     </li>
   );

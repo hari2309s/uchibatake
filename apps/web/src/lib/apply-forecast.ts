@@ -15,7 +15,7 @@ import { noticeJobs, OUTDOOR, read } from "@uchibatake/core/weather";
  * jobs) for frost, heat or heavy rain, a fleece job before a frost night,
  * and outdoor watering skipped when it has already rained.
  */
-export async function applyForecast(db: FieldDB, f: Forecast, householdId: string, today: string, units?: "C" | "F"): Promise<void> {
+export async function applyForecast(db: FieldDB, f: Forecast, householdId: string, today: string): Promise<void> {
   const [plantings, spaces, fish] = await Promise.all([live(db.plantings), live(db.spaces), live(db.fish)]);
   const r = read(f);
   const kinds: Notice["kind"][] = [...(r.frostTonight ? (["frost"] as const) : []), ...(r.heatToday ? (["heat"] as const) : []), ...(r.heavyRainToday ? (["rain"] as const) : [])];
@@ -38,9 +38,10 @@ export async function applyForecast(db: FieldDB, f: Forecast, householdId: strin
   if (r.frostTonight && outdoorGrowing) {
     await addTask(db, {
       title: "Put the fleece by the door",
-      detail: `Frost tonight, down to ${deg(r.low, units)}.`,
+      detail: `Frost tonight, down to ${deg(r.low, "C")}.`,
       how: "Lay it over young and tender plants before dark, and take it off in the morning.",
-      why: `The forecast says ${deg(r.low, units)} tonight.`,
+      why: `The forecast says ${deg(r.low, "C")} tonight.`,
+      temp_c: r.low,
       space_id: null,
       planting_ids: [],
       due_on: today,
@@ -55,7 +56,7 @@ export async function applyForecast(db: FieldDB, f: Forecast, householdId: strin
       rule_key: `weather:fleece:${today}`,
     });
   }
-  await shelterRhythm(db, f, spaces, plantings, today, units, r.frostTonight);
+  await shelterRhythm(db, f, spaces, plantings, today, r.frostTonight);
   if (r.rainedToday) {
     for (const t of await db.tasks.where("due_on").belowOrEqual(today).toArray()) {
       if (t.deleted_at || t.done_at || t.skipped_at || !/^water/i.test(t.title)) continue;
@@ -71,7 +72,7 @@ export async function applyForecast(db: FieldDB, f: Forecast, householdId: strin
  * - Close it before dark on a near-frost night (2° or lower; a frost night has its notice instead).
  * - Read the thermometer, where the family keeps readings (a child's job if there's a child).
  */
-async function shelterRhythm(db: FieldDB, f: Forecast, spaces: Space[], plantings: Planting[], today: string, units: "C" | "F" | undefined, frostTonight: boolean) {
+async function shelterRhythm(db: FieldDB, f: Forecast, spaces: Space[], plantings: Planting[], today: string, frostTonight: boolean) {
   const growingIn = (s: Space) => plantings.some((p) => p.status === "growing" && p.space_id === s.id);
   const lidded = spaces.filter((s) => (s.shelter?.protections.includes("cold-frame") || s.shelter?.protections.includes("cloche")) && growingIn(s));
   const day = f.days[0];
@@ -84,7 +85,7 @@ async function shelterRhythm(db: FieldDB, f: Forecast, spaces: Space[], planting
       await addTask(db, { ...base, title: `Air the ${what}`, detail: `A mild day. ${lid} until mid-afternoon.`, why: "On mild, sunny days a little air keeps damp and mould away.", space_id: s.id, due_on: today, slot: "morning", rule_key: `shelter:air:${s.id}:${today}` });
     }
     if (typeof tonight === "number" && tonight <= 2 && tonight > 0) {
-      await addTask(db, { ...base, title: `Close the ${what}`, detail: `It drops to ${deg(tonight, units)} tonight.`, why: "Shelter keeps a little of the day's warmth in overnight.", space_id: s.id, due_on: today, slot: "evening", rule_key: `shelter:close:${s.id}:${today}` });
+      await addTask(db, { ...base, title: `Close the ${what}`, detail: `It drops to ${deg(tonight, "C")} tonight.`, temp_c: tonight, why: "Shelter keeps a little of the day's warmth in overnight.", space_id: s.id, due_on: today, slot: "evening", rule_key: `shelter:close:${s.id}:${today}` });
     }
   }
   // The thermometer: where readings were kept in the last two weeks.

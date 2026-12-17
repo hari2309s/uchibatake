@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { BackBar } from "@/components/ui/bars";
 import { Button } from "@/components/ui/button";
 import { Seal } from "@/components/ui/seal";
-import { useMembers, usePlantings, useSpace, useTask } from "@/lib/data/hooks";
+import { useMembers, usePlantings, useSettings, useSpace, useTask } from "@/lib/data/hooks";
+import { inUnits } from "@uchibatake/core/forecast";
 import { meOf } from "@/lib/data/me";
 import { useData } from "@/lib/data/provider";
 import { completeTask, reopenTask, skipTask, snoozeTask } from "@/lib/data/repo";
@@ -24,6 +25,7 @@ export function TaskDetail({ id }: { id: string }) {
   const plantings = usePlantings();
   const members = useMembers();
   const today = useToday();
+  const units = useSettings()?.units;
   if (task === null) return <BackBar href="/" label="Today" />;
   if (!task || !today) return <PageLoader back={{ href: "/", label: "Today" }} />;
   const me = meOf(members, session)?.id ?? null;
@@ -33,7 +35,7 @@ export function TaskDetail({ id }: { id: string }) {
   const doneBy = members?.find((m) => m.id === task.done_by);
   // A watering job on one crop can borrow that crop's own water line as the tip.
   const crop = task.planting_ids.length === 1 ? cropById((plantings ?? []).find((p) => p.id === task.planting_ids[0])?.crop_id ?? "") : undefined;
-  const rows = ([["How", task.how ?? (crop?.care?.water && /water/i.test(task.title) ? crop.care.water : null)], ["Why today", task.why ?? task.detail]] as const).filter(([, v]) => v);
+  const rows = ([["How", task.how ?? (crop?.care?.water && /water/i.test(task.title) ? crop.care.water : null)], ["Why today", (task.why ?? task.detail) && inUnits(task.why ?? task.detail ?? "", units, task.temp_c)]] as const).filter(([, v]) => v);
   const leave = () => router.push("/");
 
   return (

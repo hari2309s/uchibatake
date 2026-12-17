@@ -4,7 +4,8 @@ import { PageLoader } from "@/components/ui/page-loader";
 import Link from "next/link";
 import { Avatar } from "@/components/ui/avatar";
 import { Seal } from "@/components/ui/seal";
-import { useMembers, useTasksForDay } from "@/lib/data/hooks";
+import { useMembers, useSettings, useTasksForDay } from "@/lib/data/hooks";
+import { inUnits } from "@uchibatake/core/forecast";
 import { useData } from "@/lib/data/provider";
 import { completeTask, reopenTask } from "@/lib/data/repo";
 import { useToday } from "@/lib/use-today";
@@ -16,6 +17,7 @@ export function KidJobs({ memberId }: { memberId: string }) {
   const today = useToday();
   const members = useMembers();
   const tasks = useTasksForDay(today ?? "");
+  const units = useSettings()?.units;
   const me = members?.find((m) => m.id === memberId);
   if (!today || !members || !tasks) return <PageLoader />;
   if (!me)
@@ -53,7 +55,7 @@ export function KidJobs({ memberId }: { memberId: string }) {
             <li key={t.id} className="rise flex items-center gap-5 border-t border-rule py-[22px]" style={{ "--i": i + 1 } as React.CSSProperties}>
               <div className="flex flex-1 flex-col gap-1.5">
                 <span className="font-mincho text-[30px] leading-[1.2]">{jobName(t.title)}</span>
-                {t.detail ? <span className="text-[19px] leading-[1.45] text-ink-soft">{t.detail}</span> : null}
+                {t.detail ? <span className="text-[19px] leading-[1.45] text-ink-soft">{inUnits(t.detail, units, t.temp_c)}</span> : null}
               </div>
               <label className="tap flex h-24 w-24 flex-none cursor-pointer items-center justify-center rounded-[6px] border-[2.5px] border-dashed border-ink has-[:checked]:border-transparent has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-4 has-[:focus-visible]:outline-ink">
                 <input type="checkbox" className="sr-only" aria-label={`${t.title}: done`} checked={!!t.done_at} onChange={() => void (t.done_at ? reopenTask(db, t.id) : completeTask(db, t.id, me.id))} />
