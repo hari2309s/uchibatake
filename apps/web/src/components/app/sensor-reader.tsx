@@ -9,7 +9,7 @@ import { useForecastState } from "@/lib/forecast-context";
 import { knownSensor, watchSensor, type BtDevice } from "@/lib/sensors/bluetooth";
 import { deviceId } from "@/lib/sensors/device";
 import { reportedAt, valueOf, type Hub, type HubState } from "@uchibatake/core/hub";
-import { hubFor, hubStates } from "@/lib/sensors/hub";
+import { hubFor, hubStates, hubWithAll, knownHubs } from "@/lib/sensors/hub";
 import { QUIET_MS } from "@uchibatake/core/sensor-words";
 import { BT_KEY, deviceFor, onDevices } from "@/lib/sensors/live";
 import { recordSample, type Sample } from "@/lib/sensors/record";
@@ -65,21 +65,38 @@ export function SensorReader() {
       if (running || document.visibilityState !== "visible") return;
       running = true;
       try {
-        // One fetch per hub (a phone may know more than one).
+        // One fetch per hub (a phone may know more than one). Null: out of reach just now.
+        const statesOf = new Map<string, HubState[] | null>();
+        const fetchStates = async (hub: Hub) => {
+          if (!statesOf.has(hub.url)) statesOf.set(hub.url, await hubStates(hub, ctrl.signal).catch(() => null));
+          return statesOf.get(hub.url)!;
+        };
         const byHub = new Map<string, { hub: Hub; sensors: Sensor[] }>();
+        const add = (hub: Hub, s: Sensor) => byHub.set(hub.url, { hub, sensors: [...(byHub.get(hub.url)?.sensors ?? []), s] });
+        const unplaced: Sensor[] = [];
         for (const s of hubSensors) {
           const hub = await hubFor(db, s.hub);
-          if (!hub) continue;
-          byHub.set(hub.url, { hub, sensors: [...(byHub.get(hub.url)?.sensors ?? []), s] });
+          if (hub) add(hub, s);
+          else if (!s.hub) unplaced.push(s);
+        }
+        // Sensors without their hub's address (it stays on this phone, and an older build may have
+        // lost it): the one hub this phone knows that has all their entities, kept for next time.
+        if (unplaced.length) {
+          const known = await knownHubs(db);
+          for (const h of known) await fetchStates(h);
+          for (const s of unplaced) {
+            const url = hubWithAll(s.entities, statesOf);
+            const hub = known.find((h) => h.url === url);
+            if (!hub) continue;
+            add(hub, s);
+            // Only this phone's own field: nothing to share on, so no new stamp.
+            await db.sensors.update(s.id, { hub: hub.url });
+          }
         }
         for (const { hub, sensors } of byHub.values()) {
-          let states: HubState[];
-          try {
-            states = await hubStates(hub, ctrl.signal);
-          } catch {
-            // This hub is out of reach just now: its sensors go quiet, and the app goes on with the forecast.
-            continue;
-          }
+          const states = await fetchStates(hub);
+          // This hub is out of reach just now: its sensors go quiet, and the app goes on with the forecast.
+          if (!states) continue;
           const byId = new Map<string, HubState>(states.map((s) => [s.entity_id, s]));
           const now = Date.now();
           for (const s of sensors) {

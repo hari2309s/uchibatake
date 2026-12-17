@@ -1,6 +1,6 @@
 import { getMeta, rowTable, setMeta, type FieldDB, type SyncedTable } from "./db";
 import type { Role, Row } from "@uchibatake/core/types";
-import { SHARED_TABLES, type SharedTable } from "@uchibatake/core/merge";
+import { keepOwnFields, shared, SHARED_TABLES, type SharedTable } from "@uchibatake/core/merge";
 import { isRowOf } from "@uchibatake/core/row-shape";
 import { tooOld } from "@uchibatake/core/compact";
 import { dropNotes, goneFor } from "./compact";
@@ -98,19 +98,19 @@ export interface SyncLimits {
 const LIMITS: SyncLimits = { pushBatch: 200, pullPage: 500, maxRounds: 50, maxRuns: 40 };
 const REWIND_MS = 5_000;
 
-/** Local row → what's stored in the share. The street address stays on this phone. */
+/** Local row → what's stored in the share: without this phone's own fields (the street address, a sensor's hub address, …). */
 export function toRemote(t: SharedTable, row: Row): Omit<RemoteRow, "server_updated_at"> {
-  const data: Record<string, unknown> = { ...row };
-  delete data.dirty;
-  delete data.open_due; // worked out by each phone's database
+  const data = shared(t, row);
+  // Older builds read a missing address as "none"; send it as null, as before.
   if (t === "households") data.address = null;
   return { tbl: t, id: row.id, data, updated_at: row.updated_at, deleted: !!row.deleted_at };
 }
 
-/** A shared row → local, keeping this phone's own address. Null if it isn't a row of its table as this build knows it. */
+/** A shared row → local, keeping this phone's own fields. Null if it isn't a row of its table as this build knows it. */
 export function fromRemote(r: RemoteRow, local: Row | undefined): Row | null {
-  const row: Record<string, unknown> = { ...r.data, id: r.id, updated_at: r.updated_at, dirty: 0 };
-  if (r.tbl === "households") row.address = (local as (Row & { address?: unknown }) | undefined)?.address ?? null;
+  const row = keepOwnFields(r.tbl, { ...r.data, id: r.id, updated_at: r.updated_at }, local);
+  row.dirty = 0;
+  if (r.tbl === "households" && row.address === undefined) row.address = null;
   return isRowOf(r.tbl, row) ? row : null;
 }
 

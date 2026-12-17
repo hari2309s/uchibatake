@@ -22,11 +22,42 @@ export async function setHub(db: FieldDB, hub: Hub): Promise<void> {
   await setMeta(db, HUB_KEY, hub);
 }
 
-/** The hub a sensor is read from (sensors from before hubs were kept by address use the last one). */
+/**
+ * The hub a sensor is read from. A sensor without its address (from before hubs were kept by
+ * address, or brought back from a family file, which never carries it) uses the hub this phone
+ * knows, but only if it knows just one: with more, any guess could read another hub's sensor.
+ */
 export async function hubFor(db: FieldDB, url: string | null | undefined): Promise<Hub | undefined> {
   const last = await getHub(db);
-  if (!url) return last;
-  return (await getMeta<Record<string, Hub>>(db, HUBS_KEY))?.[url] ?? (last?.url === url ? last : undefined);
+  const hubs = (await getMeta<Record<string, Hub>>(db, HUBS_KEY)) ?? {};
+  if (!url) {
+    const known = new Set([...Object.keys(hubs), ...(last ? [last.url] : [])]);
+    return known.size === 1 ? last ?? Object.values(hubs)[0] : undefined;
+  }
+  return hubs[url] ?? (last?.url === url ? last : undefined);
+}
+
+/** Every hub this phone knows, by address. */
+export async function knownHubs(db: FieldDB): Promise<Hub[]> {
+  const all = new Map(Object.entries((await getMeta<Record<string, Hub>>(db, HUBS_KEY)) ?? {}));
+  const last = await getHub(db);
+  if (last && !all.has(last.url)) all.set(last.url, last);
+  return [...all.values()];
+}
+
+/**
+ * For a sensor without its hub address on a phone that knows more than one: the one hub that has
+ * every entity the sensor reads. Undefined when none does, or more than one could (no guessing).
+ */
+export function hubWithAll(entities: Partial<Record<string, string>>, statesByHub: Map<string, readonly HubState[] | null>): string | undefined {
+  const ids = Object.values(entities).filter((e): e is string => !!e);
+  if (!ids.length) return undefined;
+  const fits = [...statesByHub].filter(([, states]) => {
+    if (!states) return false;
+    const have = new Set(states.map((s) => s.entity_id));
+    return ids.every((id) => have.has(id));
+  });
+  return fits.length === 1 ? fits[0][0] : undefined;
 }
 
 export class HubError extends Error {

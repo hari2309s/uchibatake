@@ -2,7 +2,7 @@ import "fake-indexeddb/auto";
 import { assert, test } from "./t.mts";
 import { FieldDB, setMeta } from "../src/lib/data/db.ts";
 import { create, live, update } from "../src/lib/data/repo.ts";
-import type { Household, New, Space } from "@uchibatake/core/types";
+import type { Household, New, Sensor, Space } from "@uchibatake/core/types";
 import { canWrite, CLOCK_AHEAD, fromRemote, NEEDS_UPDATE, RemoteError, SyncEngine, toRemote, type PullCursor, type Remote, type RemoteRow, type Sharing } from "../src/lib/data/sync.ts";
 import { space } from "./make.mts";
 
@@ -118,6 +118,18 @@ test("sync: the street address never leaves the phone", () => {
   const back = fromRemote({ ...out, server_updated_at: "x" }, { ...h, address: "1 Long Street" } as unknown as Household) as unknown as Household & { address: string };
   assert.equal(back.address, "1 Long Street", "this phone keeps its own");
   assert.equal(back.dirty, 0);
+});
+
+test("sync: a sensor's home hub address never leaves the reading phone", () => {
+  const s = { id: "sn", household_id: "h", created_at: 0, updated_at: 5, deleted_at: null, dirty: 1, space_id: "balc", kind: "air", via: "hub", spot: null, entities: { temp: "sensor.balcony" }, hub: "https://abc123.ui.nabu.casa", reader: "phone-a", offset_c: 0, removed_on: null } as Sensor;
+  const out = toRemote("sensors", s);
+  assert.equal("hub" in out.data, false, "the hub's address isn't sent");
+  assert.equal(out.data.entities && (out.data.entities as Record<string, string>).temp, "sensor.balcony", "the rest of the sensor is");
+  const mine = fromRemote({ ...out, server_updated_at: "x" }, s) as Sensor;
+  assert.equal(mine.hub, "https://abc123.ui.nabu.casa", "the reading phone keeps its own");
+  const theirs = fromRemote({ ...out, data: { ...out.data, hub: "https://old.example" }, server_updated_at: "x" }, undefined) as Sensor;
+  assert.ok(theirs, "still a sensor");
+  assert.equal("hub" in theirs, false, "an address left on the server by an older build doesn't arrive");
 });
 
 test("sync pace: the engine says how many rows moved, and when", async () => {
