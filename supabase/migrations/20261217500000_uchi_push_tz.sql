@@ -42,6 +42,10 @@ $$;
 
 revoke all on function public.uchi_push_local(timestamptz, text) from public, anon, authenticated;
 
+-- Dropped first, as the weekly-note migration did: a database still holding an older uchi_push_due
+-- (without weekday) can't have its columns changed in place. Nothing else in the database calls it;
+-- its grants are set again just below.
+drop function if exists public.uchi_push_due(timestamptz, integer, uuid, integer);
 create or replace function public.uchi_push_due(p_now timestamptz, p_catch_up integer, p_after uuid default '00000000-0000-0000-0000-000000000000', p_limit integer default 1000)
 returns table (id uuid, endpoint text, p256dh text, auth text, hour smallint, minute smallint, tz text, last_sent_on date, weekday smallint, local_date date)
 language sql
