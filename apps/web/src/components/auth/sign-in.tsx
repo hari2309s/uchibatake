@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Column } from "@/components/ui/shell";
 import { Sheet } from "@/components/ui/sheet";
 import { startDemo, startGuest } from "@/lib/data/session";
-import { parseIsoDate } from "@uchibatake/core/dates";
+import { formatDay } from "@uchibatake/core/dates";
 import { AUTH_CONFIGURED } from "@/lib/supabase";
 import { setMode, track } from "@/lib/analytics";
 import { useToday } from "@/lib/use-today";
@@ -24,7 +24,7 @@ export function SignIn({ openEmail = false }: { openEmail?: boolean }) {
   // Offline mode (the one-time licence): no accounts, so no sign-in to offer.
   const offline = useOfflineMode();
   const ms = today ? microseasonFor(today.slice(5)) : null;
-  const dateLabel = today ? parseIsoDate(today).toLocaleDateString("en-GB", { day: "numeric", month: "long" }).toUpperCase() : "";
+  const dateLabel = today ? formatDay(today, { day: "numeric", month: "long" }).toUpperCase() : "";
 
   return (
     <Column className="page-enter relative">

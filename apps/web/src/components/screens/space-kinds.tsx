@@ -10,7 +10,7 @@ import { useData } from "@/lib/data/provider";
 import { useSettings, useSpace } from "@/lib/data/hooks";
 import { update } from "@/lib/data/repo";
 import type { Planting, Space } from "@uchibatake/core/types";
-import { addDays, parseIsoDate } from "@uchibatake/core/dates";
+import { addDays, formatDay } from "@uchibatake/core/dates";
 import { useForecastState } from "@/lib/forecast-context";
 import { deg } from "@uchibatake/core/forecast";
 import { read } from "@uchibatake/core/weather";
@@ -29,7 +29,7 @@ function Row({ k, children, i }: { k: string; children: React.ReactNode; i: numb
   );
 }
 
-const weekdayOf = (iso: string) => parseIsoDate(iso).toLocaleDateString("en-GB", { weekday: "long" });
+const weekdayOf = (iso: string) => formatDay(iso, { weekday: "long" });
 const TANK = [
   { v: 0.25, w: "Low" },
   { v: 0.5, w: "Half" },
@@ -99,7 +99,7 @@ export function RackPanel({ space, plants }: { space: Space; plants: Planting[] 
   if (!today) return null;
   const water = rack.medium === "water";
   const due = rack.fed_on && rack.feed_every ? addDays(rack.fed_on, rack.feed_every) : null;
-  const dueWords = !due ? null : due <= today ? "Due today" : due === addDays(today, 1) ? "Due tomorrow" : due <= addDays(today, 6) ? `Due ${weekdayOf(due)}` : `Due ${parseIsoDate(due).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}`;
+  const dueWords = !due ? null : due <= today ? "Due today" : due === addDays(today, 1) ? "Due tomorrow" : due <= addDays(today, 6) ? `Due ${weekdayOf(due)}` : `Due ${formatDay(due, { day: "numeric", month: "long" })}`;
   return (
     <>
       <div className="rise px-8 pt-5" style={{ "--i": 1 } as React.CSSProperties}>

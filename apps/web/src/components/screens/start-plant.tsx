@@ -14,7 +14,7 @@ import { useHousehold, usePlantings, usePlantSpaces } from "@/lib/data/hooks";
 import { useData } from "@/lib/data/provider";
 import { addPlanting, addTask, update } from "@/lib/data/repo";
 import type { StartMethod } from "@uchibatake/core/types";
-import { addDays, parseIsoDate } from "@uchibatake/core/dates";
+import { addDays, formatDay, parseIsoDate } from "@uchibatake/core/dates";
 import { rankSpaces } from "@uchibatake/core/fit";
 import { useToday } from "@/lib/use-today";
 import { dateWords } from "@uchibatake/core/words";
@@ -37,7 +37,7 @@ const write = (crop: string, c: Choice) => {
 };
 
 const NUMERALS = ["一", "二", "三"];
-const weekday = (iso: string) => parseIsoDate(iso).toLocaleDateString("en-GB", { weekday: "long" });
+const weekday = (iso: string) => formatDay(iso, { weekday: "long" });
 
 /** 03a How are you starting? → 03b Where, and when? → 03c Your first three steps. */
 export function StartPlant({ cropId, step }: { cropId: string; step: "start" | "where" | "steps" }) {

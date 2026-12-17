@@ -7,6 +7,7 @@ import { deviceId } from "./sensors/device";
 import { download } from "./download";
 import { LICENCE_STORE, offlineModeChanged } from "./offline-mode";
 import { stopAnalytics } from "./analytics";
+import { formatDay } from "@uchibatake/core/dates";
 
 export { offlineMode, useOfflineMode } from "./offline-mode";
 
@@ -192,7 +193,7 @@ async function renewOnce(now: number): Promise<void> {
 }
 
 /** "5 December 2026": how a licence's dates are written, on the screen and in the saved key. */
-export const licenceDay = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+export const licenceDay = (iso: string) => formatDay(iso, { day: "numeric", month: "long", year: "numeric" });
 
 /**
  * The saved licence key, as a plain text file anyone can open: the key, the link that

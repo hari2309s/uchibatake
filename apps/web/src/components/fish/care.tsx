@@ -1,7 +1,7 @@
 "use client";
 
 import { FAO_AQUAPONICS, FISH, fishById, fishMarket, FISH_RULES, type Fish } from "@uchibatake/content";
-import { addDays } from "@uchibatake/core/dates";
+import { addDays, formatDay } from "@uchibatake/core/dates";
 import { fishFor, nextSettlingCheck, readCheck, SETTLING_DAYS, settlingDay, STAND_DAYS, waterReady } from "@uchibatake/core/fish";
 import type { Space, WaterCheck } from "@uchibatake/core/types";
 import { useRouter } from "next/navigation";
@@ -32,7 +32,7 @@ import { useToday } from "@/lib/use-today";
 const i = (n: number) => ({ "--i": n }) as React.CSSProperties;
 const NUMERALS = ["一", "二", "三"];
 const spaceHref = (s: Space, view?: string) => `/spaces/${encodeURIComponent(s.id)}${view ? `/${view}` : ""}`;
-const longDay = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+const longDay = (iso: string) => formatDay(iso, { weekday: "long", day: "numeric", month: "long" });
 
 /** The one water-check job: the next check, as a rule job (one per space and day, never twice). */
 async function scheduleCheck(db: Parameters<typeof addTask>[0], space: Space, on: string, why: string) {

@@ -17,7 +17,7 @@ import { Enso } from "@/components/ui/enso";
 import { Hitokoto } from "@/components/ui/notes";
 import { Seal } from "@/components/ui/seal";
 import { useHarvests, useHousehold, useJournal, usePlanting, useSpace } from "@/lib/data/hooks";
-import { parseIsoDate } from "@uchibatake/core/dates";
+import { formatDay } from "@uchibatake/core/dates";
 import { growthStatus } from "@uchibatake/core/growth";
 import { plantStory } from "@uchibatake/core/story";
 import { isIndoors } from "@uchibatake/core/space-words";
@@ -44,7 +44,7 @@ export function PlantDetail({ id, editing: fromRoute = false }: { id: string; ed
   const crop = p.crop_id ? cropById(p.crop_id) : undefined;
   const g = growthStatus(p, today, { indoors: isIndoors(space), place: placeOf(household) });
   const name = plantName(p);
-  const since = parseIsoDate(p.started_on).toLocaleDateString("en-GB", { month: "long" });
+  const since = formatDay(p.started_on, { month: "long" });
   const centre =
     g.closed ? ["Done", "for the season"] : g.readyInDays === 0 ? ["Ready", "to pick"] : g.readyInDays === null ? ["Growing", ""] : g.readyInDays < 14 ? [String(g.readyInDays), "days to go"] : [String(Math.round(g.readyInDays / 7)), "weeks to go"];
 

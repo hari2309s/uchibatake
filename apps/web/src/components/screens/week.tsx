@@ -5,7 +5,7 @@ import { MICROSEASONS, microseasonFor, seasonFor, SEASON_TABLES } from "@uchibat
 import { BackBar } from "@/components/ui/bars";
 import { Sky } from "@/components/ui/sky";
 import { useHousehold, usePlantings, useSettings, useSpaces } from "@/lib/data/hooks";
-import { parseIsoDate } from "@uchibatake/core/dates";
+import { formatDay } from "@uchibatake/core/dates";
 import { useForecastState } from "@/lib/forecast-context";
 import { durationWords, sunUp, toUnits } from "@uchibatake/core/forecast";
 import { useToday } from "@/lib/use-today";
@@ -100,7 +100,7 @@ export function Week() {
                 const frost = (forecast.days[i + 1]?.lo ?? 99) <= FROST_AT;
                 return (
                   <li key={d.date} className="grid min-h-[60px] grid-cols-[56px_28px_1fr_auto] items-center gap-3 border-t border-rule last:border-b">
-                    <span className="font-mincho text-[17px]">{i === 0 ? "Today" : parseIsoDate(d.date).toLocaleDateString("en-GB", { weekday: "short" })}</span>
+                    <span className="font-mincho text-[17px]">{i === 0 ? "Today" : formatDay(d.date, { weekday: "short" })}</span>
                     <Sky code={d.code} size={28} phase={i} />
                     <span className="flex flex-col">
                       <span className="text-[16px]">{d.words}</span>
@@ -131,7 +131,7 @@ export function Week() {
           {next.kanji}
         </span>
         <span className="flex flex-col gap-1">
-          <span className="text-[15px] uppercase tracking-[.16em] text-ink-soft">Next in Japan · {parseIsoDate(`2001-${next.start}`).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}</span>
+          <span className="text-[15px] uppercase tracking-[.16em] text-ink-soft">Next in Japan · {formatDay(`2001-${next.start}`, { day: "numeric", month: "long" })}</span>
           <span className="font-mincho text-[18px]">{next.english}</span>
         </span>
       </div>

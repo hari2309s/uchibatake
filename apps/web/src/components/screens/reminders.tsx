@@ -16,7 +16,7 @@ import { live, remove, setSettings, update } from "@/lib/data/repo";
 import type { Reminder } from "@uchibatake/core/types";
 import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
-import { addDays, isoDate, parseIsoDate } from "@uchibatake/core/dates";
+import { addDays, formatDay, isoDate } from "@uchibatake/core/dates";
 import { useToday } from "@/lib/use-today";
 import { capitalise, numberWord, WEEKDAYS } from "@uchibatake/core/words";
 
@@ -59,7 +59,7 @@ export function Reminders() {
       )}
     </li>
   );
-  const day = (on: string) => parseIsoDate(on).toLocaleDateString("en-GB", { weekday: "short" });
+  const day = (on: string) => formatDay(on, { weekday: "short" });
 
   return (
     <div className="pb-9">
@@ -90,7 +90,7 @@ export function Reminders() {
       {later.length ? (
         <>
           <h2 className="px-8 pt-7 text-[15px] font-normal uppercase tracking-[.16em] text-ink-soft">Later</h2>
-          <ul className="px-8 pt-1">{later.map((r, i) => row(parseIsoDate(r.on).toLocaleDateString("en-GB", { day: "numeric", month: "short" }), r.title, !!r.done_at, r.id, i + 6, r))}</ul>
+          <ul className="px-8 pt-1">{later.map((r, i) => row(formatDay(r.on, { day: "numeric", month: "short" }), r.title, !!r.done_at, r.id, i + 6, r))}</ul>
         </>
       ) : null}
       <div className="rise px-8 pt-6" style={{ "--i": 7 } as React.CSSProperties}>

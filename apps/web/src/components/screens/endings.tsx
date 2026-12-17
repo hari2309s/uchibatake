@@ -19,7 +19,7 @@ import { useData } from "@/lib/data/provider";
 import { addJournalEntry, endPlanting } from "@/lib/data/repo";
 import type { Planting } from "@uchibatake/core/types";
 import { harvestTotals } from "@uchibatake/core/queries";
-import { parseIsoDate } from "@uchibatake/core/dates";
+import { formatDay } from "@uchibatake/core/dates";
 import { fitFor } from "@uchibatake/core/fit";
 import { useToday } from "@/lib/use-today";
 import { plantName } from "./parts";
@@ -60,7 +60,7 @@ export function PlantLost({ id }: { id: string }) {
   if (!p || !today) return <PageLoader back={{ href: "/spaces", label: "Spaces" }} />;
   const name = plantName(p);
   const next = nextFor(p, space, today.slice(5), placeOf(household));
-  const since = parseIsoDate(p.started_on).toLocaleDateString("en-GB", { month: "long" });
+  const since = formatDay(p.started_on, { month: "long" });
 
   return (
     <div className="pb-9">

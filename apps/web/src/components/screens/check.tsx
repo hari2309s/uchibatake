@@ -14,7 +14,7 @@ import { getMeta, setMeta } from "@/lib/data/db";
 import { usePlanting, useSpace } from "@/lib/data/hooks";
 import { useData } from "@/lib/data/provider";
 import { addTask } from "@/lib/data/repo";
-import { addDays, parseIsoDate } from "@uchibatake/core/dates";
+import { addDays, formatDay } from "@uchibatake/core/dates";
 import { diagnose, shrink, SYMPTOMS, type Diagnosis, type Symptom } from "@/lib/diagnose";
 import { useToday } from "@/lib/use-today";
 import { plantName } from "./parts";
@@ -207,7 +207,7 @@ function CheckPlantFlow({ id, own }: { id: string; own: OwnKey | null }) {
               setAdded("later");
             }}
           >
-            {added === "later" ? `On your list for ${parseIsoDate(remindOn).toLocaleDateString("en-GB", { weekday: "long" })}` : "Not sure — ask again later"}
+            {added === "later" ? `On your list for ${formatDay(remindOn, { weekday: "long" })}` : "Not sure — ask again later"}
           </button>
           <button type="button" className="tap min-h-11 text-[16px] underline underline-offset-4" onClick={() => router.push(`/plants/${p.id}`)}>
             Back to the {name.toLowerCase()}

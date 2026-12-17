@@ -3,6 +3,7 @@ import { getMeta, setMeta, type FieldDB } from "./db";
 import { track } from "../analytics";
 import { DEFAULT_SETTINGS, type Harvest, type JournalEntry, type New, type Notice, type Planting, type Reading, type Row, type Seed, type Sensor, type Settings, type Space, type Task } from "@uchibatake/core/types";
 import { SETTINGS_KEY } from "@/sw/shared";
+import { isoDate } from "@uchibatake/core/dates";
 
 /**
  * Every local write goes through here, so each change is stamped
@@ -79,9 +80,7 @@ export async function completeTask(db: FieldDB, id: string, by: string | null) {
   if (t?.rule_key?.startsWith("start:")) {
     const p = await db.plantings.get(t.rule_key.slice("start:".length));
     if (p && !p.deleted_at && p.status === "planned") {
-      const d = new Date();
-      const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-      await update(db.plantings, p.id, { status: "growing", started_on: today });
+      await update(db.plantings, p.id, { status: "growing", started_on: isoDate() });
     }
   }
   return t;
