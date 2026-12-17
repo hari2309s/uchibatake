@@ -1,10 +1,8 @@
 "use client";
 
-import { useLiveQuery } from "dexie-react-hooks";
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
-import { getMeta } from "@/lib/data/db";
 import { useData } from "@/lib/data/provider";
 import type { Membership } from "@/lib/data/remote";
 import { cancelOpenInvites, engineFor, turnOffSharing, turnOnSharing, adoptSharedField } from "@/lib/data/sharing";
@@ -16,6 +14,7 @@ import { useOfflineMode } from "@/lib/offline-mode";
 import { whyNot } from "@uchibatake/plans";
 import { StatusNote } from "@/components/ui/status-note";
 import { NOTHING_CHANGED, OFFLINE_TRY_LATER, isOffline } from "@/lib/calm-words";
+import { useMeta } from "@/lib/data/hooks";
 
 const IDLE: SyncStatus = { state: "idle", note: null };
 const ROLE = { owner: "You look after it", editor: "You can edit everything", helper: "You help out" } as const;
@@ -32,8 +31,8 @@ function ago(ms: number, now: number): string {
 export function SharingSection() {
   const { db, session, householdId } = useData();
   const offline = useOfflineMode();
-  const sharing = useLiveQuery(() => getMeta<Sharing>(db, SHARING_KEY), [db]);
-  const last = useLiveQuery(() => getMeta<number>(db, LAST_SHARED_KEY), [db]);
+  const sharing = useMeta<Sharing>(SHARING_KEY);
+  const last = useMeta<number>(LAST_SHARED_KEY);
   const engine = engineFor(db);
   const status = useSyncExternalStore(engine?.subscribe ?? (() => () => undefined), engine?.getStatus ?? (() => IDLE), () => IDLE);
   const [busy, setBusy] = useState(false);

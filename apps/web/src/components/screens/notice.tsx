@@ -4,7 +4,7 @@ import { PageLoader } from "@/components/ui/page-loader";
 import { useLiveQuery } from "dexie-react-hooks";
 import { useRouter } from "next/navigation";
 import { FullNotice } from "@/components/ui/notice";
-import { useMembers, useSettings } from "@/lib/data/hooks";
+import { useMembers, useSettings, useNotice } from "@/lib/data/hooks";
 import { deg, toUnits } from "@uchibatake/core/forecast";
 import { finishedReadings, warmerBy } from "@uchibatake/core/microclimate";
 import { protectionById } from "@uchibatake/content";
@@ -22,10 +22,7 @@ export function NoticeView({ id }: { id: string }) {
   const today = useToday();
   const members = useMembers();
   const settings = useSettings();
-  const notice = useLiveQuery(async () => {
-    const n = await db.notices.get(id);
-    return n && !n.deleted_at ? n : null;
-  }, [db, id]);
+  const notice = useNotice(id);
   const me = meOf(members, session)?.id ?? null;
   // MC08a: the family's own readings refine the forecast ("Your cold frame keeps about 4° of that off").
   const shelterLine = useLiveQuery(async () => {

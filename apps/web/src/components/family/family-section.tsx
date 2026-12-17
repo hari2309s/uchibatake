@@ -12,9 +12,9 @@ import { currentPairing, getPending, LAST_FAMILY_SYNC, phoneName, renewPairing, 
 import type { ImportProblem } from "@/lib/field-import";
 import { usePlan } from "@/lib/licence";
 import { can, whyNot } from "@uchibatake/plans";
-import { getMeta } from "@/lib/data/db";
 import { StatusNote } from "@/components/ui/status-note";
 import { TRY_AGAIN } from "@/lib/calm-words";
+import { useMeta } from "@/lib/data/hooks";
 
 const OPEN_WORDS: Record<OpenProblem | ImportProblem, string> = {
   "not-paired": "This phone isn't paired yet. Pair it with the family phone first.",
@@ -30,7 +30,7 @@ const OPEN_WORDS: Record<OpenProblem | ImportProblem, string> = {
 export function FamilySection() {
   const { db } = useData();
   const pairing = useLiveQuery(() => currentPairing(db), [db], null);
-  const caughtUp = useLiveQuery(() => getMeta<number>(db, LAST_FAMILY_SYNC), [db], undefined);
+  const caughtUp = useMeta<number>(LAST_FAMILY_SYNC);
   const pending = useLiveQuery(() => getPending(db), [db], null);
   const plan = usePlan();
   const [name, setName] = useState(phoneName);
