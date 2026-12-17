@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { getMeta, setMeta, type FieldDB } from "./data/db";
 import { weatherWords } from "@uchibatake/core/climate";
 import { roughArea } from "@uchibatake/core/place";
@@ -76,7 +76,8 @@ export function useForecast(db: FieldDB, area: { lat: number; lon: number } | nu
     const refresh = async (force = false) => {
       const kept = await getMeta<Forecast>(db, KEY);
       const same = kept && kept.lat === roughArea(area.lat, area.lon).lat && kept.lon === roughArea(area.lat, area.lon).lon;
-      if (same && !cancelled) setF(kept);
+      // The same forecast read again keeps its identity, so screens reading it don't re-render.
+      if (same && !cancelled) setF((prev) => (prev && prev.at === kept.at && prev.lat === kept.lat && prev.lon === kept.lon ? prev : kept));
       if (same && !force && Date.now() - kept.at < FRESH_MS) return;
       if (!navigator.onLine) {
         if (!cancelled) setOffline(true);
@@ -111,5 +112,6 @@ export function useForecast(db: FieldDB, area: { lat: number; lon: number } | nu
 
   // Only this area's forecast: after the place changes (or is cleared), the old one isn't shown.
   const mine = f && area && f.lat === roughArea(area.lat, area.lon).lat && f.lon === roughArea(area.lat, area.lon).lon ? f : null;
-  return { forecast: mine, offline, failed, retry: () => setTick((x) => x + 1) };
+  const retry = useCallback(() => setTick((x) => x + 1), []);
+  return { forecast: mine, offline, failed, retry };
 }
