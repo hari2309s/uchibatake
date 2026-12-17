@@ -54,7 +54,7 @@ export function JournalEntryView({ id, editing: fromRoute = false }: { id: strin
           {entry.seal ? <Seal kind={entry.seal} size={44} press /> : null}
         </div>
       </div>
-      <EntryPhotos ids={entry.photo_ids} />
+      <EntryPhotos ids={entry.photo_ids} page={`${entry.title || "A page"}, written ${longDate(entry.written_on)}`} />
       <p className="rise px-8 pt-5 font-mincho text-[19px] leading-[1.7]" style={{ "--i": 1 } as React.CSSProperties}>
         {entry.text}
       </p>
@@ -110,14 +110,17 @@ export function JournalEntryView({ id, editing: fromRoute = false }: { id: strin
   );
 }
 
-/** M15: the page's photos in matted frames, the first one larger. */
-function EntryPhotos({ ids }: { ids: string[] }) {
+/**
+ * M15: the page's photos in matted frames, the first one larger. We hold no description of what's
+ * in a photo, so each says which page it's on and which photo it is ("Photo 1 of 2: The first peas, written Monday, 3 June").
+ */
+function EntryPhotos({ ids, page }: { ids: string[]; page: string }) {
   const photos = usePhotos(ids);
   if (!photos.length) return null;
   return (
     <div className="rise flex flex-col gap-3 px-8 pt-5" style={{ "--i": 1 } as React.CSSProperties}>
       {photos.map((p, i) => (
-        <PhotoFrame key={p.id} src={p.url} alt="" height={i === 0 ? 260 : 190} />
+        <PhotoFrame key={p.id} src={p.url} alt={photos.length === 1 ? `Photo: ${page}` : `Photo ${i + 1} of ${photos.length}: ${page}`} height={i === 0 ? 260 : 190} />
       ))}
     </div>
   );
