@@ -261,6 +261,16 @@ select t.ok(to_regclass('public.uchi_rate') is null, 'the shared limit table is 
 select t.ok(to_regprocedure('public.uchi_rate_hit(text, text, integer, integer)') is null, 'and its function');
 
 -- Keeping the field small: sensor hours past 90 days go, nothing else does -------------
+-- The clean-up's search can use the sensor-hour index (sequential scans off, so a tiny table still shows it).
+create function pg_temp.plan(q text) returns text language plpgsql as $f$
+declare line text; out text := '';
+begin
+  for line in execute 'explain ' || q loop out := out || line || E'\n'; end loop;
+  return out;
+end $f$;
+set enable_seqscan = off;
+select t.ok(pg_temp.plan($$delete from public.uchi_rows where tbl = 'sensor_hours' and data ->> 'hour' < '2026-01-01T00'$$) like '%uchi_rows_sensor_hour%', 'old sensor hours are found by index');
+reset enable_seqscan;
 
 reset role;
 insert into public.uchi_households (id) values ('fc');
