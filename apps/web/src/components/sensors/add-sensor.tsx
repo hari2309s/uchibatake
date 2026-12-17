@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useReducer } from "react";
+import { calibration, startWizard, stepsOf, wizard, type Move, type Step, type Wizard } from "./add-sensor-flow";
 import { CloseButton, Progress } from "@/components/ui/bars";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ChoiceList } from "@/components/ui/choice";
@@ -15,10 +16,10 @@ import { getMeta, setMeta } from "@/lib/data/db";
 import { useSettings, useSpaces } from "@/lib/data/hooks";
 import { useData } from "@/lib/data/provider";
 import { addSensor } from "@/lib/data/repo";
-import type { SensorKind, SensorValue, SensorVia, Space } from "@uchibatake/core/types";
-import { deg, toUnits } from "@uchibatake/core/forecast";
+import type { SensorKind, SensorValue, Space } from "@uchibatake/core/types";
+import { deg } from "@uchibatake/core/forecast";
 import { useForecastState } from "@/lib/forecast-context";
-import { bluetoothHere, findSensor, watchSensor, type AirSample, type BtDevice } from "@/lib/sensors/bluetooth";
+import { bluetoothHere, findSensor, watchSensor, type AirSample } from "@/lib/sensors/bluetooth";
 import { deviceId } from "@/lib/sensors/device";
 import { candidates, guessEntities, nameOf, normaliseUrl, valueOf, VALUES_FOR, type Hub, type HubProblem, type HubState } from "@uchibatake/core/hub";
 import { blockedByHttps, checkHub, getHub, HubError, hubStates, setHub } from "@/lib/sensors/hub";
@@ -90,7 +91,55 @@ function placementRules(space: Space, kind: SensorKind): { title: string; rules:
   return { title: `Where to put it ${where}`, rules: kind === "light" ? ["Where the leaves are, facing the light.", "Not shaded by a pot or the frame.", "Wipe it now and then; dust reads as shade."] : rules, note: kind === "soil" ? "A soil probe goes into the root zone, about a finger deep." : undefined };
 }
 
-type Step = "kind" | "via" | "hub" | "pick" | "bluetooth" | "typed" | "name" | "place" | "calibrate";
+
+/** SN03: which of the hub's sensors it is, and what else it measures (battery too), each with what it reads now. */
+function HubPicker({ states, kind, entities, show, onEntities }: { states: HubState[]; kind: SensorKind; entities: Wizard["entities"]; show: (v: SensorValue | "battery", id: string | undefined) => string; onEntities: (e: Wizard["entities"]) => void }) {
+  const values = VALUES_FOR[kind];
+  const main = candidates(states, values[0]);
+  const extra = [...values.slice(1), "battery" as const];
+  return (
+    <>
+      <ChoiceList
+        legend={VALUE_WORDS[values[0]]}
+        variant="radio"
+        multiple={false}
+        value={entities[values[0]] ? [entities[values[0]]!] : []}
+        onChange={([id]) => onEntities(guessEntities(states, kind, id))}
+        options={main.map((s) => ({ value: s.entity_id, label: nameOf(s), hint: show(values[0], s.entity_id) }))}
+      />
+      {entities[values[0]]
+        ? extra.map((v) => {
+            const opts = candidates(states, v);
+            if (!opts.length) return null;
+            return (
+              <label key={v} className="flex flex-col gap-1">
+                <span className="text-[16px] text-ink-soft">{VALUE_WORDS[v]} (optional)</span>
+                <select
+                  value={entities[v] ?? ""}
+                  onChange={(e) => onEntities({ ...entities, [v]: e.target.value || undefined })}
+                  className="h-[52px] border-b-[1.5px] border-ink bg-transparent font-mincho text-[17px] text-ink"
+                >
+                  <option value="">None</option>
+                  {opts.map((s) => (
+                    <option key={s.entity_id} value={s.entity_id}>
+                      {nameOf(s)} · {show(v, s.entity_id)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            );
+          })
+        : null}
+      {entities[values[0]] ? (
+        <div className="rise flex items-center gap-3 border-t border-rule pt-4">
+          <span className="text-[16px] text-ink-soft">Found it. First reading:</span>
+          <span className="font-mincho text-[26px]">{show(values[0], entities[values[0]])}</span>
+          <Seal kind="済" size={26} press />
+        </div>
+      ) : null}
+    </>
+  );
+}
 
 /** SN01–SN06: add a sensor (?space=<id> starts in that space). */
 export function AddSensor() {
@@ -100,33 +149,16 @@ export function AddSensor() {
   const spaces = useSpaces();
   const settings = useSettings();
   const { forecast } = useForecastState();
-  const [step, setStep] = useState<Step>("kind");
-  const [kind, setKind] = useState<SensorKind | null>(null);
-  const [via, setVia] = useState<SensorVia | "typed" | null>(null);
-  const [spaceId, setSpaceId] = useState<string | null>(params.get("space"));
-  const [spot, setSpot] = useState("");
-  // Hub
-  const [hubUrl, setHubUrl] = useState("");
-  const [hubToken, setHubToken] = useState("");
-  const [hub, setHubState] = useState<Hub | null>(null);
-  const [states, setStates] = useState<HubState[] | null>(null);
-  const [entities, setEntities] = useState<Partial<Record<SensorValue | "battery", string>>>({});
-  const [trouble, setTrouble] = useState<string | null>(null);
-  const [looking, setLooking] = useState(false);
-  // Bluetooth
-  const [device, setDevice] = useState<BtDevice | null>(null);
-  const [first, setFirst] = useState<Sample | null>(null);
-  const [notFound, setNotFound] = useState(false);
-  // Calibration (in the family's units)
-  const [theirs, setTheirs] = useState<number | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [typing, setTyping] = useState(false);
+  const [w, dispatch] = useReducer(wizard, params.get("space"), startWizard);
+  const set = (patch: Extract<Move, { t: "set" }>["patch"]) => dispatch({ t: "set", patch });
+  const go = (step: Step) => dispatch({ t: "go", step });
+  const typeInstead = () => dispatch({ t: "type-instead" });
+  const { step, kind, via, spaceId, spot, hubUrl, hubToken, hub, states, entities, device, first, notFound, theirs, trouble, looking, busy, typing } = w;
 
   useEffect(() => {
     void getHub(db).then((h) => {
       if (!h) return;
-      setHubState(h);
-      setHubUrl(h.url);
+      set({ hub: h, hubUrl: h.url });
     });
   }, [db]);
 
@@ -134,17 +166,10 @@ export function AddSensor() {
   const units = settings.units;
   const space = spaces.find((s) => s.id === spaceId);
   const demo = session.kind === "demo";
-  const flow: Step[] = ["kind", "via", via === "hub" ? (states ? "pick" : "hub") : via === "bluetooth" ? "bluetooth" : "typed", ...(via === "typed" ? [] : (["name", "place"] as Step[])), ...(kind === "air" && via !== "typed" ? (["calibrate"] as Step[]) : [])];
+  const flow = stepsOf(w);
   const at = Math.max(1, flow.indexOf(step) + 1);
   const total = flow.length;
-  const back = () => {
-    const i = flow.indexOf(step);
-    setTrouble(null);
-    if (step === "pick") {
-      setStates(null);
-      setStep("hub");
-    } else if (i > 0) setStep(flow[i - 1]);
-  };
+  const back = () => dispatch({ t: "back" });
   const close = spaceId ? `/spaces/${spaceId}` : "/sensors";
   const sensorTemp = typeof first?.temp === "number" ? first.temp : null;
 
@@ -177,27 +202,24 @@ export function AddSensor() {
   );
 
   const loadStates = async (h: Hub) => {
-    setLooking(true);
-    setTrouble(null);
+    set({ looking: true, trouble: null });
     try {
       await checkHub(h);
       const all = await hubStates(h);
       await setHub(db, h);
-      setHubState(h);
       const main = candidates(all, VALUES_FOR[kind!][0]);
-      setStates(all);
-      setEntities(main[0] ? guessEntities(all, kind!, main[0].entity_id) : {});
-      setStep("pick");
+      set({ hub: h, states: all, entities: main[0] ? guessEntities(all, kind!, main[0].entity_id) : {} });
+      go("pick");
     } catch (e) {
-      setTrouble(HUB_TROUBLE[e instanceof HubError ? e.problem : "other"]);
+      set({ trouble: HUB_TROUBLE[e instanceof HubError ? e.problem : "other"] });
     } finally {
-      setLooking(false);
+      set({ looking: false });
     }
   };
 
   const save = async (offsetC: number) => {
     if (!space || !kind || (via !== "hub" && via !== "bluetooth") || busy) return;
-    setBusy(true);
+    set({ busy: true });
     try {
       const s = await addSensor(db, { space_id: space.id, kind, via, spot: spot.trim() || null, entities: via === "hub" ? entities : {}, hub: via === "hub" ? (hub?.url ?? null) : null, reader: deviceId(), offset_c: offsetC, removed_on: null });
       if (via === "bluetooth" && device) {
@@ -208,7 +230,7 @@ export function AddSensor() {
       if (first) await recordSample(db, s, first, forecast?.days[0]?.lo ?? null);
       router.replace(`/spaces/${space.id}`);
     } finally {
-      setBusy(false);
+      set({ busy: false });
     }
   };
 
@@ -223,11 +245,11 @@ export function AddSensor() {
           variant="card"
           multiple={false}
           value={kind ? [kind] : []}
-          onChange={([k]) => setKind(k)}
+          onChange={([k]) => set({ kind: k })}
           options={(Object.keys(KIND_WORDS) as SensorKind[]).map((k) => ({ value: k, label: KIND_WORDS[k].name, hint: KIND_WORDS[k].line, leading: <KindDrawing kind={k} /> }))}
         />
       </div>,
-      <Button disabled={!kind} onClick={() => setStep("via")}>
+      <Button disabled={!kind} onClick={() => go("via")}>
         Continue
       </Button>
     );
@@ -246,7 +268,7 @@ export function AddSensor() {
           variant="card"
           multiple={false}
           value={via ? [via] : []}
-          onChange={([v]) => setVia(v)}
+          onChange={([v]) => set({ via: v })}
           options={[
             { value: "hub" as const, label: "Through your home hub", hint: "For example Home Assistant. Readings stay in your home and come to this phone from your hub. Sensors from makers like SwitchBot can join your hub first." },
             { value: "bluetooth" as const, label: "Nearby, by Bluetooth", hint: kind !== "air" ? "For temperature and humidity sensors only." : btOk ? "This phone reads it while the app is open nearby, and keeps the readings. Android and Chrome only, and not on iPhone yet." : "Not in this browser. Android and Chrome only, and not on iPhone yet.", disabled: !btOk },
@@ -257,10 +279,7 @@ export function AddSensor() {
       </div>,
       <Button
         disabled={!via}
-        onClick={() => {
-          setTrouble(null);
-          setStep(via === "hub" ? (states ? "pick" : "hub") : via === "bluetooth" ? "bluetooth" : "typed");
-        }}
+        onClick={() => dispatch({ t: "connect" })}
       >
         Continue
       </Button>
@@ -292,8 +311,8 @@ export function AddSensor() {
       "Link your home hub",
       <div className="flex flex-col gap-5 px-8 pt-3">
         <p className="body-copy">Your Home Assistant&apos;s address, and a key from it. Both stay on this phone.</p>
-        <Field label="Hub address" placeholder="https://home.example.com" inputMode="url" autoComplete="url" value={hubUrl} onChange={(e) => setHubUrl(e.target.value)} />
-        <Field label="Key (long-lived access token)" type="password" autoComplete="off" value={hubToken} onChange={(e) => setHubToken(e.target.value)} placeholder={hub ? "The saved key" : ""} />
+        <Field label="Hub address" placeholder="https://home.example.com" inputMode="url" autoComplete="url" value={hubUrl} onChange={(e) => set({ hubUrl: e.target.value })} />
+        <Field label="Key (long-lived access token)" type="password" autoComplete="off" value={hubToken} onChange={(e) => set({ hubToken: e.target.value })} placeholder={hub ? "The saved key" : ""} />
         <Hitokoto>In Home Assistant, open your profile, then Security, and make a long-lived access token. Then add this app&apos;s address under Settings › System › Network › CORS allowed origins, so the hub lets it in.</Hitokoto>
         {url && blockedByHttps(url) ? <p className="text-[16px] leading-normal text-ink-soft">{HUB_TROUBLE.address}</p> : null}
         {trouble ? (
@@ -307,10 +326,7 @@ export function AddSensor() {
           {trouble ? "Try again" : "Link the hub"}
         </Button>
         {trouble ? (
-          <button type="button" className="min-h-11 text-[16px] text-ink-soft" onClick={() => {
-              setVia("typed");
-              setStep("typed");
-            }} disabled={!(kind === "air" || kind === "tank")}>
+          <button type="button" className="min-h-11 text-[16px] text-ink-soft" onClick={typeInstead} disabled={!(kind === "air" || kind === "tank")}>
             {kind === "air" || kind === "tank" ? "Type readings instead" : "Not now"}
           </button>
         ) : null}
@@ -335,65 +351,24 @@ export function AddSensor() {
         <>
           <Button onClick={() => hub && void loadStates(hub)}>Try again</Button>
           {kind === "air" || kind === "tank" ? (
-            <button type="button" className="min-h-11 text-[16px] text-ink-soft" onClick={() => {
-              setVia("typed");
-              setStep("typed");
-            }}>
+            <button type="button" className="min-h-11 text-[16px] text-ink-soft" onClick={typeInstead}>
               Type readings instead
             </button>
           ) : null}
         </>
       );
-    const extra = [...values.slice(1), "battery" as const];
     return frame(
       "Which one is it?",
       <div className="flex flex-col gap-5 px-8 pt-3">
-        <ChoiceList
-          legend={VALUE_WORDS[values[0]]}
-          variant="radio"
-          multiple={false}
-          value={entities[values[0]] ? [entities[values[0]]!] : []}
-          onChange={([id]) => setEntities(guessEntities(states, kind, id))}
-          options={main.map((s) => ({ value: s.entity_id, label: nameOf(s), hint: show(values[0], s.entity_id) }))}
-        />
-        {entities[values[0]]
-          ? extra.map((v) => {
-              const opts = candidates(states, v);
-              if (!opts.length) return null;
-              return (
-                <label key={v} className="flex flex-col gap-1">
-                  <span className="text-[16px] text-ink-soft">{VALUE_WORDS[v]} (optional)</span>
-                  <select
-                    value={entities[v] ?? ""}
-                    onChange={(e) => setEntities((x) => ({ ...x, [v]: e.target.value || undefined }))}
-                    className="h-[52px] border-b-[1.5px] border-ink bg-transparent font-mincho text-[17px] text-ink"
-                  >
-                    <option value="">None</option>
-                    {opts.map((s) => (
-                      <option key={s.entity_id} value={s.entity_id}>
-                        {nameOf(s)} · {show(v, s.entity_id)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              );
-            })
-          : null}
-        {entities[values[0]] ? (
-          <div className="rise flex items-center gap-3 border-t border-rule pt-4">
-            <span className="text-[16px] text-ink-soft">Found it. First reading:</span>
-            <span className="font-mincho text-[26px]">{show(values[0], entities[values[0]])}</span>
-            <Seal kind="済" size={26} press />
-          </div>
-        ) : null}
+        <HubPicker states={states} kind={kind} entities={entities} show={show} onEntities={(e) => set({ entities: e })} />
       </div>,
       <Button
         disabled={!entities[values[0]]}
         onClick={() => {
           const sample: Sample = {};
           for (const [k, id] of Object.entries(entities) as [SensorValue | "battery", string][]) sample[k] = valueOf(byId.get(id), k);
-          setFirst(sample);
-          setStep("name");
+          set({ first: sample });
+          go("name");
         }}
       >
         Continue
@@ -421,21 +396,21 @@ export function AddSensor() {
           </span>
           <span className="text-[16px] text-ink-soft">{typeof first.humidity === "number" ? `Humidity ${Math.round(first.humidity)}% · just now` : "just now"}</span>
         </div>,
-        <Button onClick={() => setStep("name")}>Continue</Button>
+        <Button onClick={() => go("name")}>Continue</Button>
       );
     const look = async () => {
-      setNotFound(false);
+      set({ notFound: false });
       try {
         const d = await findSensor();
         if (!d) return;
-        setLooking(true);
-        const stop = await watchSensor(d, (s: AirSample) => setFirst(s));
+        set({ looking: true });
+        const stop = await watchSensor(d, (s: AirSample) => set({ first: s }));
         stop();
-        setDevice(d);
+        set({ device: d });
       } catch {
-        setNotFound(true);
+        set({ notFound: true });
       } finally {
-        setLooking(false);
+        set({ looking: false });
       }
     };
     return frame(
@@ -447,10 +422,7 @@ export function AddSensor() {
       <>
         <Button onClick={() => void look()}>{notFound ? "Try again" : "Look for it"}</Button>
         {notFound ? (
-          <button type="button" className="min-h-11 text-[16px] text-ink-soft" onClick={() => {
-              setVia("typed");
-              setStep("typed");
-            }}>
+          <button type="button" className="min-h-11 text-[16px] text-ink-soft" onClick={typeInstead}>
             Type readings instead
           </button>
         ) : null}
@@ -464,13 +436,13 @@ export function AddSensor() {
       "Which space?",
       <div className="flex flex-col gap-4 px-8 pt-3">
         <p className="body-copy">{kind === "tank" ? "The tank's level and pH go on the rack's own page." : "From a min/max thermometer: the coldest and warmest since you last reset it."}</p>
-        <ChoiceList legend="Space" hideLegend variant="radio" multiple={false} value={spaceId ? [spaceId] : []} onChange={([id]) => setSpaceId(id)} options={fits.map((s) => ({ value: s.id, label: s.name }))} />
+        <ChoiceList legend="Space" hideLegend variant="radio" multiple={false} value={spaceId ? [spaceId] : []} onChange={([id]) => set({ spaceId: id })} options={fits.map((s) => ({ value: s.id, label: s.name }))} />
         {space && kind === "air" ? <ReadingSheet space={space} open={typing} onClose={() => {
-              setTyping(false);
+              set({ typing: false });
               router.replace(`/spaces/${space.id}`);
             }} /> : null}
       </div>,
-      <Button disabled={!space} onClick={() => (kind === "tank" ? router.replace(`/spaces/${space!.id}`) : setTyping(true))}>
+      <Button disabled={!space} onClick={() => (kind === "tank" ? router.replace(`/spaces/${space!.id}`) : set({ typing: true }))}>
         {kind === "tank" ? "Open the rack" : "Add a reading"}
       </Button>
     );
@@ -480,11 +452,11 @@ export function AddSensor() {
     return frame(
       "Which spot is it in?",
       <div className="flex flex-col gap-5 px-8 pt-3">
-        <ChoiceList legend="Space" variant="radio" multiple={false} value={spaceId ? [spaceId] : []} onChange={([id]) => setSpaceId(id)} options={spaces.map((s) => ({ value: s.id, label: s.name }))} />
-        <Field label="Where in it" placeholder="by the tomatoes" value={spot} onChange={(e) => setSpot(e.target.value)} maxLength={40} />
+        <ChoiceList legend="Space" variant="radio" multiple={false} value={spaceId ? [spaceId] : []} onChange={([id]) => set({ spaceId: id })} options={spaces.map((s) => ({ value: s.id, label: s.name }))} />
+        <Field label="Where in it" placeholder="by the tomatoes" value={spot} onChange={(e) => set({ spot: e.target.value })} maxLength={40} />
         {space ? <p className="text-[16px] text-ink-soft">It will show as &ldquo;{spot.trim() ? `${space.name} · ${spot.trim()}` : space.name}&rdquo;.</p> : null}
       </div>,
-      <Button disabled={!space} onClick={() => setStep("place")}>
+      <Button disabled={!space} onClick={() => go("place")}>
         Continue
       </Button>
     );
@@ -509,24 +481,21 @@ export function AddSensor() {
         </ol>
         {r.note ? <p className="text-[16px] leading-normal text-ink-soft">{r.note}</p> : null}
       </div>,
-      <Button disabled={busy} onClick={() => (kind === "air" && sensorTemp !== null ? setStep("calibrate") : void save(0))}>
+      <Button disabled={busy} onClick={() => (kind === "air" && sensorTemp !== null ? go("calibrate") : void save(0))}>
         Placed it
       </Button>
     );
   }
 
   // step === "calibrate" (SN06, optional)
-  const said = toUnits(sensorTemp ?? 0, units);
-  const yours = theirs ?? said;
-  const diff = yours - said;
-  const offsetC = units === "F" ? Math.round(((diff * 5) / 9) * 10) / 10 : diff;
+  const { said, yours, diff, offsetC } = calibration(sensorTemp ?? 0, theirs, units);
   return frame(
     "Does it match your thermometer?",
     <div className="flex flex-col gap-5 px-8 pt-3">
       <p className="body-copy">
         Sensor says {said}°. Yours says
       </p>
-      <Stepper label="Your thermometer" value={yours} display={`${yours}°`} onChange={setTheirs} min={said - 10} max={said + 10} />
+      <Stepper label="Your thermometer" value={yours} display={`${yours}°`} onChange={(n) => set({ theirs: n })} min={said - 10} max={said + 10} />
       <p className="text-[16px] text-ink-soft">{diff === 0 ? "They match. Nothing to change." : `We'll ${diff < 0 ? "take" : "add"} ${Math.abs(diff)}° ${diff < 0 ? "off" : "to"} its readings from now on.`}</p>
     </div>,
     <>
