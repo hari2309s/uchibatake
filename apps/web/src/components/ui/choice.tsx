@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { useId, useRef } from "react";
 import { cn } from "./cn";
 
 interface ChoiceOption<V extends string = string> {
@@ -166,19 +166,44 @@ export function Switch({ checked, onChange, label }: { checked: boolean; onChang
   );
 }
 
-/** Underlined tabs (A 03: one tab per space). */
-export function Tabs<V extends string>({ label, tabs, value, onChange }: { label: string; tabs: { value: V; label: string }[]; value: V; onChange: (v: V) => void }) {
+/** The id of a tab in a `Tabs` strip whose panel is `panelId` (for the panel's aria-labelledby). */
+export const tabId = (panelId: string, value: string) => `${panelId}-tab-${value}`;
+
+/**
+ * Underlined tabs (A 03: one tab per space). One stop for Tab; the arrow keys (and Home, End) move
+ * between tabs and show each as they go. The panel they control (when there is one) is the caller's:
+ * `<div role="tabpanel" id={panelId} aria-labelledby={tabId(panelId, value)}>`.
+ */
+export function Tabs<V extends string>({ label, tabs, value, onChange, panelId }: { label: string; tabs: { value: V; label: string }[]; value: V; onChange: (v: V) => void; panelId?: string }) {
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const move = (e: React.KeyboardEvent, i: number) => {
+    const last = tabs.length - 1;
+    const to = e.key === "ArrowRight" ? (i === last ? 0 : i + 1) : e.key === "ArrowLeft" ? (i === 0 ? last : i - 1) : e.key === "Home" ? 0 : e.key === "End" ? last : null;
+    if (to === null) return;
+    e.preventDefault();
+    onChange(tabs[to].value);
+    refs.current[to]?.focus();
+  };
+  // If the value matches no tab, the first one is the tab stop, so the strip is never skipped.
+  const stop = Math.max(0, tabs.findIndex((t) => t.value === value));
   return (
     <div role="tablist" aria-label={label} className="flex gap-6 overflow-x-auto border-b border-rule">
-      {tabs.map((t) => {
+      {tabs.map((t, i) => {
         const on = t.value === value;
         return (
           <button
             key={t.value}
+            ref={(el) => {
+              refs.current[i] = el;
+            }}
+            id={panelId ? tabId(panelId, t.value) : undefined}
             role="tab"
             type="button"
             aria-selected={on}
+            aria-controls={panelId}
+            tabIndex={i === stop ? 0 : -1}
             onClick={() => onChange(t.value)}
+            onKeyDown={(e) => move(e, i)}
             className={cn("-mb-px flex h-[46px] flex-none items-center border-b-2 px-1 text-[17px] transition-colors duration-300", on ? "border-ink font-bold" : "border-transparent text-ink-soft")}
           >
             {t.label}
