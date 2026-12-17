@@ -1,6 +1,6 @@
 import { getMeta, rowTable, setMeta, type FieldDB, type SyncedTable } from "./db";
 import type { Role, Row } from "@uchibatake/core/types";
-import { keepOwnFields, shared, SHARED_TABLES, type SharedTable } from "@uchibatake/core/merge";
+import { canonical, keepOwnFields, shared, SHARED_TABLES, type SharedTable } from "@uchibatake/core/merge";
 import { isRowOf } from "@uchibatake/core/row-shape";
 import { tooOld } from "@uchibatake/core/compact";
 import { dropNotes, goneFor } from "./compact";
@@ -339,7 +339,14 @@ export class SyncEngine {
           if (list) list.push(r);
           else byTable.set(r.tbl, [r]);
         }
-      await this.db.transaction("rw", [...SHARED_TABLES.map((t) => this.table(t)), this.db.gone], async () => {
+      if (!byTable.size) {
+        const tail = rows[rows.length - 1];
+        last = after = { ts: tail.server_updated_at, id: tail.id };
+        if (rows.length < this.limits.pullPage) break;
+        continue;
+      }
+      // Only the tables this page touches: screens watching the others aren't woken.
+      await this.db.transaction("rw", [...[...byTable.keys()].map((t) => this.table(t)), this.db.gone], async () => {
         const now = Date.now();
         for (const [t, list] of byTable) {
           const table = this.table(t);
@@ -360,6 +367,9 @@ export class SyncEngine {
                 return;
               }
               if (row.household_id !== household || tooOld(t, row, now)) return;
+              // The same version this phone already has (its own push, read again by the rewound cursor):
+              // nothing to write, so nothing watching it re-reads.
+              if (local && local.dirty !== 1 && local.updated_at === r.updated_at && canonical(shared(t, local)) === canonical(shared(t, row))) return;
               incoming.push(row);
               // Only a new row or a newer version counts as news (the rewound cursor re-reads a few seconds).
               if (!local || local.updated_at < r.updated_at) this.moved++;

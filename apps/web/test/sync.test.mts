@@ -125,6 +125,25 @@ test("sync: a full shared field: what would grow it waits here, the rest goes, a
   assert.equal((await a.db.spaces.get("sill"))!.name, "Kitchen sill", "the family's changes still come");
 });
 
+test("sync: a pull doesn't write back what this phone just pushed", async () => {
+  const server = new FakeServer();
+  const a = await phone(server);
+  await create(a.db.spaces, space("balc") as unknown as New<Space>, "h");
+  let puts = 0;
+  const real = a.db.spaces.bulkPut.bind(a.db.spaces);
+  a.db.spaces.bulkPut = ((...args: Parameters<typeof real>) => (puts++, real(...args))) as typeof real;
+  await a.engine.sync();
+  await a.engine.sync();
+  assert.equal(puts, 0, "its own rows, read again, aren't rewritten");
+  const b = await phone(server);
+  await b.engine.sync();
+  await update(b.db.spaces, "balc", { name: "The long balcony" });
+  await b.engine.sync();
+  await a.engine.sync();
+  assert.equal(puts, 1, "a newer version from the family is written");
+  assert.equal((await a.db.spaces.get("balc"))!.name, "The long balcony");
+});
+
 test("sync: offline is a calm note, and nothing is lost", async () => {
   const server = new FakeServer();
   server.offline = true;
