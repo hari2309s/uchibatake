@@ -151,6 +151,8 @@ export interface Task extends Row {
   source: "rule" | "weather" | "user";
   /** Stable key for rule-made tasks, so a rule never adds the same job twice. */
   rule_key: string | null;
+  /** A forecast job's temperature in °C (its text says it in °C): each phone shows it in its own unit. */
+  temp_c?: number | null;
   /**
    * Kept by the database itself (never set by hand, never shared): the day an open job is
    * due (its snooze if later), or absent once it's done or skipped. Lets "today's jobs"

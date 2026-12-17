@@ -46,6 +46,13 @@ export const toUnits = (c: number, units: "C" | "F" | undefined) => Math.round(u
 /** A temperature with a real minus sign: "−2°". */
 export const deg = (c: number, units: "C" | "F" | undefined) => `${String(toUnits(c, units)).replace("-", "−")}°`;
 
+/**
+ * A forecast job's text in this phone's units. The job says its temperature in °C ("down to −2°")
+ * and keeps the value (`temp_c`): a family shares its jobs, and not everyone reads Celsius. A
+ * phone on an older build still reads the °C text; a job without the value is as it was written.
+ */
+export const inUnits = (text: string, units: "C" | "F" | undefined, tempC?: number | null) => (typeof tempC === "number" && units === "F" ? text.split(deg(tempC, "C")).join(deg(tempC, units)) : text);
+
 export type SkyKind = "sun" | "moon" | "some-sun" | "some-moon" | "cloud" | "fog" | "drizzle" | "rain" | "snow" | "storm";
 
 /** Which sky to draw for a WMO weather code (the same groups as weatherWords). */

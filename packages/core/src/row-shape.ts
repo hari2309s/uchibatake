@@ -110,6 +110,7 @@ const tasks: Shape<Task> = {
   skipped_at: "number?",
   source: ["rule", "weather", "user"],
   rule_key: "string?",
+  temp_c: opt("number?"),
   open_due: opt("string"),
 };
 

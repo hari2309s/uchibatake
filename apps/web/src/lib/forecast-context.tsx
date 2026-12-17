@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect } from "react";
 import { getMeta, setMeta } from "./data/db";
-import { useHousehold, useSettings } from "./data/hooks";
+import { useHousehold } from "./data/hooks";
 import { useData } from "./data/provider";
 import { useForecast, type ForecastState } from "./forecast";
 import { useToday } from "./use-today";
@@ -18,7 +18,6 @@ export function ForecastProvider({ children }: { children: React.ReactNode }) {
   const { db, session, householdId } = useData();
   const household = useHousehold();
   const today = useToday();
-  const settings = useSettings();
   const raw = useForecast(db, household?.area ?? null);
   // A kept forecast from an earlier day: drop the days that have passed, so "today" is today (offline after midnight).
   const days = raw.forecast && today ? raw.forecast.days.filter((d) => d.date >= today) : [];
@@ -33,7 +32,7 @@ export function ForecastProvider({ children }: { children: React.ReactNode }) {
     let cancelled = false;
     (async () => {
       if ((await getMeta<string>(db, "forecastAppliedAt")) === `${f.at}:${today}` || cancelled) return;
-      await applyForecast(db, f, householdId, today, settings?.units);
+      await applyForecast(db, f, householdId, today);
       await setMeta(db, "forecastAppliedAt", `${f.at}:${today}`);
     })().catch(() => {
       // Rules are applied again with the next forecast; nothing to show the family.
