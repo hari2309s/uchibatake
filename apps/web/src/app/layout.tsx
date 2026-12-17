@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { fontClasses } from "./fonts";
-import { ServiceWorker } from "@/components/app/sw";
 import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
@@ -27,7 +26,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="washi min-h-dvh antialiased">
         {children}
-        <ServiceWorker />
       </body>
     </html>
   );
