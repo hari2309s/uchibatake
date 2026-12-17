@@ -220,6 +220,23 @@ reset role; set role service_role;
 select t.ok((select count(*) from public.uchi_push_due('2026-12-09 08:05+01', 60)) = 1, 'the note is due just after its time, in the phone''s time zone');
 select t.ok((select count(*) from public.uchi_push_due('2026-12-09 07:55+01', 60)) = 0, 'not before its time');
 select t.ok((select count(*) from public.uchi_push_due('2026-12-09 09:30+01', 60)) = 0, 'not after the catch-up window');
+update public.uchi_push set tz = 'Not/A_Zone';
+select t.ok((select tz from public.uchi_push) = 'UTC', 'a time zone the server doesn''t know is kept as UTC');
+select t.ok((select count(*) from public.uchi_push_due('2026-12-09 08:05+00', 60)) = 1, 'and its note comes at that time in UTC');
+update public.uchi_push set tz = 'Europe/Amsterdam';
+-- A zone saved earlier that the server no longer knows (tzdata upgrades drop old names): that phone counts as UTC, everyone else's note still comes.
+reset role;
+alter table public.uchi_push disable trigger uchi_push_tz;
+update public.uchi_push set tz = 'Gone/Zone';
+alter table public.uchi_push enable trigger uchi_push_tz;
+set role service_role;
+select t.ok((select count(*) from public.uchi_push_due('2026-12-09 08:05+00', 60)) = 1, 'a zone the server stopped knowing counts as UTC, and the run still works');
+reset role;
+alter table public.uchi_push disable trigger uchi_push_tz;
+update public.uchi_push set tz = 'Europe/Amsterdam';
+alter table public.uchi_push enable trigger uchi_push_tz;
+set role service_role;
+select t.ok((select prosrc from pg_proc where proname = 'uchi_push_due') not like '%pg_timezone_names%', 'finding who''s due doesn''t rebuild the list of time zones');
 update public.uchi_push set last_sent_on = '2026-12-09';
 select t.ok((select count(*) from public.uchi_push_due('2026-12-09 08:20+01', 60)) = 0, 'once a day');
 -- Once a week: only on its local day (2026-12-09 is a Wednesday, dow 3).
