@@ -3,12 +3,11 @@
 import { useState } from "react";
 import { Enso } from "@/components/ui/enso";
 import { Sheet } from "@/components/ui/sheet";
-import { getMeta, setMeta } from "@/lib/data/db";
-import { usePlantings } from "@/lib/data/hooks";
+import { setMeta } from "@/lib/data/db";
+import { usePlantings, useMeta } from "@/lib/data/hooks";
 import { useData } from "@/lib/data/provider";
 import { AUTH_CONFIGURED } from "@/lib/supabase";
 import { numberWord } from "@uchibatake/core/words";
-import { useLiveQuery } from "dexie-react-hooks";
 import { EmailSheet, GoogleButton } from "./sign-in-actions";
 import { useOfflineMode } from "@/lib/offline-mode";
 
@@ -22,7 +21,7 @@ const DISMISSED = "saveFieldDismissedAt";
 export function SaveFieldSheet() {
   const { db, session } = useData();
   const plantings = usePlantings();
-  const dismissed = useLiveQuery(() => getMeta<number>(db, DISMISSED), [db], 0);
+  const dismissed = useMeta<number>(DISMISSED, 0);
   const [emailOpen, setEmailOpen] = useState(false);
   const growing = plantings?.filter((p) => p.status === "growing").length ?? 0;
   // Offline mode (the one-time licence): no account to save to.

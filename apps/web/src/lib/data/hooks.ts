@@ -5,9 +5,10 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { getSettings, live } from "./repo";
 import { tasksForDay } from "@uchibatake/core/queries";
 import { parseIsoDate } from "@uchibatake/core/dates";
+import { getOwnKey, type OwnKey } from "../own-key";
 import { useData } from "./provider";
 import type { FieldDB } from "./db";
-import type { FishStock, Harvest, Household, JournalEntry, Member, Planting, Reading, Reminder, Seed, Sensor, SensorHour, Settings, Space, Task, WaterCheck } from "@uchibatake/core/types";
+import type { FishStock, Harvest, Household, JournalEntry, Member, Notice, Planting, Reading, Reminder, Seed, Sensor, SensorHour, Settings, Space, Task, WaterCheck } from "@uchibatake/core/types";
 
 /**
  * useLiveQuery that starts from the last result for the same query on this
@@ -168,4 +169,34 @@ export function useReminders(): Reminder[] | undefined {
 export function useSettings(): Settings | undefined {
   const { db } = useData();
   return useCached(db, "settings", () => getSettings(db), [db]);
+}
+
+/** A value this phone keeps (meta), live; undefined while it's read (or `initial`, when given). */
+export function useMeta<T>(key: string, initial?: T): T | undefined {
+  const { db } = useData();
+  return useLiveQuery(async () => (await db.meta.get(key))?.value as T | undefined, [db, key], initial);
+}
+
+/**
+ * A journal page, or null when there's none; undefined while it's read. A deleted page comes back
+ * as it is (deleted_at set): its screen says it's gone, and an edit open on it isn't mistaken for a new page.
+ */
+export function useJournalEntry(id: string | null): JournalEntry | null | undefined {
+  const { db } = useData();
+  return useLiveQuery(async () => (id ? ((await db.journal_entries.get(id)) ?? null) : null), [db, id]);
+}
+
+/** A notice, or null when there's none (or it was deleted); undefined while it's read. */
+export function useNotice(id: string): Notice | null | undefined {
+  const { db } = useData();
+  return useLiveQuery(async () => {
+    const n = await db.notices.get(id);
+    return n && !n.deleted_at ? n : null;
+  }, [db, id]);
+}
+
+/** The family's own AI key on this phone (photo check), or null; undefined while it's read. */
+export function useOwnKey(): OwnKey | null | undefined {
+  const { db } = useData();
+  return useLiveQuery(() => getOwnKey(db), [db]);
 }

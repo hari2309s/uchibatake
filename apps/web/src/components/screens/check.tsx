@@ -9,9 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Chips } from "@/components/ui/choice";
 import { InkDropLoader } from "@/components/ui/enso";
 import { PermissionPage } from "@/components/ui/permission";
-import { useLiveQuery } from "dexie-react-hooks";
-import { getMeta, setMeta } from "@/lib/data/db";
-import { usePlanting, useSpace } from "@/lib/data/hooks";
+import { setMeta } from "@/lib/data/db";
+import { usePlanting, useSpace, useMeta, useOwnKey } from "@/lib/data/hooks";
 import { useData } from "@/lib/data/provider";
 import { addTask } from "@/lib/data/repo";
 import { addDays, formatDay } from "@uchibatake/core/dates";
@@ -19,7 +18,7 @@ import { diagnose, shrink, SYMPTOMS, type Diagnosis, type Symptom } from "@/lib/
 import { useToday } from "@/lib/use-today";
 import { plantName } from "./parts";
 import Link from "next/link";
-import { destination, getOwnKey, type OwnKey } from "@/lib/own-key";
+import { destination, type OwnKey } from "@/lib/own-key";
 
 const NUMERALS = ["一", "二", "三", "四"];
 
@@ -42,8 +41,7 @@ function Corners() {
  * straight from this phone (we run no AI); without one, what they see narrows the same list.
  */
 export function CheckPlant({ id }: { id: string }) {
-  const { db } = useData();
-  const own = useLiveQuery(() => getOwnKey(db), [db]);
+  const own = useOwnKey();
   if (own === undefined) return <PageLoader back={{ href: `/plants/${id}`, label: "Back" }} />;
   return <CheckPlantFlow id={id} own={own} />;
 }
@@ -64,7 +62,7 @@ function CheckPlantFlow({ id, own }: { id: string; own: OwnKey | null }) {
   const [added, setAdded] = useState<string | null>(null);
   const [photoNote, setPhotoNote] = useState<string | null>(null);
   // Known up front, so the camera can open straight from the tap (iOS needs the click inside the tap).
-  const cameraAsked = useLiveQuery(() => getMeta<boolean>(db, "cameraAsked"), [db]);
+  const cameraAsked = useMeta<boolean>("cameraAsked");
   if (p === null) return <BackBar href="/spaces" label="Spaces" />;
   if (!p || !today) return <PageLoader back={{ href: "/spaces", label: "Spaces" }} />;
   const crop = p.crop_id ? cropById(p.crop_id) : undefined;

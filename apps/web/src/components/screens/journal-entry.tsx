@@ -11,11 +11,10 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
 import { remove } from "@/lib/data/repo";
-import { useLiveQuery } from "dexie-react-hooks";
 import { Avatar } from "@/components/ui/avatar";
 import { BackBar } from "@/components/ui/bars";
 import { Seal } from "@/components/ui/seal";
-import { useMembers, usePlantings, useSpaces } from "@/lib/data/hooks";
+import { useMembers, usePlantings, useSpaces, useJournalEntry } from "@/lib/data/hooks";
 import { useData } from "@/lib/data/provider";
 import { longDate, plantName } from "./parts";
 
@@ -24,7 +23,7 @@ export function JournalEntryView({ id, editing: fromRoute = false }: { id: strin
   const [editing, setEditing] = useState(fromRoute);
   const { db } = useData();
   const router = useRouter();
-  const entry = useLiveQuery(async () => (await db.journal_entries.get(id)) ?? null, [db, id]);
+  const entry = useJournalEntry(id);
   const members = useMembers();
   const plantings = usePlantings();
   const spaces = useSpaces();

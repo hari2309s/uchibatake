@@ -3,14 +3,13 @@
 import { deletePhotos, savePhotos } from "@/lib/photos";
 import { PhotoPicker, type PickedPhoto } from "@/components/ui/photo-picker";
 import { microseasonFor } from "@uchibatake/content";
-import { useLiveQuery } from "dexie-react-hooks";
 import { useState } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
 import { Seal, SEAL_NAMES, type SealKind } from "@/components/ui/seal";
 import { Sheet } from "@/components/ui/sheet";
-import { useMembers, usePlantings, useSpaces } from "@/lib/data/hooks";
+import { useMembers, usePlantings, useSpaces, useJournalEntry } from "@/lib/data/hooks";
 import { meOf } from "@/lib/data/me";
 import { useData } from "@/lib/data/provider";
 import { addJournalEntry, newId, update } from "@/lib/data/repo";
@@ -37,7 +36,7 @@ function JournalForm({ id, onDone }: { id?: string; onDone: () => void }) {
   const members = useMembers();
   const plantings = usePlantings();
   const spaces = useSpaces();
-  const existing = useLiveQuery(async () => (id ? ((await db.journal_entries.get(id)) ?? null) : null), [db, id]);
+  const existing = useJournalEntry(id ?? null);
   const [draft, setDraft] = useState<{ writer?: string; text?: string; seal?: SealKind | null; plants?: string[]; places?: string[]; photos?: PickedPhoto[] } | null>(null);
   const [saving, setSaving] = useState(false);
   const [tagging, setTagging] = useState(false);

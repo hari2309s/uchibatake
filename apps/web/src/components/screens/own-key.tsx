@@ -1,13 +1,13 @@
 "use client";
 
-import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useState } from "react";
 import { BackBar } from "@/components/ui/bars";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { PageLoader } from "@/components/ui/page-loader";
 import { useData } from "@/lib/data/provider";
-import { forgetOwnKey, getOwnKey, listModels, OLLAMA_URL, PROVIDER, PROVIDERS, saveOwnKey, setOwnModel, type OwnKey, type Provider, type SaveResult } from "@/lib/own-key";
+import { forgetOwnKey, listModels, OLLAMA_URL, PROVIDER, PROVIDERS, saveOwnKey, setOwnModel, type OwnKey, type Provider, type SaveResult } from "@/lib/own-key";
+import { useOwnKey } from "@/lib/data/hooks";
 
 const WORDS: Record<Exclude<SaveResult, "saved">, (name: string) => string> = {
   "wrong-key": (name) => `${name} didn't recognise that key. Check it and try again.`,
@@ -21,8 +21,7 @@ const select = "h-11 w-full border-b border-rule bg-transparent text-[17px] text
 
 /** The plant photo check with the family's own AI: a provider's key, or Ollama on their own computer. Kept on this phone, used only from it. */
 export function OwnKeyView() {
-  const { db } = useData();
-  const own = useLiveQuery(() => getOwnKey(db), [db]);
+  const own = useOwnKey();
   if (own === undefined) return <PageLoader back={{ href: "/settings", label: "Settings" }} />;
   return (
     <div className="pb-10">
