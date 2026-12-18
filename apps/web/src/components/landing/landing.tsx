@@ -10,6 +10,7 @@ import { ConsentNote } from "@/components/app/consent-note";
 import { Faq, Pricing } from "./pricing";
 import { Family, GrowAllYear, NotGrowingYet, PhotoCheck, Season, Today, Where } from "./sections";
 import { DemoLink, Logo, Phone, Ring, h2, rise, section, useDark, useReveal, useSeen } from "./shared";
+import { YourTown } from "./town";
 
 /*
  * The marketing page (Uchibatake-Landing, L00–L12). Its own page: the app
@@ -40,6 +41,7 @@ export function Landing() {
         </a>
         <nav aria-label="Main" className="flex flex-wrap gap-x-[22px] gap-y-1 text-[16px]">
           {[
+            ["#your-town", "Your town"],
             ["#where", "Where you grow"],
             ["#season", "Seasons"],
             ["#family", "Family"],
@@ -110,7 +112,7 @@ export function Landing() {
                 </div>
               </div>
               <div className="flex items-center gap-3.5 border border-rule bg-card px-3.5 py-3">
-                <svg width="56" height="56" viewBox="0 0 100 100" aria-hidden>
+                <svg width="56" height="56" viewBox="0 0 100 100" aria-hidden className="ink">
                   <path data-draw="" pathLength={1} style={{ "--delay": "200ms" } as React.CSSProperties} d="M56 10 A40 40 0 1 1 30 16" fill="none" stroke="var(--ink)" strokeWidth="7" strokeLinecap="round" />
                 </svg>
                 <span className="flex flex-col leading-[1.35]">
@@ -130,6 +132,7 @@ export function Landing() {
           </div>
         </section>
 
+        <YourTown />
         <Where />
         <Today />
         <Season />
@@ -192,7 +195,7 @@ export function Landing() {
 
         {/* L11 Final CTA */}
         <section id="demo" className="mx-auto flex max-w-[1280px] flex-col items-center gap-7 border-t border-rule px-[clamp(20px,4vw,48px)] py-[clamp(72px,9vw,136px)] text-center">
-          <svg width="72" height="72" viewBox="0 0 100 100" aria-hidden>
+          <svg width="72" height="72" viewBox="0 0 100 100" aria-hidden className="ink">
             <path data-draw="" pathLength={1} d="M58 12 A40 40 0 1 1 24 24" fill="none" stroke="var(--ink)" strokeWidth="6" strokeLinecap="round" />
           </svg>
           <h2 {...rise(0)} className="max-w-[18em] font-mincho text-[clamp(30px,3.6vw,48px)] font-medium leading-[1.2] text-balance">

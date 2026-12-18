@@ -43,7 +43,7 @@ export function Enso({ value, size = 52, closed = false, label, className, draw 
       role={label ? "img" : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}
-      className={cn("block flex-none", className)}
+      className={cn("ink block flex-none", className)}
     >
       <circle cx="26" cy="26" r={r} fill="none" stroke="var(--ink)" strokeWidth={weight} strokeLinecap="round" transform="rotate(-80 26 26)" style={stroke(dash, 0)} />
       {second ? <circle cx="26.6" cy="25.4" r="19" fill="none" stroke="var(--ink)" strokeWidth={weight * 0.27} strokeLinecap="round" transform="rotate(-68 26 26)" opacity=".45" style={stroke(dash * 0.82, 260)} /> : null}
@@ -54,7 +54,7 @@ export function Enso({ value, size = 52, closed = false, label, className, draw 
 /** Broken ensō (15d error): two brush arcs that don't meet. */
 export function BrokenEnso({ size = 180, className }: { size?: number; className?: string }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 180 180" aria-hidden className={cn("block", className)}>
+    <svg width={size} height={size} viewBox="0 0 180 180" aria-hidden className={cn("ink block", className)}>
       <circle cx="90" cy="90" r="70" fill="none" stroke="var(--ink)" strokeWidth="7" strokeLinecap="round" transform="rotate(-80 90 90)" style={brushDraw(150, 2 * Math.PI * 70, 100, 1000)} />
       <circle cx="93" cy="94" r="70" fill="none" stroke="var(--ink)" strokeWidth="7" strokeLinecap="round" transform="rotate(80 90 90)" style={brushDraw(180, 2 * Math.PI * 70, 700, 1000)} />
     </svg>
@@ -71,7 +71,7 @@ export function InkDropLoader({ label = "Loading", className }: { label?: string
     <div role="status" aria-label={label} className={cn("relative h-[150px] w-[150px]", className)}>
       <span className="absolute inset-[30px] rounded-full border-[1.5px] border-ink" style={{ animation: "inkdrop 2.4s ease-out infinite" }} />
       <span className="absolute inset-[30px] rounded-full border-[1.5px] border-ink" style={{ animation: "inkdrop 2.4s 1.2s ease-out infinite" }} />
-      <svg width="150" height="150" className="absolute inset-0" aria-hidden>
+      <svg width="150" height="150" className="ink absolute inset-0" aria-hidden>
         <circle
           cx="75"
           cy="75"
