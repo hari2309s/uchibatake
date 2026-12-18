@@ -21,6 +21,7 @@ import { addDays, isoDate } from "@uchibatake/core/dates";
 import { closedAppNote } from "@uchibatake/core/notes";
 import type { Household, Notice, Planting, Settings, Task } from "@uchibatake/core/types";
 import { pageFor } from "../routes";
+import { cachesToDrop, keptBuilds, keptByEarlierBuild, pagesCache, staticCache } from "./caches";
 import { HOUSEHOLDS_STORE, META_STORE, NOTES_SENT_KEY, NOTICES_STORE, OPEN_DUE_INDEX, PLANTINGS_STORE, SETTINGS_KEY, STATE_CACHE, STATE_URL, TASKS_STORE } from "./shared";
 
 declare const self: ServiceWorkerGlobalScope;
@@ -29,8 +30,8 @@ declare const __APP_PAGES__: string[];
 
 const APP_PAGES: readonly string[] = __APP_PAGES__;
 const BUILD = new URL(self.location.href).searchParams.get("build") || "dev";
-const PAGES = `uchibatake-pages-${BUILD}`;
-const STATIC = `uchibatake-static-${BUILD}`;
+const PAGES = pagesCache(BUILD);
+const STATIC = staticCache(BUILD);
 const BUILDS_URL = "/__sw-builds";
 
 /** The fixed files a page uses: its scripts and styles, and the fonts it preloads (Link header). */
@@ -115,15 +116,14 @@ self.addEventListener("activate", (event) => {
       // Open tabs reload onto this build when it takes over. Until they have, they may still load code
       // they haven't used yet (the demo, sign-in), so the previous build's files stay; older ones go.
       const state = await caches.open(STATE_CACHE);
-      const known: string[] = await state
+      const known: unknown = await state
         .match(BUILDS_URL)
         .then((r) => (r ? r.json() : []))
         .catch(() => []);
-      const builds = [...known.filter((b) => b !== BUILD), BUILD].slice(-2);
+      const builds = keptBuilds(known, BUILD);
       await state.put(BUILDS_URL, new Response(JSON.stringify(builds)));
-      const keep = [PAGES, STATE_CACHE, ...builds.map((b) => `uchibatake-static-${b}`)];
       // (Also the shared file cache of earlier versions of this worker, which was never cleared.)
-      for (const k of await caches.keys()) if (k.startsWith("uchibatake-") && !keep.includes(k)) await caches.delete(k);
+      for (const k of cachesToDrop(await caches.keys(), BUILD, builds, STATE_CACHE)) await caches.delete(k);
       await self.clients.claim();
     })()
   );
@@ -133,20 +133,6 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("message", (event) => {
   if (event.data === "skip-waiting") void self.skipWaiting();
 });
-
-/**
- * A file the previous build kept (activate leaves its cache for tabs still open on it): those tabs
- * ask for that build's code, which this build's cache doesn't have and the server may no longer
- * serve.
- */
-async function keptByEarlierBuild(req: Request): Promise<Response | undefined> {
-  for (const name of await caches.keys()) {
-    if (!name.startsWith("uchibatake-static-") || name === STATIC) continue;
-    const hit = await (await caches.open(name)).match(req, { ignoreSearch: true });
-    if (hit) return hit;
-  }
-  return undefined;
-}
 
 self.addEventListener("fetch", (event) => {
   const req = event.request;
@@ -163,7 +149,7 @@ self.addEventListener("fetch", (event) => {
         // Code files are named by their content, so one an earlier build kept is the same file: this
         // build keeps its own copy (the earlier cache goes at the next update). Icons aren't, so
         // they always come fresh.
-        const earlier = url.pathname.startsWith("/_next/static/") ? await keptByEarlierBuild(req) : undefined;
+        const earlier = url.pathname.startsWith("/_next/static/") ? await keptByEarlierBuild(caches, BUILD, req) : undefined;
         if (earlier) {
           void c.put(req, earlier.clone());
           return earlier;
