@@ -103,6 +103,12 @@
   color: var(--ink);
 }
 
+/* Ink drawings and ensō are drawn with a brush, not a vector pen (the #sumi filter in layout.tsx). */
+.ink,
+svg[aria-label^="Ink drawing"] {
+  filter: url(#sumi);
+}
+
 /* clip (not hidden) so no scroll container is created and sticky nav keeps working. */
 html {
   -webkit-text-size-adjust: 100%;
