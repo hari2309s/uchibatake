@@ -108,7 +108,9 @@ export function useForecast(db: FieldDB, area: { lat: number; lon: number } | nu
       window.removeEventListener("online", on);
       window.removeEventListener("offline", off);
     };
-  }, [db, area?.lat, area?.lon, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+    // Keyed by the place's numbers, not the object: a new object for the same place doesn't refetch.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [db, area?.lat, area?.lon, tick]);
 
   // Only this area's forecast: after the place changes (or is cleared), the old one isn't shown.
   const mine = f && area && f.lat === roughArea(area.lat, area.lon).lat && f.lon === roughArea(area.lat, area.lon).lon ? f : null;

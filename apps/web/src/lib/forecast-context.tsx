@@ -46,7 +46,9 @@ export function ForecastProvider({ children }: { children: React.ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [at, db, householdId, today, session.kind]); // eslint-disable-line react-hooks/exhaustive-deps
+    // Keyed by the forecast's time, not the object: the same forecast read again is applied once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [at, db, householdId, today, session.kind]);
 
   // The fish's daily jobs need no forecast: feeding goes by the water's own temperature.
   useEffect(() => {
