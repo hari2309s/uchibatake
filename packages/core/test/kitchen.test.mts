@@ -1,5 +1,5 @@
 import { assert, test } from "./t.mts";
-import { fromRecipeLine, growCard, listView, matchCrop, newRows, parseItem, parseList, sameItem } from "../src/kitchen.ts";
+import { fromRecipeLine, growCard, listView, matchCrop, newRows, parseItem, parseList, plentyNow, sameItem } from "../src/kitchen.ts";
 import type { ListItem } from "../src/types.ts";
 import { planting, space } from "./make.mts";
 
@@ -103,4 +103,20 @@ test("kitchen: something you could grow, only when every check passes (K04)", ()
   assert.equal(growCard(basil, [], [sill], "2026-12-17", null), null);
   // Not a catalogue crop: never.
   assert.equal(growCard(bought("rice", ["2026-10-01", "2026-11-01", "2026-12-01"]), [], [sill], "2026-12-17", place), null);
+});
+
+test("kitchen: lots of one thing this week takes it off the shop list, on the family's word (K05)", () => {
+  const balcony = space("balc", { name: "Balcony pots" });
+  // Courgettes started yesterday: the crop data says they aren't ready, but the family says there are lots.
+  const courgettes = planting("c", { crop_id: "courgette", space_id: "balc", started_on: "2026-08-09" });
+  const mark = (id: string, added_on: string, over: Partial<ListItem> = {}) => item(id, { kind: "plenty", name: "Courgette", crop_id: "courgette", added_on, created_at: Number(id.slice(1)), ...over });
+  const shop = item("courgettes", { crop_id: "courgette" });
+  assert.deepEqual(plentyNow([mark("p1", "2026-08-03"), mark("p2", "2026-08-10")], "2026-08-10").map((i) => i.id), ["p2"], "the newest mark per crop");
+  assert.equal(plentyNow([mark("p1", "2026-08-03")], "2026-08-10").length, 0, "a week on, it lapses");
+  assert.equal(plentyNow([mark("p1", "2026-08-10", { cleared_at: 5 })], "2026-08-10").length, 0, "taken back");
+  const view = listView([shop, mark("p2", "2026-08-10")], [courgettes], [balcony], "2026-08-10", null);
+  assert.deepEqual(view.field.map((x) => [x.item.id, x.match.space?.id, x.match.readyInDays]), [["courgettes", "balc", 0]]);
+  assert.equal(view.shop.length, 0);
+  // Not growing any more: their word has nothing to stand on, so it stays a shop thing.
+  assert.equal(listView([shop, mark("p2", "2026-08-10")], [{ ...courgettes, status: "ended" }], [balcony], "2026-08-10", null).shop.length, 1);
 });

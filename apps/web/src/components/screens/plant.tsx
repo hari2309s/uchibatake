@@ -22,6 +22,7 @@ import { growthStatus } from "@uchibatake/core/growth";
 import { plantStory } from "@uchibatake/core/story";
 import { isIndoors } from "@uchibatake/core/space-words";
 import { useToday } from "@/lib/use-today";
+import { LotsOfThese } from "@/components/kitchen/list";
 import { HarvestSheet } from "./harvest-sheet";
 import { plantName, Section, shortDate } from "./parts";
 
@@ -148,6 +149,7 @@ export function PlantDetail({ id, editing: fromRoute = false }: { id: string; ed
       ) : null}
       {p.status === "growing" ? (
         <div className="rise flex flex-wrap justify-center gap-x-6 px-8 pt-6" style={{ "--i": 5 } as React.CSSProperties}>
+          {crop ? <LotsOfThese cropId={crop.id} name={crop.name} className="tap flex min-h-11 items-center text-[16px] text-ink-soft underline underline-offset-4" /> : null}
           <Link href={`/plants/${p.id}/check`} className="tap flex min-h-11 items-center text-[16px] text-ink-soft underline underline-offset-4">
             Something looks wrong?
           </Link>
