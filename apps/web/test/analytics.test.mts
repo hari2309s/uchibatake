@@ -1,5 +1,17 @@
 import { assert, test } from "./t.mts";
-import { cleanUrl, prepareEvent } from "../src/lib/analytics.ts";
+import { cleanUrl, errorKind, prepareEvent } from "../src/lib/analytics.ts";
+
+test("app_error: the error's type and the server's id, never its message", () => {
+  const e = Object.assign(new TypeError("Cannot read 'Rosie's tomato notes'"), { digest: "2915487365" });
+  assert.deepEqual(errorKind(e, false), { error: "TypeError", digest: "2915487365", whole_app: false });
+  assert.equal(JSON.stringify(errorKind(e, true)).includes("tomato"), false);
+  // A made-up name or id that could carry words is replaced.
+  assert.deepEqual(errorKind({ name: "Error: Ida's balcony at Ferdinand Bolstraat", digest: "a b" }, true), { error: "Error", digest: null, whole_app: true });
+  assert.deepEqual(errorKind({ name: "Rosie" }, false).error, "Error", "a one-word name that isn't a known type");
+  assert.deepEqual(errorKind({}, false), { error: "Error", digest: null, whole_app: false });
+  // Anything may be thrown.
+  for (const thrown of [null, undefined, "a string", 42]) assert.deepEqual(errorKind(thrown, false), { error: "Error", digest: null, whole_app: false });
+});
 
 test("analytics: addresses lose their query and fragment", () => {
   assert.equal(cleanUrl("https://uchibatake.app/welcome?utm_source=x&secret=abc#frag"), "https://uchibatake.app/welcome");
