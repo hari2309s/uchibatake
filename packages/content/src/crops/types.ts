@@ -93,6 +93,12 @@ export interface Crop {
   keepApart?: Neighbour[];
   kidTip?: string;
   care?: { water?: string; feed?: string; pick?: string };
+  /**
+   * The same plants keep giving over weeks of picking, as its picking note (care.pick, from its sources)
+   * says in as many words: "Pick often and it keeps going", "Cut and come again", "Outer leaves for
+   * months". "Pick often" alone isn't enough. Unset, we don't say "with more coming" (K05).
+   */
+  keepsCropping?: true;
   howTo?: HowTo[];
   problems?: Problem[];
   /** Where the facts come from. A crop with no sources carries no growing facts. */

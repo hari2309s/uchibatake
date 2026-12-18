@@ -61,6 +61,7 @@ const NO_SCRAPS = { ok: false, why: "Not from scraps." };
 export const MORE_CROPS: Crop[] = [
   {
     id: "courgette",
+    keepsCropping: true, // "Pick often and it keeps going."
     name: "Courgette",
     aka: ["zucchini", "summer squash", "hobak", "aehobak"],
     kind: "vegetable",
@@ -274,6 +275,7 @@ export const MORE_CROPS: Crop[] = [
   },
   {
     id: "peppers",
+    keepsCropping: true, // "Picking often brings more."
     name: "Peppers",
     aka: ["sweet pepper", "bell pepper", "capsicum", "piman", "shishito", "paprika"],
     kind: "vegetable",

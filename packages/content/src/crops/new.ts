@@ -56,6 +56,7 @@ export const NEW_CROPS: Crop[] = [
   },
   {
     id: "broccoli",
+    keepsCropping: true, // "Then the side shoots for a couple of months more."
     name: "Broccoli",
     aka: ["calabrese", "burokkori"],
     kind: "vegetable",
@@ -158,6 +159,7 @@ export const NEW_CROPS: Crop[] = [
   },
   {
     id: "runner-beans",
+    keepsCropping: true, // "Picking keeps them coming."
     name: "Runner beans",
     aka: ["pole beans", "pronkbonen"],
     kind: "vegetable",
