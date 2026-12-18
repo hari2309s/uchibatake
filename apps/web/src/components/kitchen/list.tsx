@@ -1,8 +1,8 @@
 "use client";
 
-import { cropById, SEASON_TABLES, seasonFor } from "@uchibatake/content";
+import { cropById, regionOf, SEASON_TABLES, seasonFor } from "@uchibatake/content";
 import { addDays, formatDay } from "@uchibatake/core/dates";
-import { fieldFor, growCard, listView, matchCrop, newRows, parseList, type FieldMatch, type GrowCard, type ListView } from "@uchibatake/core/kitchen";
+import { fieldFor, fromRecipeLine, growCard, listView, matchCrop, newRows, parseList, plentyMatch, plentyNow, type FieldMatch, type GrowCard, type ListView } from "@uchibatake/core/kitchen";
 import { onSpaceWords } from "@uchibatake/core/space-words";
 import type { Household, ListItem, Member } from "@uchibatake/core/types";
 import { capitalise, listWords } from "@uchibatake/core/words";
@@ -13,12 +13,13 @@ import { HarvestSheet } from "@/components/screens/harvest-sheet";
 import { BackBar } from "@/components/ui/bars";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { PageLoader } from "@/components/ui/page-loader";
-import { Hitokoto } from "@/components/ui/notes";
+import { recipesWith } from "@/components/screens/recipe";
+import { Hitokoto, Mottainai } from "@/components/ui/notes";
 import { Sheet } from "@/components/ui/sheet";
 import { StatusNote } from "@/components/ui/status-note";
 import { setMeta } from "@/lib/data/db";
 import { useHarvests, useHousehold, useListItems, useListLocked, useMembers, useMeta, useMetaOrNull, usePlantings, useSettings, useSpaces } from "@/lib/data/hooks";
-import { addToList, doneShopping, keepBuying, notForUs, pickedInstead, remindToGrow, removeItem, setBought } from "@/lib/data/list";
+import { addToList, doneShopping, endPlenty, keepBuying, markPlenty, notForUs, pickedInstead, remindToGrow, removeItem, setBought } from "@/lib/data/list";
 import { meOf } from "@/lib/data/me";
 import { live } from "@/lib/data/repo";
 import { useData } from "@/lib/data/provider";
@@ -113,6 +114,116 @@ export function useList() {
 
 type ListData = NonNullable<ReturnType<typeof useList>>;
 
+/** K05's way in, on a growing plant's page: "We have lots of these" (gone while the mark is on, or the list is locked). */
+export function LotsOfThese({ cropId, name, className }: { cropId: string; name: string; className?: string }) {
+  const { db, householdId, session } = useData();
+  const router = useRouter();
+  const items = useListItems();
+  const members = useMembers();
+  const locked = useListLocked();
+  const today = useToday();
+  const busy = useRef(false);
+  const [failed, setFailed] = useState(false);
+  if (!items || !members || locked !== false || !today || plentyNow(items, today).some((i) => i.crop_id === cropId)) return null;
+  return (
+    <button
+      type="button"
+      className={className}
+      onClick={async () => {
+        if (busy.current) return;
+        busy.current = true;
+        try {
+          await markPlenty(db, householdId, cropId, name, meOf(members, session)?.id ?? null, today);
+          router.push("/list");
+        } catch {
+          setFailed(true);
+        } finally {
+          busy.current = false;
+        }
+      }}
+    >
+      {failed ? "That didn't go through. Try again." : "We have lots of these"}
+    </button>
+  );
+}
+
+/**
+ * K05 Lots of one thing: when someone has said the field has lots of a crop this week, the list turns
+ * around. The crop leaves the shop list (core/kitchen.ts listView); two of the family's recipes that
+ * use it, a mottainai line from one of them, and a message for a neighbour they send themselves.
+ * Never a count of what might go to waste.
+ */
+function Plenty({ l, mark }: { l: ListData; mark: ListItem }) {
+  const { db } = useData();
+  const [note, setNote] = useState<string | null>(null);
+  const crop = mark.crop_id ? cropById(mark.crop_id) : undefined;
+  const match = mark.crop_id ? plentyMatch(mark.crop_id, l.plantings, l.spaces) : null;
+  if (!crop || !match) return null;
+  const name = crop.name.toLowerCase();
+  const moved = l.view.field.some((x) => x.item.crop_id === crop.id);
+  const recipes = recipesWith(crop.id, l.household.diet, regionOf(l.household.country));
+  const tip = recipes.find((r) => r.mottainai)?.mottainai;
+  const cropWords = (ids: string[]) => listWords(ids.map((id) => cropById(id)?.name.toLowerCase() ?? id));
+  const give = async () => {
+    const text = `We have more ${name} than we can eat this week. Would you like some?`;
+    setNote(null);
+    if (navigator.share) {
+      try {
+        await navigator.share({ text });
+        return;
+      } catch (e) {
+        if (e instanceof DOMException && e.name === "AbortError") return; // closed without sending
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      setNote("The message is copied. Send it however you like.");
+    } catch {
+      setNote(`This phone couldn't copy it. You could write: "${text}"`);
+    }
+  };
+
+  return (
+    <section aria-label={`Plenty of ${name}`} className="k-settle px-8 pt-6">
+      <h2 className="font-mincho text-[24px] font-normal leading-[1.35]">Plenty of {name} this week.</h2>
+      <p className="pt-1.5 body-copy">
+        Ready {onSpace(match.space)}.{moved ? " Off the shop list this week." : ""}
+      </p>
+      {recipes.length ? (
+        <>
+          <h3 className="pt-5 text-[15px] font-normal uppercase tracking-[.16em] text-ink-soft">{recipes.length === 1 ? "A way to use it" : "Two ways to use it"}</h3>
+          <ul className="pt-1">
+            {recipes.map((r) => {
+              const field = r.field.map((f) => f.crop);
+              const shop = r.shop.map((s) => fromRecipeLine(s).name.toLowerCase());
+              return (
+                <li key={r.id} className="border-b border-rule">
+                  <Link href={`/recipes/${r.id}`} className="tap flex flex-col gap-1 py-3">
+                    <span className="font-mincho text-[20px]">{r.name}</span>
+                    <span className="text-[16px] leading-normal text-ink-soft">
+                      Field: {cropWords(field)}.{shop.length ? ` Shop: ${listWords(shop)}.` : ""}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      ) : null}
+      {tip ? <Mottainai className="mt-5">{tip}</Mottainai> : null}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-5">
+        <Button variant="outline" onClick={give}>
+          Give some to a neighbour
+        </Button>
+        <button type="button" onClick={() => void endPlenty(db, l.items, crop.id, l.today)} className="tap inline-flex min-h-11 items-center px-1.5 text-[16px] underline underline-offset-4">
+          Not so many now
+        </button>
+      </div>
+      <StatusNote>{note}</StatusNote>
+    </section>
+  );
+}
+
 /** This phone's last K04 card: which crop, the day it first showed, and whether they answered it. */
 const CARD_KEY = "kitchen-card";
 type CardSeen = { crop: string; on: string; done: boolean };
@@ -206,7 +317,9 @@ export function KitchenList() {
   if (!l) return <PageLoader back={{ href: "/", label: "Home" }} />;
   const { view, household, today, members, who } = l;
   const me = meOf(members, session);
-  const empty = !view.shop.length && !view.field.length && !view.bag.length;
+  // Only marks it can show: a catalogue crop still growing here (an ended one's mark just waits out its week).
+  const plenty = plentyNow(l.items, today).filter((m) => cropById(m.crop_id!) && plentyMatch(m.crop_id!, l.plantings, l.spaces));
+  const empty = !view.shop.length && !view.field.length && !view.bag.length && !plenty.length;
 
   if (l.locked) return <Locked back={{ href: "/", label: "Home" }} title="Kitchen list" line={dayLine(household, today)} />;
 
@@ -271,6 +384,10 @@ export function KitchenList() {
         <p className="text-[16px] text-ink-soft">{dayLine(household, today)}</p>
         <h1 className="pt-1.5 font-mincho text-[32px] font-normal leading-[1.2]">Kitchen list</h1>
       </div>
+
+      {plenty.map((mark) => (
+        <Plenty key={mark.id} l={l} mark={mark} />
+      ))}
 
       {view.shop.length ? (
         <section aria-label="From the shop" className="rise px-8 pt-6" style={{ "--i": 1 } as React.CSSProperties}>

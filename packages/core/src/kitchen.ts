@@ -165,6 +165,17 @@ export function fieldFor(cropId: string | null, plantings: Planting[], spaces: S
   return best;
 }
 
+/**
+ * A crop the family has lots of (K05): a growing planting of it, ready now on their word. Its space
+ * only when every planting of it is in that one space (otherwise none: "at home").
+ */
+export function plentyMatch(cropId: string, plantings: Planting[], spaces: Space[]): FieldMatch | null {
+  const growing = plantings.filter((x) => x.crop_id === cropId && x.status === "growing" && !x.deleted_at);
+  if (!growing.length) return null;
+  const one = growing.every((x) => x.space_id === growing[0].space_id);
+  return { planting: growing[0], space: one ? (spaces.find((s) => s.id === growing[0].space_id) ?? null) : null, readyInDays: 0 };
+}
+
 export interface ListView {
   /** To get from the shop (not in the bag yet). */
   shop: { item: ListItem; soon: FieldMatch | null }[];
@@ -174,11 +185,30 @@ export interface ListView {
   bag: ListItem[];
 }
 
+/** K05: a plenty mark that counts this week (made in the last seven days, not taken back). */
+export const isPlentyNow = (i: ListItem, today: string) => i.kind === "plenty" && !!i.crop_id && !i.deleted_at && !i.cleared_at && i.added_on >= addDays(today, -6) && i.added_on <= today;
+
+/**
+ * K05: the crops a family has said they have lots of this week ("Lots of these"): the newest mark
+ * per crop, for seven days from the day it was made, until someone takes it back.
+ */
+export function plentyNow(items: ListItem[], today: string): ListItem[] {
+  const byCrop = new Map<string, ListItem>();
+  for (const i of items) {
+    if (!isPlentyNow(i, today)) continue;
+    const had = byCrop.get(i.crop_id!);
+    if (!had || had.created_at < i.created_at) byCrop.set(i.crop_id!, i);
+  }
+  return [...byCrop.values()].sort((a, b) => a.created_at - b.created_at);
+}
+
 /**
  * The list as K01 shows it. `move`: Settings › Move field items automatically (K09). With it off,
- * a ready item stays with the shop things and carries its match as a soft line.
+ * a ready item stays with the shop things and carries its match as a soft line. A crop the family
+ * has lots of this week (K05, plentyNow) is ready on their word, wherever it's growing.
  */
 export function listView(items: ListItem[], plantings: Planting[], spaces: Space[], today: string, place: Place | null, move = true, picked: ReadonlySet<string> = new Set()): ListView {
+  const plenty = new Set(plentyNow(items, today).map((i) => i.crop_id));
   const view: ListView = { shop: [], field: [], bag: [] };
   const open = items.filter(isOpen).sort((a, b) => a.created_at - b.created_at);
   for (const item of open) {
@@ -186,7 +216,7 @@ export function listView(items: ListItem[], plantings: Planting[], spaces: Space
       view.bag.push(item);
       continue;
     }
-    const match = fieldFor(item.crop_id, plantings, spaces, today, place, picked);
+    const match = (plenty.has(item.crop_id) ? plentyMatch(item.crop_id!, plantings, spaces) : null) ?? fieldFor(item.crop_id, plantings, spaces, today, place, picked);
     const keepBuying = item.buy_until !== null && item.buy_until >= today;
     if (match && match.readyInDays === 0 && move && !keepBuying) view.field.push({ item, match });
     else view.shop.push({ item, soon: match && !keepBuying ? match : null });

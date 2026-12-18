@@ -1,5 +1,5 @@
 import { addDays } from "@uchibatake/core/dates";
-import { inBag, isOpen, matchCrop, type Parsed } from "@uchibatake/core/kitchen";
+import { inBag, isOpen, isPlentyNow, matchCrop, type Parsed } from "@uchibatake/core/kitchen";
 import type { ListItem, New } from "@uchibatake/core/types";
 import { currentPairing, familyKey } from "../family/pairing";
 import { getMeta, type FieldDB } from "./db";
@@ -79,6 +79,19 @@ export async function notForUs(db: FieldDB, householdId: string, cropId: string,
   const row: New<ListItem> = { kind: "not-for-us", name, qty: null, crop_id: cropId, added_by: by, added_on: today, bought_at: null, picked_on: null, cleared_at: null, buy_until: null, recipe_id: null, task_id: null };
   await create(db.list_items, row, householdId);
   void ensureListKey(db).catch(() => null);
+}
+
+/** K05 "Lots of these": the crop leaves the shop list for this week, on every family phone. */
+export async function markPlenty(db: FieldDB, householdId: string, cropId: string, name: string, by: string | null, today: string): Promise<void> {
+  const row: New<ListItem> = { kind: "plenty", name, qty: null, crop_id: cropId, added_by: by, added_on: today, bought_at: null, picked_on: null, cleared_at: null, buy_until: null, recipe_id: null, task_id: null };
+  await create(db.list_items, row, householdId);
+  void ensureListKey(db).catch(() => null);
+}
+
+/** K05 "Not so many now": every mark on that crop this week is taken back (two phones may each have made one). */
+export async function endPlenty(db: FieldDB, items: ListItem[], cropId: string, today: string): Promise<void> {
+  const now = Date.now();
+  for (const i of items) if (i.crop_id === cropId && isPlentyNow(i, today)) await update(db.list_items, i.id, { cleared_at: now });
 }
 
 /** K04 "Remind us in April": an ordinary reminder, on the first day it can start. */

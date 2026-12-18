@@ -69,6 +69,13 @@ export function recipeForThisWeek(plantings: Planting[], spaces: Space[], today:
   return scored[0] ? { recipe: scored[0].r, ready: scored[0].ready } : null;
 }
 
+/** K05: the family's recipes that use a crop they have lots of, that suit them (dishes from where they live first). */
+export function recipesWith(cropId: string, diet: string[], region: Region | null, count = 2): Recipe[] {
+  return RECIPES.filter((r) => suitsDiet(r, diet) && r.field.some((f) => f.crop === cropId))
+    .sort((a, b) => popular(b, region) - popular(a, region) || a.name.localeCompare(b.name))
+    .slice(0, count);
+}
+
 /** Recipes: what the field can make now, what it can make soon, and the rest (dishes from where they live first). */
 export function RecipesView() {
   const plantings = usePlantings();

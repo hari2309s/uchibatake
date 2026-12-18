@@ -2,8 +2,8 @@ import "fake-indexeddb/auto";
 import { assert, test } from "./t.mts";
 import { FieldDB } from "../src/lib/data/db.ts";
 import { live } from "../src/lib/data/repo.ts";
-import { addToList, doneShopping, ensureListKey, keepBuying, notForUs, pickedInstead, remindToGrow, removeItem, setBought, undoAdd } from "../src/lib/data/list.ts";
-import { growCard, listView, parseList } from "@uchibatake/core/kitchen";
+import { addToList, doneShopping, endPlenty, ensureListKey, keepBuying, markPlenty, notForUs, pickedInstead, remindToGrow, removeItem, setBought, undoAdd } from "../src/lib/data/list.ts";
+import { growCard, listView, parseList, plentyNow } from "@uchibatake/core/kitchen";
 import type { Space } from "@uchibatake/core/types";
 
 let n = 0;
@@ -75,6 +75,17 @@ test("kitchen list: Remind us in March is an ordinary reminder on its first day 
   await remindToGrow(db, "h", "Start basil on the kitchen windowsill", "2027-03-01");
   const [r] = await live(db.reminders);
   assert.deepEqual([r.title, r.on, r.repeat, r.done_at], ["Start basil on the kitchen windowsill", "2027-03-01", "none", null]);
+});
+
+test("kitchen list: Lots of these marks the crop for the week, and Not so many now takes it back (K05)", async () => {
+  const db = field();
+  await markPlenty(db, "h", "courgette", "Courgette", "m-rosie", TODAY);
+  // Sam said so too, on his phone.
+  await markPlenty(db, "h", "courgette", "Courgette", "m-sam", TODAY);
+  const marks = plentyNow(await live(db.list_items), TODAY);
+  assert.deepEqual(marks.map((m) => [m.kind, m.crop_id, m.dirty]), [["plenty", "courgette", 1]], "one per crop");
+  await endPlenty(db, await live(db.list_items), "courgette", TODAY);
+  assert.equal(plentyNow(await live(db.list_items), TODAY).length, 0, "both taken back, so neither comes back");
 });
 
 test("kitchen list: a field that isn't shared needs no family key", async () => {
