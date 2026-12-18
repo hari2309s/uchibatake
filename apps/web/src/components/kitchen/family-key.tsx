@@ -7,7 +7,7 @@ import { BackBar } from "@/components/ui/bars";
 import { ButtonLink } from "@/components/ui/button";
 import { PageLoader } from "@/components/ui/page-loader";
 import { StatusNote } from "@/components/ui/status-note";
-import { useMeta } from "@/lib/data/hooks";
+import { useMetaOrNull } from "@/lib/data/hooks";
 import { useData } from "@/lib/data/provider";
 import { SHARING_KEY, type Sharing } from "@/lib/data/share";
 import { ensureListKey } from "@/lib/data/list";
@@ -23,7 +23,7 @@ import { adoptKey, currentPairing, keyCode, readCode } from "@/lib/family/pairin
 export function FamilyKey() {
   const { db } = useData();
   const router = useRouter();
-  const sharing = useMeta<Sharing>(SHARING_KEY, undefined);
+  const sharing = useMetaOrNull<Sharing>(SHARING_KEY);
   const [code, setCode] = useState<string | null | undefined>(undefined);
   const [note, setNote] = useState<string | null>(null);
   const busy = useRef(false);

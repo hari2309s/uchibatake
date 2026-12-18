@@ -22,8 +22,8 @@ import type { SyncEngine } from "./sync";
  */
 export async function ensureListKey(db: FieldDB): Promise<string | null> {
   if (!(await getMeta(db, SHARING_KEY))) return null;
-  const have = await currentPairing(db);
-  if (have) return have.key;
+  // A key here already (from pairing phones, before sharing): marked, so no family phone makes another.
+  if (await currentPairing(db)) return familyKey(db);
   const engine = engineFor(db);
   if (!engine) return null;
   await engine.sync();
@@ -39,7 +39,12 @@ export async function ensureListKey(db: FieldDB): Promise<string | null> {
  * offline reaches the family once the phone is back, without anything else being added.
  */
 export async function keyForWaitingList(db: FieldDB, engine: SyncEngine): Promise<void> {
-  if (engine.getStatus().state !== "idle" || (await currentPairing(db))) return;
+  if (engine.getStatus().state !== "idle") return;
+  // A key here: its mark goes with the next sync, even before anything is on the list (familyKey marks it).
+  if (await currentPairing(db)) {
+    await familyKey(db);
+    return;
+  }
   if (!(await db.list_items.where("dirty").equals(1).count())) return;
   if (await familyKey(db)) void engine.sync();
 }
