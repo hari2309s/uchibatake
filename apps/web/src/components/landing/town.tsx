@@ -49,6 +49,8 @@ export function YourTown() {
   const [results, setResults] = useState<Place[]>([]);
   const [state, setState] = useState<"idle" | "reading" | "failed">("idle");
   const [reading, setReading] = useState<Reading | null>(null);
+  // Why a reading is taking a while: a slow first read, or Open-Meteo's minute between towns.
+  const [note, setNote] = useState<"slow" | "wait" | null>(null);
   const aborter = useRef<AbortController | null>(null);
   const reader = useRef<AbortController | null>(null);
   useEffect(() => () => reader.current?.abort(), []);
@@ -78,8 +80,11 @@ export function YourTown() {
     setQ("");
     setReading(null);
     setState("reading");
+    setNote(null);
+    // A town nobody has asked about lately can take Open-Meteo most of a minute to read.
+    const slow = setTimeout(() => !ac.signal.aborted && setNote((n) => n ?? "slow"), 8000);
     try {
-      const summary = await climateFor(town.lat, town.lon, ac.signal);
+      const summary = await climateFor(town.lat, town.lon, ac.signal, () => !ac.signal.aborted && setNote("wait"));
       const table = seasonTableFor(town);
       const place: CropPlace = { climate: (table && SEASON_TABLES[table]?.climate) || summary.type, country: town.country, hemisphere: town.lat < 0 ? -1 : 1, grow: growOf(summary) };
       const seasons = (table && SEASON_TABLES[table]) || seasonsFromNormals(summary.normals, town.name);
@@ -92,6 +97,9 @@ export function YourTown() {
       setState("idle");
     } catch (e) {
       if ((e as Error).name !== "AbortError") setState("failed");
+    } finally {
+      clearTimeout(slow);
+      if (!ac.signal.aborted) setNote(null);
     }
   };
 
@@ -122,7 +130,7 @@ export function YourTown() {
             </ul>
           ) : null}
         </div>
-        <p className="max-w-[28em] text-[15px] text-ink-soft">The town you type goes to Open-Meteo to find it and read its weather history. We keep nothing.</p>
+        <p className="max-w-[28em] text-[15px] text-ink-soft">The town you type goes to Open-Meteo to find it and read its weather history. Nothing is saved.</p>
       </div>
 
       <div aria-live="polite" className="min-h-[320px] border-l border-rule pl-[clamp(20px,3vw,40px)]">
@@ -130,6 +138,13 @@ export function YourTown() {
           <div className="flex flex-col items-start gap-3 pt-2">
             <span className="text-[16px] text-ink-soft">Reading thirty years of weather…</span>
             <InkDropLoader label="Reading thirty years of weather" className="fade-in" />
+            {note ? (
+              <p className="fade-in max-w-[26em] pt-2 text-[16px] leading-normal text-ink-soft">
+                {note === "wait"
+                  ? "Open-Meteo, who lend us the weather, ask us to slow down for a minute. We'll read this town as soon as they let us."
+                  : "Some towns take longer to read, up to a minute. It's still coming."}
+              </p>
+            ) : null}
           </div>
         ) : state === "failed" ? (
           <p className="pt-2 text-[17px] text-ink-soft">We couldn&apos;t read that town&apos;s weather just now. Try again in a moment.</p>
