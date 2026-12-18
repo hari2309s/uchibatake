@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Mottainai } from "@/components/ui/notes";
 import { Seal } from "@/components/ui/seal";
 import { Sheet } from "@/components/ui/sheet";
-import { useHousehold, useListItems, useMembers, useMeta, usePlantings, useSpaces } from "@/lib/data/hooks";
+import { useHousehold, useListItems, useListLocked, useMembers, useMeta, usePlantings, useSpaces } from "@/lib/data/hooks";
 import { InkLine } from "@/components/kitchen/drawings";
 import { addToList, undoAdd } from "@/lib/data/list";
 import { meOf } from "@/lib/data/me";
@@ -126,6 +126,8 @@ function ShopToList({ recipe }: { recipe: Recipe }) {
   const members = useMembers();
   const today = useToday();
   const shared = useMeta<unknown>(SHARING_KEY, undefined);
+  // This phone can't read the family's list yet: rows added here couldn't reach them.
+  const locked = useListLocked();
   const [added, setAdded] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
   const rows = recipe.shop.map((line) => ({ line, parsed: fromRecipeLine(line) }));
@@ -148,7 +150,11 @@ function ShopToList({ recipe }: { recipe: Recipe }) {
             </li>
           ))}
         </ul>
-        {!added ? (
+        {locked ? (
+          <Link href="/list/key" className="tap mt-2 inline-flex min-h-11 items-center text-[16px] underline underline-offset-4">
+            Bring the family&apos;s key to add these to your list
+          </Link>
+        ) : !added ? (
           <Button
             variant="accent"
             className="mt-4 w-full"

@@ -13,8 +13,8 @@ import { recipeForThisWeek } from "./recipe";
 import { ButtonLink } from "@/components/ui/button";
 import { Enso } from "@/components/ui/enso";
 import { NoticeRow } from "@/components/ui/notice";
-import { useFish, useHousehold, useListItems, useNoticeOn, usePlantings, useSettings, useSpaces, useTasksForDay } from "@/lib/data/hooks";
-import { isOpen } from "@uchibatake/core/kitchen";
+import { useFish, useHousehold, useNoticeOn, usePlantings, useSettings, useSpaces, useTasksForDay } from "@/lib/data/hooks";
+import { useList } from "@/components/kitchen/list";
 import { growthStatus, readyWords } from "@uchibatake/core/growth";
 import { isIndoors, spaceLine } from "@uchibatake/core/space-words";
 import { useToday } from "@/lib/use-today";
@@ -37,9 +37,10 @@ export function Home() {
   const plantings = usePlantings();
   const tasks = useTasksForDay(today ?? "");
   const notice = useNoticeOn(today);
-  const listItems = useListItems();
+  const kitchen = useList();
   if (!today || !household || !plantings) return <PageLoader />;
-  const toBuy = listItems?.filter((i) => isOpen(i) && i.bought_at === null).length ?? 0;
+  // What the list shows under From the shop (not what the field has ready, nor what's in the bag).
+  const toBuy = kitchen && !kitchen.locked ? kitchen.view.shop.length : 0;
 
   const growing = (plantings ?? []).filter((p) => p.status === "growing");
   const open = tasks?.filter((t) => !t.done_at).length ?? 0;

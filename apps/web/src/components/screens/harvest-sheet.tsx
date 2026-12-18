@@ -89,7 +89,6 @@ export function HarvestSheet({ planting, spaceName, open, onClose, onLogged }: {
               note: note.trim() || null,
               photo_ids: [],
             });
-            await onLogged?.();
             if (photos.length) {
               try {
                 const ids = await savePhotos(db, householdId, photos.map((p) => p.photo!), { table: "harvests", id: h.id });
@@ -104,6 +103,10 @@ export function HarvestSheet({ planting, spaceName, open, onClose, onLogged }: {
             const howMuch = unit === "g" ? `about ${grams} g` : `${count}`;
             setStamped(`${name}, ${howMuch}${who.length ? `, picked by ${listWords(who)}` : ""}.`);
             setNote("");
+            // The harvest is logged whatever follows (a list item ticked by it, say): never logged twice.
+            void Promise.resolve()
+              .then(onLogged)
+              .catch(() => undefined);
             } finally {
               setSaving(false);
             }

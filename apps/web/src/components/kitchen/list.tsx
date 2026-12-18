@@ -17,6 +17,7 @@ import { StatusNote } from "@/components/ui/status-note";
 import { useHarvests, useHousehold, useListItems, useListLocked, useMembers, useMeta, usePlantings, useSpaces } from "@/lib/data/hooks";
 import { addToList, doneShopping, keepBuying, pickedInstead, removeItem, setBought } from "@/lib/data/list";
 import { meOf } from "@/lib/data/me";
+import { live } from "@/lib/data/repo";
 import { useData } from "@/lib/data/provider";
 import { SHARING_KEY, type Sharing } from "@/lib/data/share";
 import { placeOf } from "@/lib/place-climate";
@@ -72,8 +73,25 @@ function Qty({ qty }: { qty: string | null }) {
   return qty ? <span className="text-[16px] text-ink-soft"> · {qty}</span> : null;
 }
 
-/** The list, as K01 groups it, with what it needs around it. */
-function useList() {
+/** A phone without the family's key can't read their list (lib/data/sync.ts): it says so, calmly, wherever the list would be. */
+function Locked({ back, title, line }: { back: { href: string; label: string }; title: string; line?: string }) {
+  return (
+    <div className="pb-10">
+      <BackBar href={back.href} label={back.label} />
+      <div className="rise px-8 pt-3">
+        {line ? <p className="text-[16px] text-ink-soft">{line}</p> : null}
+        <h1 className="pt-1.5 font-mincho text-[32px] font-normal leading-[1.2]">{title}</h1>
+        <p className="pt-6 body-copy">Your family&apos;s list is on their phones, sealed with the family&apos;s key. To see it here, bring the key from a phone that shows the list.</p>
+        <ButtonLink href="/list/key" variant="outline" className="mt-7 w-full">
+          Bring the family&apos;s key
+        </ButtonLink>
+      </div>
+    </div>
+  );
+}
+
+/** The list, as K01 groups it, with what it needs around it (Home counts from it too). */
+export function useList() {
   const items = useListItems();
   const plantings = usePlantings();
   const spaces = useSpaces();
@@ -101,34 +119,31 @@ export function KitchenList() {
   const [note, setNote] = useState<string | null>(null);
   const [open, setOpen] = useState<ListItem | null>(null);
   const [picking, setPicking] = useState<{ item: ListItem; match: FieldMatch } | null>(null);
+  const adding = useRef(false);
   if (!l) return <PageLoader back={{ href: "/", label: "Home" }} />;
   const { view, household, today, members, who } = l;
   const me = meOf(members, session);
   const empty = !view.shop.length && !view.field.length && !view.bag.length;
 
-  if (l.locked)
-    return (
-      <div className="pb-10">
-        <BackBar href="/" label="Home" />
-        <div className="rise px-8 pt-3">
-          <p className="text-[16px] text-ink-soft">{dayLine(household, today)}</p>
-          <h1 className="pt-1.5 font-mincho text-[32px] font-normal leading-[1.2]">Kitchen list</h1>
-          <p className="pt-6 body-copy">Your family&apos;s list is on their phones, sealed with the family&apos;s key. To see it here, bring the key from a phone that shows the list.</p>
-          <ButtonLink href="/list/key" variant="outline" className="mt-7 w-full">
-            Bring the family&apos;s key
-          </ButtonLink>
-        </div>
-      </div>
-    );
+  if (l.locked) return <Locked back={{ href: "/", label: "Home" }} title="Kitchen list" line={dayLine(household, today)} />;
 
   const add = async (e: React.FormEvent) => {
     e.preventDefault();
+    // One at a time: a second Enter before the first is written would add it twice.
+    if (adding.current) return;
     const parsed = parseList(text);
     if (!parsed.length) return;
-    const { add: fresh, already } = newRows(parsed, l.items);
-    await addToList(db, householdId, fresh, me?.id ?? null, today);
-    setText("");
-    setNote(already.length ? `${listWords(already)} ${already.length === 1 ? "is" : "are"} already on the list.` : null);
+    adding.current = true;
+    try {
+      const { add: fresh, already } = newRows(parsed, await live(db.list_items));
+      await addToList(db, householdId, fresh, me?.id ?? null, today);
+      setText("");
+      setNote(already.length ? `${listWords(already)} ${already.length === 1 ? "is" : "are"} already on the list.` : null);
+    } catch {
+      setNote("That didn't go on the list. Try again.");
+    } finally {
+      adding.current = false;
+    }
   };
 
   // Something ready in the field this week, for K07's line.
@@ -327,6 +342,7 @@ export function AddToList() {
   }, [text]);
 
   if (!l) return <PageLoader back={{ href: "/list", label: "Kitchen list" }} />;
+  if (l.locked) return <Locked back={{ href: "/list", label: "Kitchen list" }} title="Add to the list" />;
   const me = meOf(l.members, session);
   const { add, already } = newRows(parseList(text), l.items);
   // Which of them the field has ready now: they'll go straight to From your field (as addToList matches them).
@@ -420,6 +436,7 @@ export function Shopping() {
     };
   }, []);
   if (!l) return <PageLoader back={{ href: "/list", label: "Kitchen list" }} />;
+  if (l.locked) return <Locked back={{ href: "/list", label: "Kitchen list" }} title="Shopping" line="In the shop" />;
   // Nothing moves while shopping: every open item, in the order it went on the list.
   const toGet = [...l.view.shop.map((x) => x.item), ...l.view.field.map((x) => x.item)].sort((a, b) => a.created_at - b.created_at);
   const row = "tap relative flex min-h-16 w-full items-center border-b border-rule text-left text-[20px] font-medium";
@@ -534,7 +551,7 @@ export function WhoSees() {
       {sharing ? (
         <p className="rise px-8 pt-2 text-[16px] text-ink-soft" style={{ "--i": 5 } as React.CSSProperties}>
           A family phone can&apos;t see the list?{" "}
-          <Link href="/list/key" className="underline underline-offset-4">
+          <Link href="/list/key" className="tap inline-flex min-h-11 items-center underline underline-offset-4">
             Show it the family&apos;s key
           </Link>
           .

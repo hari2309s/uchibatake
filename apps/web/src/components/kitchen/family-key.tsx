@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { QrCode, QrScan } from "@/components/family/qr";
 import { BackBar } from "@/components/ui/bars";
 import { ButtonLink } from "@/components/ui/button";
@@ -26,6 +26,7 @@ export function FamilyKey() {
   const sharing = useMeta<Sharing>(SHARING_KEY, undefined);
   const [code, setCode] = useState<string | null | undefined>(undefined);
   const [note, setNote] = useState<string | null>(null);
+  const busy = useRef(false);
 
   useEffect(() => {
     let gone = false;
@@ -68,13 +69,23 @@ export function FamilyKey() {
             <QrScan
               label="The camera, to scan the family's key"
               onCode={async (text) => {
+                // One code at a time (the camera and a paste can both arrive).
+                if (busy.current) return false;
                 const c = readCode(text);
                 if (c?.kind !== "key" || c.field !== sharing.household) {
                   setNote("That isn't this family's key. Scan the code from Who sees the list on a family phone.");
                   return false;
                 }
-                await adoptKey(db, c.field, c.key);
-                await engineFor(db)?.sync();
+                busy.current = true;
+                try {
+                  await adoptKey(db, c.field, c.key);
+                } catch {
+                  busy.current = false;
+                  setNote("We couldn't keep the key on this phone. Try again.");
+                  return false;
+                }
+                // The key is here: the list comes with the next sync, now or once the phone is online.
+                void engineFor(db)?.sync().catch(() => undefined);
                 router.push("/list");
                 return true;
               }}

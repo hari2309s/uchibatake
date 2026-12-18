@@ -3,7 +3,7 @@ import { isoDate } from "@uchibatake/core/dates";
 import { getMeta, setMeta, type FieldDB } from "../data/db";
 import { householdId } from "../data/repo";
 import { isEmptyField } from "../field-import";
-import { waitingForFamilyKey } from "../data/sync";
+import { FAMILY_KEY_MARK, waitingForFamilyKey } from "../data/sync";
 import { newHouseholdKey } from "./keys";
 
 /*
@@ -78,13 +78,30 @@ export async function familyKey(db: FieldDB): Promise<string | null> {
  */
 async function markFamilyKey(db: FieldDB, field: string): Promise<void> {
   if (!(await getMeta(db, "sharing"))) return;
-  const id = `family-key-${field}`;
+  const id = `${FAMILY_KEY_MARK}${field}`;
   if (await db.list_items.get(id)) return;
   const now = Date.now();
   await db.list_items.put({
     id, household_id: field, created_at: now, updated_at: now, deleted_at: now, dirty: 1,
     kind: "item", name: "", qty: null, crop_id: null, added_by: null, added_on: isoDate(new Date(now)),
     bought_at: null, picked_on: null, cleared_at: null, buy_until: null, recipe_id: null, task_id: null,
+  });
+}
+
+/**
+ * Two family phones made a key at the same moment, and the share kept the other's mark (sync.ts
+ * onKeyClash). The share's key is the family's: this phone lets its own go and waits for it
+ * (Kitchen list › Bring the family's key). Its list goes again, as the newest, once it has it,
+ * so what it sent sealed with its own key is replaced by copies the family can read.
+ */
+export async function dropFamilyKey(db: FieldDB): Promise<void> {
+  const now = Date.now();
+  await db.transaction("rw", db.meta, db.list_items, async () => {
+    await db.meta.delete(PAIRING_KEY);
+    await db.list_items.toCollection().modify((r) => {
+      r.dirty = 1;
+      r.updated_at = now;
+    });
   });
 }
 

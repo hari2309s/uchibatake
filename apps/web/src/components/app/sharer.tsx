@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { getMeta } from "@/lib/data/db";
 import { useData } from "@/lib/data/provider";
 import { engineFor } from "@/lib/data/sharing";
+import { keyForWaitingList } from "@/lib/data/list";
 import { SHARED_TABLES, SHARING_KEY, type Sharing } from "@/lib/data/share";
 
 const AFTER_EDIT_MS = 2_000;
@@ -55,6 +56,8 @@ export function Sharer() {
           // Anything sent or taken in since the last look (this run, or one after an edit): back to every minute.
           quiet = engine.lastMovedAt >= since ? 0 : quiet + 1;
           since = Date.now();
+          // The kitchen list waiting here for a family key (added offline): it can have one now.
+          return keyForWaitingList(db, engine);
         })
         .catch(() => undefined)
         // Look again later whatever happened.

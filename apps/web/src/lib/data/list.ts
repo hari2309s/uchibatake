@@ -6,6 +6,7 @@ import { getMeta, type FieldDB } from "./db";
 import { create, remove, update } from "./repo";
 import { SHARING_KEY } from "./share";
 import { engineFor } from "./sharing";
+import type { SyncEngine } from "./sync";
 
 /*
  * The kitchen list's changes (K01–K03, K06). Every row is shared with the family's phones like the
@@ -30,6 +31,17 @@ export async function ensureListKey(db: FieldDB): Promise<string | null> {
   const key = await familyKey(db);
   if (key) void engine.sync(); // the list, and the key's mark, go now
   return key;
+}
+
+/**
+ * After a sync that has just read the share (lib/data/sharer): list rows waiting on this phone for
+ * want of a key get the family's first, if no family phone has made one. So something added
+ * offline reaches the family once the phone is back, without anything else being added.
+ */
+export async function keyForWaitingList(db: FieldDB, engine: SyncEngine): Promise<void> {
+  if (engine.getStatus().state !== "idle" || (await currentPairing(db))) return;
+  if (!(await db.list_items.where("dirty").equals(1).count())) return;
+  if (await familyKey(db)) void engine.sync();
 }
 
 /** New rows for what was typed, pasted or taken from a recipe; the rows made. */
