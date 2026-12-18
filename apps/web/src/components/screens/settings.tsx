@@ -250,6 +250,9 @@ export function SettingsView() {
         <Link href="/privacy" className="rise tap flex min-h-14 items-center justify-between border-b border-rule text-[17px]" style={{ "--i": 8 } as React.CSSProperties}>
           Privacy <span aria-hidden>›</span>
         </Link>
+        <Link href="/sources" className="rise tap flex min-h-14 items-center justify-between border-b border-rule text-[17px]" style={{ "--i": 8 } as React.CSSProperties}>
+          Where our advice comes from <span aria-hidden>›</span>
+        </Link>
         {/* Offline mode: no analytics at all, so no switch. */}
         {ANALYTICS_ON && !offline ? (
           <>

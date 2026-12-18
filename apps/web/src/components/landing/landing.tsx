@@ -228,6 +228,9 @@ export function Landing() {
             <Link href="/privacy" className="flex min-h-11 items-center">
               Privacy
             </Link>
+            <Link href="/sources" className="flex min-h-11 items-center">
+              Where our advice comes from
+            </Link>
             {/* These pages come with payments; until then they're named, not linked. */}
             {["Terms", "Imprint (EU)", "Refunds", "Contact"].map((t) => (
               <span key={t} className="flex min-h-11 items-center text-ink-soft">
