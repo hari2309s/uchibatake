@@ -87,3 +87,22 @@ export function InkLine() {
     </svg>
   );
 }
+
+/** chives-bunch.svg, as a count: one stem per thing to pick, so a child can count them (K10). Up to 10. */
+export function CountStems({ n, className }: { n: number; className?: string }) {
+  const stems = Array.from({ length: Math.min(n, 10) }, (_, i) => i);
+  return (
+    <svg aria-hidden viewBox={`0 0 ${stems.length * 16 + 8} 64`} style={{ width: stems.length * 16 + 8, height: 64 }} className={className} {...line}>
+      {stems.map((i) => {
+        const x = 10 + i * 16;
+        const lean = i % 2 ? 3 : -2;
+        return (
+          <g key={i}>
+            <path d={`M${x} 60 C ${x + lean / 2} 42, ${x + lean} 24, ${x + lean} 8`} strokeWidth={i % 3 ? 1.6 : 2.2} />
+            <path d={`M${x + lean} 8 C ${x + lean + 1} 5, ${x + lean + 2} 5, ${x + lean + 2} 7`} strokeWidth="1" />
+          </g>
+        );
+      })}
+    </svg>
+  );
+}

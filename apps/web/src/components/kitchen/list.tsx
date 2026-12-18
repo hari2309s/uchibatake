@@ -2,14 +2,16 @@
 
 import { cropById, regionOf, SEASON_TABLES, seasonFor } from "@uchibatake/content";
 import { addDays, formatDay } from "@uchibatake/core/dates";
-import { fieldFor, fromRecipeLine, growCard, listView, matchCrop, newRows, parseList, plentyMatch, plentyNow, type FieldMatch, type GrowCard, type ListView } from "@uchibatake/core/kitchen";
+import { fieldFor, fromRecipeLine, growCard, isOpen, listView, matchCrop, newRows, parseList, plentyMatch, plentyNow, type FieldMatch, type GrowCard, type ListView } from "@uchibatake/core/kitchen";
 import { onSpaceWords } from "@uchibatake/core/space-words";
-import type { Household, ListItem, Member } from "@uchibatake/core/types";
+import type { Household, ListItem, Member, Task } from "@uchibatake/core/types";
+import { useLiveQuery } from "dexie-react-hooks";
 import { capitalise, listWords } from "@uchibatake/core/words";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { HarvestSheet } from "@/components/screens/harvest-sheet";
+import { Avatar } from "@/components/ui/avatar";
 import { BackBar } from "@/components/ui/bars";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { PageLoader } from "@/components/ui/page-loader";
@@ -19,7 +21,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { StatusNote } from "@/components/ui/status-note";
 import { setMeta } from "@/lib/data/db";
 import { useHarvests, useHousehold, useListItems, useListLocked, useMembers, useMeta, useMetaOrNull, usePlantings, useSettings, useSpaces } from "@/lib/data/hooks";
-import { addToList, doneShopping, endPlenty, keepBuying, markPlenty, notForUs, pickedInstead, remindToGrow, removeItem, setBought } from "@/lib/data/list";
+import { addToList, doneShopping, endPlenty, giveToChild, keepBuying, markPlenty, notForUs, pickedInstead, remindToGrow, removeItem, setBought, settleChildJobs } from "@/lib/data/list";
 import { meOf } from "@/lib/data/me";
 import { live } from "@/lib/data/repo";
 import { useData } from "@/lib/data/provider";
@@ -113,6 +115,26 @@ export function useList() {
 }
 
 type ListData = NonNullable<ReturnType<typeof useList>>;
+
+const NO_JOBS = new Map<string, Task>();
+
+/** The open picking jobs (K10) given from these list items, by task id. */
+function useChildJobs(items: ListItem[] | undefined): Map<string, Task> {
+  const { db } = useData();
+  const ids = (items ?? []).filter((i) => isOpen(i) && i.task_id).map((i) => i.task_id!).join();
+  return (
+    useLiveQuery(
+      async () => {
+        if (!ids) return NO_JOBS;
+        const tasks = await db.tasks.bulkGet(ids.split(","));
+        // Skipped: the item is free to give again.
+        return new Map(tasks.filter((t): t is Task => !!t && !t.done_at && !t.deleted_at && !t.skipped_at).map((t) => [t.id, t]));
+      },
+      [db, ids],
+      NO_JOBS
+    ) ?? NO_JOBS
+  );
+}
 
 /** K05's way in, on a growing plant's page: "We have lots of these" (gone while the mark is on, or the list is locked). */
 export function LotsOfThese({ cropId, name, className }: { cropId: string; name: string; className?: string }) {
@@ -313,10 +335,31 @@ export function KitchenList() {
   const [note, setNote] = useState<string | null>(null);
   const [open, setOpen] = useState<ListItem | null>(null);
   const [picking, setPicking] = useState<{ item: ListItem; match: FieldMatch } | null>(null);
+  const [giving, setGiving] = useState<{ item: ListItem; match: FieldMatch } | null>(null);
   const adding = useRef(false);
+  const jobs = useChildJobs(l?.items);
+  // A child stamped their picking job 済 (perhaps on another phone): its item is picked (K10).
+  useEffect(() => {
+    if (l?.today) void settleChildJobs(db, l.today).catch(() => undefined);
+  }, [db, l?.items, l?.today, jobs]);
   if (!l) return <PageLoader back={{ href: "/", label: "Home" }} />;
   const { view, household, today, members, who } = l;
   const me = meOf(members, session);
+  const children = members.filter((m) => m.kind === "child");
+  const give = async (item: ListItem, match: FieldMatch, child: Member) => {
+    setGiving(null);
+    // One at a time: a second tap before the job is written would give it twice.
+    if (adding.current) return;
+    adding.current = true;
+    try {
+      await giveToChild(db, item, match, child, me ?? null, today);
+      setNote(null);
+    } catch {
+      setNote("That job didn't go through. Try again.");
+    } finally {
+      adding.current = false;
+    }
+  };
   // Only marks it can show: a catalogue crop still growing here (an ended one's mark just waits out its week).
   const plenty = plentyNow(l.items, today).filter((m) => cropById(m.crop_id!) && plentyMatch(m.crop_id!, l.plantings, l.spaces));
   const empty = !view.shop.length && !view.field.length && !view.bag.length && !plenty.length;
@@ -434,7 +477,13 @@ export function KitchenList() {
                   <button type="button" onClick={() => void keepBuying(db, item.id, today)} className="tap inline-flex min-h-11 items-center px-1.5 text-[16px] font-medium underline underline-offset-4">
                     Keep buying
                   </button>
+                  {children.length && !jobs.get(item.task_id ?? "") ? (
+                    <button type="button" onClick={() => (children.length === 1 ? void give(item, match, children[0]) : setGiving({ item, match }))} className="tap inline-flex min-h-11 items-center px-1.5 text-[16px] underline underline-offset-4">
+                      {children.length === 1 ? `Give it to ${children[0].name}` : "Give it to a child"}
+                    </button>
+                  ) : null}
                 </div>
+                {jobs.get(item.task_id ?? "") ? <p className="pt-1.5 text-[16px] text-ink-soft">It&apos;s {who(jobs.get(item.task_id!)!.assignee_id)?.name ?? "a child"}&apos;s job.</p> : null}
               </li>
             ))}
           </ul>
@@ -500,6 +549,19 @@ export function KitchenList() {
             >
               Take it off the list
             </Button>
+          </div>
+        ) : null}
+      </Sheet>
+      <Sheet open={!!giving} onClose={() => setGiving(null)} title={giving ? `Who picks the ${giving.item.name.toLowerCase()}?` : ""}>
+        {giving ? (
+          <div className="flex flex-col px-8 pb-[34px] pt-2">
+            <p className="pb-2 text-[16px] text-ink-soft">It goes on their jobs for today.</p>
+            {children.map((c) => (
+              <button key={c.id} type="button" onClick={() => void give(giving.item, giving.match, c)} className="tap flex min-h-14 items-center gap-3 border-t border-rule text-left text-[17px] last:border-b">
+                <Avatar mark={c.mark} size={32} />
+                {c.name}
+              </button>
+            ))}
           </div>
         ) : null}
       </Sheet>

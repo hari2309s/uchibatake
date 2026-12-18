@@ -1,10 +1,11 @@
 import "fake-indexeddb/auto";
 import { assert, test } from "./t.mts";
 import { FieldDB } from "../src/lib/data/db.ts";
-import { live } from "../src/lib/data/repo.ts";
-import { addToList, doneShopping, endPlenty, ensureListKey, keepBuying, markPlenty, notForUs, pickedInstead, remindToGrow, removeItem, setBought, undoAdd } from "../src/lib/data/list.ts";
+import { completeTask, live, reopenTask } from "../src/lib/data/repo.ts";
+import { planting } from "./make.mts";
+import { addToList, doneShopping, endPlenty, ensureListKey, giveToChild, keepBuying, markPlenty, notForUs, pickedInstead, remindToGrow, removeItem, setBought, settleChildJobs, undoAdd, unsettleChildJob } from "../src/lib/data/list.ts";
 import { growCard, listView, parseList, plentyNow } from "@uchibatake/core/kitchen";
-import type { Space } from "@uchibatake/core/types";
+import type { Member, Space } from "@uchibatake/core/types";
 
 let n = 0;
 const field = () => new FieldDB(`kitchen-list-${++n}`);
@@ -39,7 +40,8 @@ test("kitchen list: ticked into the bag, out again, and gone after Done shopping
 test("kitchen list: keep buying lasts this week; picking instead takes it off", async () => {
   const db = field();
   const [parsley, kale] = await addToList(db, "h", parseList("parsley, kale"), null, TODAY);
-  assert.equal((await keepBuying(db, parsley.id, TODAY))!.buy_until, "2026-12-23");
+  await keepBuying(db, parsley.id, TODAY);
+  assert.equal((await db.list_items.get(parsley.id))!.buy_until, "2026-12-23");
   await pickedInstead(db, kale.id, TODAY);
   const view = listView(await live(db.list_items), [], [], TODAY, null);
   assert.deepEqual(view.shop.map((x) => x.item.name), ["Parsley"]);
@@ -86,6 +88,35 @@ test("kitchen list: Lots of these marks the crop for the week, and Not so many n
   assert.deepEqual(marks.map((m) => [m.kind, m.crop_id, m.dirty]), [["plenty", "courgette", 1]], "one per crop");
   await endPlenty(db, await live(db.list_items), "courgette", TODAY);
   assert.equal(plentyNow(await live(db.list_items), TODAY).length, 0, "both taken back, so neither comes back");
+});
+
+test("kitchen list: a field item becomes a child's job, and their 済 picks it off the list (K10)", async () => {
+  const db = field();
+  await db.households.put({ id: "h", household_id: "h", created_at: 0, updated_at: 0, deleted_at: null, dirty: 0 } as never);
+  // What the family typed stays on the list: the job (not sealed) says only the catalogue's name.
+  const [chives] = await addToList(db, "h", parseList("bieslook for the soup, 5"), "m-sam", TODAY);
+  const sill = { id: "sill", name: "Kitchen windowsill" } as Space;
+  const match = { planting: planting("p-chives", { crop_id: "chives", space_id: "sill" }), space: sill, readyInDays: 0 };
+  const jules = { id: "m-jules", name: "Jules", kind: "child" } as Member;
+  const ida = { id: "m-ida", name: "Ida", kind: "adult" } as Member;
+  const task = (await giveToChild(db, chives, match, jules, ida, TODAY))!;
+  assert.deepEqual([task.title, task.detail, task.assignee_id, task.due_on, task.planting_ids], ["Pick 5 chives", "On the kitchen windowsill. Then bring the chives to Ida.", "m-jules", TODAY, ["p-chives"]]);
+  assert.equal((await db.list_items.get(chives.id))?.task_id, task.id);
+  assert.equal(await giveToChild(db, chives, match, jules, ida, TODAY), null, "a second tap gives no second job");
+  await settleChildJobs(db, TODAY);
+  assert.equal((await db.list_items.get(chives.id))?.cleared_at, null, "not until the job is done");
+  await completeTask(db, task.id, "m-jules");
+  await settleChildJobs(db, TODAY);
+  const after = await db.list_items.get(chives.id);
+  assert.equal(after?.picked_on, TODAY);
+  assert.ok(after?.cleared_at, "off the list");
+  // Pressed again by mistake: back on the list.
+  await reopenTask(db, task.id);
+  await unsettleChildJob(db, task.id);
+  assert.equal((await db.list_items.get(chives.id))?.cleared_at, null);
+  // Taken off the list another way: the child's job goes too.
+  await removeItem(db, chives.id);
+  assert.ok((await db.tasks.get(task.id))?.deleted_at, "no picking for nothing");
 });
 
 test("kitchen list: a field that isn't shared needs no family key", async () => {

@@ -8,8 +8,16 @@ import { useMembers, useSettings, useTasksForDay } from "@/lib/data/hooks";
 import { inUnits } from "@uchibatake/core/forecast";
 import { useData } from "@/lib/data/provider";
 import { completeTask, reopenTask } from "@/lib/data/repo";
+import { settleChildJobs, unsettleChildJob } from "@/lib/data/list";
+import { CountStems } from "@/components/kitchen/drawings";
 import { useToday } from "@/lib/use-today";
 import { capitalise, numberWord } from "@uchibatake/core/words";
+
+/** "Pick 5 chives" (made from the kitchen list, lib/data/list.ts giveToChild): 5. */
+const pickCount = (title: string) => {
+  const m = /^Pick (\d{1,2}) /.exec(title);
+  return m && Number(m[1]) > 0 ? Number(m[1]) : null;
+};
 
 /** M14 Kid job view: big words, their own mark, and a box they press to stamp 済 themselves. */
 export function KidJobs({ memberId }: { memberId: string }) {
@@ -55,10 +63,12 @@ export function KidJobs({ memberId }: { memberId: string }) {
             <li key={t.id} className="rise flex items-center gap-5 border-t border-rule py-[22px]" style={{ "--i": i + 1 } as React.CSSProperties}>
               <div className="flex flex-1 flex-col gap-1.5">
                 <span className="font-mincho text-[30px] leading-[1.2]">{jobName(t.title)}</span>
+                {/* A picking job from the kitchen list (K10): the number drawn as stems to count. */}
+                {pickCount(t.title) ? <CountStems n={pickCount(t.title)!} className="my-1 text-ink" /> : null}
                 {t.detail ? <span className="text-[19px] leading-[1.45] text-ink-soft">{inUnits(t.detail, units, t.temp_c)}</span> : null}
               </div>
               <label className="tap flex h-24 w-24 flex-none cursor-pointer items-center justify-center rounded-[6px] border-[2.5px] border-dashed border-ink has-[:checked]:border-transparent has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-4 has-[:focus-visible]:outline-ink">
-                <input type="checkbox" className="sr-only" aria-label={`${t.title}: done`} checked={!!t.done_at} onChange={() => void (t.done_at ? reopenTask(db, t.id) : completeTask(db, t.id, me.id))} />
+                <input type="checkbox" className="sr-only" aria-label={`${t.title}: done`} checked={!!t.done_at} onChange={() => void (t.done_at ? reopenTask(db, t.id).then(() => unsettleChildJob(db, t.id)) : completeTask(db, t.id, me.id).then(() => settleChildJobs(db, today))).catch(() => undefined)} />
                 {t.done_at ? <Seal kind="済" size={88} press /> : null}
               </label>
             </li>
