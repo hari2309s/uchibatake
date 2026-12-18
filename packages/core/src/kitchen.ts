@@ -4,7 +4,7 @@ import { rankSpaces } from "./fit.ts";
 import { growthStatus } from "./growth.ts";
 import { startsNow } from "./plan.ts";
 import { isIndoors } from "./space-words.ts";
-import type { ListItem, Member, Planting, Space } from "./types.ts";
+import type { ListItem, Member, Planting, Space, Task } from "./types.ts";
 
 /*
  * The kitchen list's rules (K01–K03, K06), as plain functions: tidying what's typed or pasted,
@@ -313,6 +313,18 @@ export function countToPick(qty: string | null): number | null {
 /** K10: how many to pick, from a picking job's title ("Pick 5 chives" → 5; web lib/data/list.ts giveToChild writes it). */
 export function pickCount(title: string): number | null {
   return countToPick(/^Pick (\d{1,2}) /.exec(title)?.[1] ?? null);
+}
+
+/**
+ * K10: a child's picking job made from the kitchen list ("Pick 5 chives", "Pick some kale"): how many
+ * (null: "some") and which catalogue crop, from its own title, so it reads the same if the planting
+ * goes. A job someone typed ("Pick 3 snails off the lettuce") names no crop, so it isn't one.
+ */
+export function pickJob(t: Pick<Task, "title" | "source" | "planting_ids">): { count: number | null; cropId: string } | null {
+  if (t.source !== "user" || t.planting_ids.length !== 1) return null;
+  const m = /^Pick (\d{1,2}|some) (.+)$/.exec(t.title);
+  const cropId = m ? matchCrop(m[2]) : null;
+  return m && cropId ? { count: m[1] === "some" ? null : countToPick(m[1]), cropId } : null;
 }
 
 /**
