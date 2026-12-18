@@ -17,7 +17,7 @@ import { Hitokoto } from "@/components/ui/notes";
 import { Sheet } from "@/components/ui/sheet";
 import { StatusNote } from "@/components/ui/status-note";
 import { setMeta } from "@/lib/data/db";
-import { useHarvests, useHousehold, useListItems, useListLocked, useMembers, useMeta, usePlantings, useSettings, useSpaces } from "@/lib/data/hooks";
+import { useHarvests, useHousehold, useListItems, useListLocked, useMembers, useMeta, useMetaOrNull, usePlantings, useSettings, useSpaces } from "@/lib/data/hooks";
 import { addToList, doneShopping, keepBuying, notForUs, pickedInstead, remindToGrow, removeItem, setBought } from "@/lib/data/list";
 import { meOf } from "@/lib/data/me";
 import { live } from "@/lib/data/repo";
@@ -132,7 +132,7 @@ const START_NOW: Record<GrowCard["how"], string> = {
  */
 function GrowSuggestion({ l, by }: { l: ListData; by: string | null }) {
   const { db, householdId } = useData();
-  const seen = useMeta<CardSeen | null>(CARD_KEY, undefined);
+  const seen = useMetaOrNull<CardSeen>(CARD_KEY);
   const [still, setStill] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const sig = l.items.map((i) => `${i.id}:${i.updated_at}`).join();
@@ -153,7 +153,8 @@ function GrowSuggestion({ l, by }: { l: ListData; by: string | null }) {
   const crop = cropById(show.cropId)!;
   const name = crop.name.toLowerCase();
   const month = (day: string) => formatDay(day, { month: "long" });
-  const answered = () => setMeta(db, CARD_KEY, { crop: show.cropId, on: seen?.on ?? l.today, done: true } satisfies CardSeen);
+  // Answered: the rest counts from today.
+  const answered = () => setMeta(db, CARD_KEY, { crop: show.cropId, on: l.today, done: true } satisfies CardSeen);
   const act = async (f: () => Promise<unknown>) => {
     if (busy) return;
     setBusy(true);
