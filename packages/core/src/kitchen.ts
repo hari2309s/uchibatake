@@ -1,4 +1,4 @@
-import { cropById, CROPS, type Crop, type Place } from "@uchibatake/content";
+import { cropById, CROPS, inWindows, windowsFor, type Crop, type Place } from "@uchibatake/content";
 import { addDays } from "./dates.ts";
 import { lightSuits, rankSpaces, SUN_NEED_WORDS } from "./fit.ts";
 import { growthStatus } from "./growth.ts";
@@ -174,6 +174,48 @@ export function plentyMatch(cropId: string, plantings: Planting[], spaces: Space
   if (!growing.length) return null;
   const one = growing.every((x) => x.space_id === growing[0].space_id);
   return { planting: growing[0], space: one ? (spaces.find((s) => s.id === growing[0].space_id) ?? null) : null, readyInDays: 0 };
+}
+
+/** K05: how long "with more coming" must hold, in days. */
+const MORE_AHEAD = 14;
+
+/**
+ * K05 "with more coming": the crop keeps cropping when picked (its sources say so: Crop.keepsCropping),
+ * and its picking season still runs two weeks from now where it grows. Indoors (every planting of it
+ * on a windowsill or rack) the outdoor dates don't hold, so only an all-year season counts, as in
+ * growthStatus. Unknown: false, and nothing is said.
+ */
+export function moreComing(cropId: string, plantings: Planting[], spaces: Space[], today: string, place: Place | null): boolean {
+  const crop = cropById(cropId);
+  if (!crop?.keepsCropping || !crop.sources.length) return false;
+  // Regrown from scraps: on its own clock, with no picking season (growthStatus).
+  const growing = plantings.filter((p) => p.crop_id === cropId && p.status === "growing" && !p.deleted_at && p.start_method !== "scraps");
+  if (!growing.length) return false;
+  const harvest = windowsFor(crop, place)?.harvest;
+  if (!harvest?.length) return false;
+  const indoors = growing.every((p) => isIndoors(spaces.find((s) => s.id === p.space_id)));
+  if (indoors && !harvest.some((w) => w.from === "01-01" && w.to === "12-31")) return false;
+  // Every day of the next two weeks, so a gap between two picking windows isn't stepped over.
+  for (let d = 0; d <= MORE_AHEAD; d++) if (!inWindows(addDays(today, d).slice(5), harvest)) return false;
+  return true;
+}
+
+/**
+ * K05: crops a family picks and counts one by one ("About six are ready"). Leaves, pods, herbs and
+ * roots pulled a few at a time aren't counted: we don't ask, and say only "Ready".
+ */
+export const COUNTED_CROPS: ReadonlySet<string> = new Set(["courgette", "cucumbers", "aubergines", "peppers", "pumpkins", "sweetcorn", "tomatoes", "napa-cabbage", "daikon"]);
+
+const countOf = (qty: string | null) => (qty && /^\d{1,3}$/.test(qty) && Number(qty) > 0 ? Number(qty) : null);
+
+/**
+ * K05: the family's "about how many are ready" for a crop this week: the newest count on any of this
+ * week's marks for it (two phones may each have made one, and said it on either). Null: not said.
+ */
+export function plentyCount(items: ListItem[], cropId: string, today: string): number | null {
+  const said = items.filter((i) => i.crop_id === cropId && isPlentyNow(i, today) && countOf(i.qty) !== null);
+  said.sort((a, b) => b.updated_at - a.updated_at);
+  return said.length ? countOf(said[0].qty) : null;
 }
 
 export interface ListView {

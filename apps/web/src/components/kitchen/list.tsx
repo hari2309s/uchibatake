@@ -2,11 +2,11 @@
 
 import { cropById, regionOf, SEASON_TABLES, seasonFor } from "@uchibatake/content";
 import { addDays, formatDay } from "@uchibatake/core/dates";
-import { fieldFor, fromRecipeLine, growCard, growsWell, isOpen, listView, matchCrop, newRows, parseList, plentyMatch, plentyNow, type FieldMatch, type GrowCard, type ListView } from "@uchibatake/core/kitchen";
+import { COUNTED_CROPS, fieldFor, fromRecipeLine, growCard, growsWell, isOpen, listView, matchCrop, moreComing, newRows, parseList, plentyCount, plentyMatch, plentyNow, type FieldMatch, type GrowCard, type ListView } from "@uchibatake/core/kitchen";
 import { onSpaceWords } from "@uchibatake/core/space-words";
 import type { Household, ListItem, Member, Task } from "@uchibatake/core/types";
 import { useLiveQuery } from "dexie-react-hooks";
-import { capitalise, listWords } from "@uchibatake/core/words";
+import { capitalise, listWords, numberWord } from "@uchibatake/core/words";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -21,7 +21,7 @@ import { Sheet } from "@/components/ui/sheet";
 import { StatusNote } from "@/components/ui/status-note";
 import { setMeta } from "@/lib/data/db";
 import { useHarvests, useHousehold, useListItems, useListLocked, useMembers, useMeta, useMetaOrNull, usePlantings, useSettings, useSpaces } from "@/lib/data/hooks";
-import { addToList, doneShopping, endPlenty, giveToChild, keepBuying, markPlenty, notForUs, pickedInstead, remindToGrow, removeItem, setBought, settleChildJobs } from "@/lib/data/list";
+import { addToList, doneShopping, endPlenty, giveToChild, keepBuying, markPlenty, notForUs, pickedInstead, remindToGrow, removeItem, setBought, setPlentyCount, settleChildJobs } from "@/lib/data/list";
 import { meOf } from "@/lib/data/me";
 import { live } from "@/lib/data/repo";
 import { useData } from "@/lib/data/provider";
@@ -169,6 +169,9 @@ export function LotsOfThese({ cropId, name, className }: { cropId: string; name:
   );
 }
 
+/** K05: the counts offered for "About how many are ready?" (each a number we write as a word). */
+const PLENTY_COUNTS = [3, 6, 9, 12];
+
 /**
  * K05 Lots of one thing: when someone has said the field has lots of a crop this week, the list turns
  * around. The crop leaves the shop list (core/kitchen.ts listView); two of the family's recipes that
@@ -178,11 +181,32 @@ export function LotsOfThese({ cropId, name, className }: { cropId: string; name:
 function Plenty({ l, mark }: { l: ListData; mark: ListItem }) {
   const { db } = useData();
   const [note, setNote] = useState<string | null>(null);
+  const [changing, setChanging] = useState(false);
   const crop = mark.crop_id ? cropById(mark.crop_id) : undefined;
   const match = mark.crop_id ? plentyMatch(mark.crop_id, l.plantings, l.spaces) : null;
   if (!crop || !match) return null;
   const name = crop.name.toLowerCase();
   const moved = l.view.field.some((x) => x.item.crop_id === crop.id);
+  // "About six are ready …, with more coming." The count is the family's own word, asked only for crops
+  // picked one by one; "more coming" only where the crop's sources say picking brings more, in its season.
+  const counted = COUNTED_CROPS.has(crop.id);
+  const count = counted ? plentyCount(l.items, crop.id, l.today) : null;
+  const more = moreComing(crop.id, l.plantings, l.spaces, l.today, l.place);
+  const ready = `${count ? `About ${numberWord(count)} are ready` : "Ready"} ${onSpace(match.space)}${more ? ", with more coming" : ""}.`;
+  // Counted ones are "them"; a crop's name alone may not be ("kale"), so no pronoun there.
+  const offList = moved ? (count ? " We've taken them off the shop list." : " Off the shop list this week.") : "";
+  const askCount = counted && (!count || changing);
+  const saveCount = async (n: number) => {
+    setNote(null);
+    // The same count again: just closes the choice.
+    if (n === count) return setChanging(false);
+    try {
+      await setPlentyCount(db, l.items, crop.id, l.today, n);
+      setChanging(false);
+    } catch {
+      setNote("That didn't save. Try again.");
+    }
+  };
   const recipes = recipesWith(crop.id, l.household.diet, regionOf(l.household.country));
   const tip = recipes.find((r) => r.mottainai)?.mottainai;
   const cropWords = (ids: string[]) => listWords(ids.map((id) => cropById(id)?.name.toLowerCase() ?? id));
@@ -209,8 +233,23 @@ function Plenty({ l, mark }: { l: ListData; mark: ListItem }) {
     <section aria-label={`Plenty of ${name}`} className="k-settle px-8 pt-6">
       <h2 className="font-mincho text-[24px] font-normal leading-[1.35]">Plenty of {name} this week.</h2>
       <p className="pt-1.5 body-copy">
-        Ready {onSpace(match.space)}.{moved ? " Off the shop list this week." : ""}
+        {ready}
+        {offList}
       </p>
+      {askCount ? (
+        <div role="group" aria-label="About how many are ready?" className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-2">
+          <span className="pr-1 text-[16px] text-ink-soft">About how many?</span>
+          {PLENTY_COUNTS.map((n) => (
+            <button key={n} type="button" aria-pressed={count === n} onClick={() => void saveCount(n)} className="tap inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border border-rule px-3 text-[16px] aria-pressed:border-ink">
+              {n}
+            </button>
+          ))}
+        </div>
+      ) : count ? (
+        <button type="button" onClick={() => setChanging(true)} className="tap inline-flex min-h-11 items-center px-0.5 text-[16px] text-ink-soft underline underline-offset-4">
+          Change how many
+        </button>
+      ) : null}
       {recipes.length ? (
         <>
           <h3 className="pt-5 text-[15px] font-normal uppercase tracking-[.16em] text-ink-soft">{recipes.length === 1 ? "A way to use it" : "Two ways to use it"}</h3>

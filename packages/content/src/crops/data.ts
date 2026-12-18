@@ -24,6 +24,7 @@ const NO_SCRAPS = { ok: false, why: "Not from scraps. Try green onions." };
 const BASE: Crop[] = [
   {
     id: "kale",
+    keepsCropping: true, // "It keeps giving through autumn, winter and spring."
     name: "Kale",
     aka: ["boerenkool", "borecole"],
     kind: "vegetable",
@@ -199,6 +200,7 @@ const BASE: Crop[] = [
   },
   {
     id: "lambs-lettuce",
+    keepsCropping: true, // "Cut and come again."
     name: "Lamb's lettuce",
     aka: ["corn salad", "veldsla", "mâche"],
     kind: "vegetable",
@@ -273,6 +275,7 @@ const BASE: Crop[] = [
   },
   {
     id: "green-onions",
+    keepsCropping: true, // "They grow back."
     name: "Green onions",
     aka: ["spring onions", "salad onions", "scallions", "lente-ui"],
     kind: "vegetable",
@@ -354,6 +357,7 @@ const BASE: Crop[] = [
   },
   {
     id: "coriander",
+    keepsCropping: true, // "Cut and come again."
     daysToFirstPick: 70, // RHS: first leaves in as little as 10 weeks
     name: "Coriander",
     aka: ["cilantro", "koriander", "dhania"],
@@ -381,6 +385,7 @@ const BASE: Crop[] = [
   },
   {
     id: "garden-pea",
+    keepsCropping: true, // "Often, so it keeps flowering."
     daysToFirstPick: 84, // RHS: earlies about 12–14 weeks from sowing
     name: "Garden pea",
     aka: ["peas", "pea", "doperwten"],
@@ -454,6 +459,7 @@ const BASE: Crop[] = [
   },
   {
     id: "mizuna",
+    keepsCropping: true, // "Snip with scissors and it grows back."
     name: "Mizuna",
     aka: ["japanese mustard greens"],
     kind: "vegetable",
@@ -467,6 +473,7 @@ const BASE: Crop[] = [
   },
   {
     id: "winter-purslane",
+    keepsCropping: true, // "Cut and come again."
     name: "Winter purslane",
     aka: ["miner's lettuce", "claytonia", "winterpostelein"],
     kind: "vegetable",
@@ -540,6 +547,7 @@ const BASE: Crop[] = [
   },
   {
     id: "chard",
+    keepsCropping: true, // "Outer leaves for months."
     name: "Chard",
     aka: ["swiss chard", "snijbiet"],
     kind: "vegetable",

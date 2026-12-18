@@ -1,5 +1,5 @@
 import { assert, test } from "./t.mts";
-import { carryJobId, fromRecipeLine, growCard, growsWell, listView, matchCrop, newRows, parseItem, parseList, pickCount, pickJob, pickJobIdOf, plentyNow, sameItem, tooYoungToRead } from "../src/kitchen.ts";
+import { carryJobId, COUNTED_CROPS, fromRecipeLine, growCard, growsWell, listView, matchCrop, moreComing, newRows, parseItem, parseList, pickCount, pickJob, pickJobIdOf, plentyCount, plentyNow, sameItem, tooYoungToRead } from "../src/kitchen.ts";
 import type { ListItem } from "../src/types.ts";
 import { planting, space } from "./make.mts";
 import { lightSuits } from "../src/fit.ts";
@@ -105,6 +105,49 @@ test("kitchen: something you could grow, only when every check passes (K04)", ()
   assert.equal(growCard(basil, [], [sill], "2026-12-17", null), null);
   // Not a catalogue crop: never.
   assert.equal(growCard(bought("rice", ["2026-10-01", "2026-11-01", "2026-12-01"]), [], [sill], "2026-12-17", place), null);
+});
+
+test("kitchen: 'with more coming' only where the sources say picking brings more, in its season (K05)", () => {
+  const place = { climate: "temperate", hemisphere: 1, grow: null } as const;
+  const balcony = space("balc", { name: "Balcony pots" });
+  const sill = space("sill", { type: "windowsill", name: "Kitchen windowsill" });
+  const beans = [planting("rb", { crop_id: "runner-beans", space_id: "balc" })];
+  // In its picking season (RHS: mid-July to September), with two weeks still to run.
+  assert.equal(moreComing("runner-beans", beans, [balcony], "2026-08-01", place), true);
+  // Two weeks on, its season is over: say nothing.
+  assert.equal(moreComing("runner-beans", beans, [balcony], "2026-09-20", place), false);
+  assert.equal(moreComing("runner-beans", beans, [balcony], "2026-12-17", place), false);
+  // Indoors, the outdoor dates don't hold.
+  assert.equal(moreComing("runner-beans", [planting("rb", { crop_id: "runner-beans", space_id: "sill" })], [sill], "2026-08-01", place), false);
+  // Kale's season (September to April) runs across the new year without a break.
+  assert.equal(moreComing("kale", [planting("k", { crop_id: "kale", space_id: "balc" })], [balcony], "2026-12-25", place), true);
+  assert.equal(moreComing("kale", [planting("k", { crop_id: "kale", space_id: "balc" })], [balcony], "2026-04-20", place), false, "ends within two weeks");
+  // Courgettes keep going, but our notes have no picking months for them: nothing said.
+  assert.equal(moreComing("courgette", [planting("c", { crop_id: "courgette", space_id: "balc" })], [balcony], "2026-08-01", place), false);
+  // A crop whose sources don't say picking brings more, or one not growing, or no place known.
+  assert.equal(moreComing("lettuce", [planting("l", { crop_id: "lettuce", space_id: "balc" })], [balcony], "2026-08-01", place), false);
+  assert.equal(moreComing("runner-beans", [], [balcony], "2026-08-01", place), false);
+  assert.equal(moreComing("runner-beans", beans, [balcony], "2026-08-01", null), false);
+});
+
+test("kitchen: the family's 'about how many' on a plenty mark (K05)", () => {
+  const mark = (id: string, over: Partial<ListItem>) => item(id, { kind: "plenty", crop_id: "courgette", added_on: "2026-08-01", ...over });
+  const T = "2026-08-03";
+  assert.equal(plentyCount([mark("a", { qty: "6" })], "courgette", T), 6);
+  assert.equal(plentyCount([mark("a", { qty: null })], "courgette", T), null);
+  assert.equal(plentyCount([mark("a", { qty: "0" }), mark("b", { qty: "lots" })], "courgette", T), null);
+  // Two phones' marks: the count said on either, the newest when both.
+  assert.equal(plentyCount([mark("a", { qty: "6", updated_at: 5 }), mark("b", { qty: null, updated_at: 9 })], "courgette", T), 6);
+  assert.equal(plentyCount([mark("a", { qty: "6", updated_at: 5 }), mark("b", { qty: "12", updated_at: 9 })], "courgette", T), 12);
+  // Last week's, taken back, or another crop's: not this.
+  assert.equal(plentyCount([mark("a", { qty: "6", added_on: "2026-07-20" })], "courgette", T), null);
+  assert.equal(plentyCount([mark("a", { qty: "6", cleared_at: 3 })], "courgette", T), null);
+  assert.equal(plentyCount([mark("a", { qty: "6" })], "peppers", T), null);
+  // Only crops picked one by one are counted.
+  assert.ok(COUNTED_CROPS.has("courgette") && !COUNTED_CROPS.has("kale") && !COUNTED_CROPS.has("garden-pea"));
+  // Regrown from scraps: no picking season, so nothing about more.
+  const place = { climate: "temperate", hemisphere: 1, grow: null } as const;
+  assert.equal(moreComing("runner-beans", [planting("rb", { crop_id: "runner-beans", space_id: "b", start_method: "scraps" })], [space("b")], "2026-08-01", place), false);
 });
 
 test("kitchen: the card's space fits the crop's light, if the family said what light it gets (K04)", () => {
