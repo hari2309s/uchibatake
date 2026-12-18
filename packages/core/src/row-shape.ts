@@ -111,6 +111,7 @@ const tasks: Shape<Task> = {
   source: ["rule", "weather", "user"],
   rule_key: "string?",
   temp_c: opt("number?"),
+  for_id: opt("string?"),
   open_due: opt("string"),
 };
 

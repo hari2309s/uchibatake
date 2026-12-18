@@ -53,7 +53,7 @@ function MemberForm({ member, onDone, asking, setAsking }: { member: Member | nu
   const [name, setName] = useState(member?.name ?? "");
   const [kind, setKind] = useState<Member["kind"]>(member?.kind ?? "adult");
   const [mark, setMark] = useState<KidMark>(member?.mark.kind !== "initial" && member?.mark ? member.mark.kind : "leaf");
-  const [age, setAge] = useState(member?.age ? String(member.age) : "");
+  const [age, setAge] = useState(member?.age != null ? String(member.age) : "");
   const [note, setNote] = useState(member?.note ?? "");
   const [role, setRole] = useState<Role>(member?.role ?? "helper");
   const [busy, setBusy] = useState(false);
@@ -164,6 +164,8 @@ function MemberForm({ member, onDone, asking, setAsking }: { member: Member | nu
             </div>
           </fieldset>
           <Field label="Age" inputMode="numeric" value={age} onChange={(e) => setAge(e.target.value.replace(/\D/g, "").slice(0, 2))} />
+          {/* True of kid.tsx (core/kitchen.ts tooYoungToRead): said here so a birthday reminds them to change it. */}
+          {/^\d{1,2}$/.test(age) && Number(age) < 5 ? <p className="-mt-2 text-[15px] leading-normal text-ink-soft">Under five: a picking job with a number shows as a drawing to count, and carrying it as a colander and who it&apos;s for, with words for a grown-up to read.</p> : null}
         </>
       ) : null}
       <Field label="Their part in the field (if any)" placeholder="Seed keeper, snail patrol…" value={note} onChange={(e) => setNote(e.target.value)} maxLength={40} />
