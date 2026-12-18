@@ -1,6 +1,6 @@
 "use client";
 
-import { AMSTERDAM, datesFrom, isMaritime, microseasonFor, regionOf, seasonFor, seasonsFromNormals, type Place as CropPlace } from "@uchibatake/content";
+import { datesFrom, isMaritime, microseasonFor, regionOf, SEASON_TABLES, seasonFor, seasonsFromNormals, type Place as CropPlace } from "@uchibatake/content";
 import { seasonTableFor, type Place } from "@uchibatake/core/place";
 import { firstSeason, type FirstSeason } from "@uchibatake/core/plan";
 import { useEffect, useRef, useState } from "react";
@@ -81,8 +81,8 @@ export function YourTown() {
     try {
       const summary = await climateFor(town.lat, town.lon, ac.signal);
       const table = seasonTableFor(town);
-      const place: CropPlace = { climate: table ? "temperate" : summary.type, country: town.country, hemisphere: town.lat < 0 ? -1 : 1, grow: growOf(summary) };
-      const seasons = table ? AMSTERDAM : seasonsFromNormals(summary.normals, town.name);
+      const place: CropPlace = { climate: (table && SEASON_TABLES[table]?.climate) || summary.type, country: town.country, hemisphere: town.lat < 0 ? -1 : 1, grow: growOf(summary) };
+      const seasons = (table && SEASON_TABLES[table]) || seasonsFromNormals(summary.normals, town.name);
       const now = seasonFor(seasons, today.slice(5));
       const plan = firstSeason({ spaces: SPACES, today, place, region: regionOf(town.country) });
       // Scraps in a glass have no dates; everything else says where its dates come from.
