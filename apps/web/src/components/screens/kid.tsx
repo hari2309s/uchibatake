@@ -4,16 +4,16 @@ import { PageLoader } from "@/components/ui/page-loader";
 import Link from "next/link";
 import { Avatar } from "@/components/ui/avatar";
 import { Seal } from "@/components/ui/seal";
-import { useMembers, useSettings, useTasksForDay } from "@/lib/data/hooks";
+import { useMembers, useSettings, useTasksById, useTasksForDay } from "@/lib/data/hooks";
 import { cropById } from "@uchibatake/content";
 import { inUnits } from "@uchibatake/core/forecast";
 import { useData } from "@/lib/data/provider";
 import { completeTask, reopenTask } from "@/lib/data/repo";
 import { settleChildJobs, unsettleChildJob } from "@/lib/data/list";
-import { CountDots, CountStems } from "@/components/kitchen/drawings";
+import { Colander, CountDots, CountStems } from "@/components/kitchen/drawings";
 import { useToday } from "@/lib/use-today";
 import { capitalise, numberWord } from "@uchibatake/core/words";
-import { pickJob, tooYoungToRead } from "@uchibatake/core/kitchen";
+import { pickJob, pickJobIdOf, tooYoungToRead } from "@uchibatake/core/kitchen";
 
 /** M14 Kid job view: big words, their own mark, and a box they press to stamp 済 themselves. */
 export function KidJobs({ memberId }: { memberId: string }) {
@@ -23,7 +23,9 @@ export function KidJobs({ memberId }: { memberId: string }) {
   const tasks = useTasksForDay(today ?? "");
   const units = useSettings()?.units;
   const me = members?.find((m) => m.id === memberId);
-  if (!today || !members || !tasks) return <PageLoader />;
+  // K10: each carrying job's picking job, read by id (it may have been picked on another day).
+  const picks = useTasksById((tasks ?? []).flatMap((t) => (t.assignee_id === memberId ? (pickJobIdOf(t.id) ?? []) : [])));
+  if (!today || !members || !tasks || !picks) return <PageLoader />;
   if (!me)
     return (
       <div className="flex min-h-dvh flex-col items-start gap-4 px-8 pt-16">
@@ -63,17 +65,32 @@ export function KidJobs({ memberId }: { memberId: string }) {
             const scale = pictureOnly ? 1.6 : 1;
             const drawing = job?.count ? crop?.kind === "herb" ? <CountStems n={job.count} scale={scale} className="my-1 text-ink" /> : <CountDots n={job.count} scale={scale} className="my-1 text-ink" /> : null;
             // Stamped, and it was for someone (K10): the instructions give way to "Done. Ida has the chives."
-            // The job asked them to bring it, so the stamp means it's with them.
-            const forWhom = t.done_at && t.for_id && crop ? members.find((m) => m.id === t.for_id) : undefined;
-            const handed = forWhom && crop ? `Done. ${forWhom.name} has the ${crop.name.toLowerCase()}.` : null;
-            const detail = handed ?? (t.detail ? inUnits(t.detail, units, t.temp_c) : null);
+            // The carrying job's stamp, once the picking is stamped too, means it's with them; its crop is the
+            // picking job's. (A picking job made before carrying was its own asked them to bring it: the same line.)
+            const pickId = pickJobIdOf(t.id);
+            const picked = pickId ? picks.get(pickId) : undefined;
+            const carried = picked ? pickJob(picked) : null;
+            const handedCrop = pickId ? (carried ? cropById(carried.cropId) : undefined) : crop;
+            const forWhom = t.done_at && t.for_id && (pickId ? picked?.done_at : crop) ? members.find((m) => m.id === t.for_id) : undefined;
+            // The carrying, drawn for a child too young to read: the colander, and the mark of whoever it's for.
+            const carryTo = pickId && pictureOnly ? members.find((m) => m.id === t.for_id) : undefined;
+            const carryDrawing = carryTo ? (
+              <span className="my-1 flex flex-wrap items-center gap-3 text-ink" aria-hidden>
+                <Colander width={88} />
+                <span className="text-[28px] text-ink-soft">→</span>
+                <Avatar mark={carryTo.mark} size={48} />
+              </span>
+            ) : null;
+            const handed = forWhom ? (handedCrop ? `Done. ${forWhom.name} has the ${handedCrop.name.toLowerCase()}.` : `Done. ${forWhom.name} has them.`) : null;
+            // A stamped carrying without its picking (taken off the list another way) keeps no instructions.
+            const detail = handed ?? (pickId && t.done_at ? null : t.detail ? inUnits(t.detail, units, t.temp_c) : null);
             return (
               <li key={t.id} className="rise flex items-center gap-5 border-t border-rule py-[22px]" style={{ "--i": i + 1 } as React.CSSProperties}>
                 <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                  {pictureOnly && drawing ? (
+                  {pictureOnly && (drawing ?? carryDrawing) ? (
                     // Too young to read: the drawing is theirs, large; the words are for the grown-up beside them.
                     <>
-                      {drawing}
+                      {drawing ?? carryDrawing}
                       <span className="text-[16px] leading-normal text-ink-soft">
                         To read together: {jobName(t.title)}.{detail ? ` ${detail}` : ""}
                       </span>

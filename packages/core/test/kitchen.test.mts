@@ -1,5 +1,5 @@
 import { assert, test } from "./t.mts";
-import { fromRecipeLine, growCard, listView, matchCrop, newRows, parseItem, parseList, pickCount, pickJob, plentyNow, sameItem, tooYoungToRead } from "../src/kitchen.ts";
+import { carryJobId, fromRecipeLine, growCard, listView, matchCrop, newRows, parseItem, parseList, pickCount, pickJob, pickJobIdOf, plentyNow, sameItem, tooYoungToRead } from "../src/kitchen.ts";
 import type { ListItem } from "../src/types.ts";
 import { planting, space } from "./make.mts";
 
@@ -139,4 +139,10 @@ test("kitchen: a picking job from the list, read from its own title (K10)", () =
   assert.equal(job("Pick 3 snails off the lettuce"), null, "a job someone typed names no crop");
   assert.equal(job("Pick 5 chives", { source: "rule" }), null);
   assert.equal(job("Pick 5 chives", { planting_ids: [] }), null);
+});
+
+test("kitchen: a carry job is the picking job's id and ':carry' (K10)", () => {
+  assert.equal(carryJobId("t1"), "t1:carry");
+  assert.equal(pickJobIdOf("t1:carry"), "t1");
+  assert.equal(pickJobIdOf("t1"), null);
 });
