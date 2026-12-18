@@ -3,7 +3,8 @@
 import { PageLoader } from "@/components/ui/page-loader";
 import { placeOf } from "@/lib/place-climate";
 import { datesFrom } from "@uchibatake/content";
-import { cropById, neighbours, windowMonths, windowsFor } from "@uchibatake/content";
+import { cropById, neighbours, windowMonths, windowsFor, type Crop } from "@uchibatake/content";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { BackBar } from "@/components/ui/bars";
 import { ButtonLink } from "@/components/ui/button";
@@ -112,7 +113,33 @@ export function GrowGuide({ id }: { id: string }) {
           </ButtonLink>
         ) : null}
       </div>
+      <GuideSources crop={crop} />
     </div>
+  );
+}
+
+/** Where the guide's facts come from: the crop's own sources, linked, and the page that explains the rest. */
+function GuideSources({ crop }: { crop: Crop }) {
+  return (
+    <section aria-label="Where this comes from" className="rise mx-8 mt-9 flex flex-col gap-2 border-t border-rule pt-[18px]" style={{ "--i": 6 } as React.CSSProperties}>
+      <h2 className="font-mincho text-[20px] font-normal">Where this comes from</h2>
+      {crop.sources.length ? (
+        <ul className="m-0 flex list-none flex-col p-0">
+          {crop.sources.map((s) => (
+            <li key={s.url}>
+              <a href={s.url} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center text-[16px] underline underline-offset-4">
+                {s.title}
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-[16px] text-ink-soft">We have no source for {crop.name.toLowerCase()} yet, so this guide gives no growing facts.</p>
+      )}
+      <Link href="/sources" className="flex min-h-11 items-center text-[16px] text-ink-soft underline underline-offset-4">
+        How we choose what to tell you
+      </Link>
+    </section>
   );
 }
 
