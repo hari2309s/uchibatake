@@ -31,6 +31,7 @@ export function FamilySection() {
   const { db } = useData();
   const pairing = useLiveQuery(() => currentPairing(db), [db], null);
   const caughtUp = useMeta<number>(LAST_FAMILY_SYNC);
+  const shared = useMeta<unknown>("sharing");
   const pending = useLiveQuery(() => getPending(db), [db], null);
   const plan = usePlan();
   const [name, setName] = useState(phoneName);
@@ -133,9 +134,12 @@ export function FamilySection() {
               <input type="file" className="sr-only" disabled={busy} onChange={(e) => void open(e.target.files?.[0]).finally(() => (e.target.value = ""))} />
             </label>
           </div>
-          <button type="button" onClick={() => setRenewing(true)} className="tap min-h-11 self-start text-[16px] text-ink-soft underline underline-offset-4">
-            Make a new pairing code
-          </button>
+          {/* A field shared through an account keeps its family key (lib/family/pairing.ts renewPairing). */}
+          {shared ? null : (
+            <button type="button" onClick={() => setRenewing(true)} className="tap min-h-11 self-start text-[16px] text-ink-soft underline underline-offset-4">
+              Make a new pairing code
+            </button>
+          )}
         </>
       )}
       <StatusNote>{note}</StatusNote>

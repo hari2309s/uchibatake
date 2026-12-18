@@ -10,6 +10,7 @@ import { meOf } from "@/lib/data/me";
 import { useData } from "@/lib/data/provider";
 import { create } from "@/lib/data/repo";
 import { engineFor, inviteLink, isSharing, turnOnSharing } from "@/lib/data/sharing";
+import { familyKey } from "@/lib/family/pairing";
 import { AUTH_CONFIGURED } from "@/lib/supabase";
 import { useOfflineMode } from "@/lib/offline-mode";
 import { whyNot } from "@uchibatake/plans";
@@ -35,6 +36,8 @@ export function InviteSheet({ open, onClose }: { open: boolean; onClose: () => v
   const [link, setLink] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  /** This phone can't open the family's kitchen list (familyKey), so the link can't bring it. */
+  const [keyless, setKeyless] = useState(false);
 
   const close = () => {
     setLink(null);
@@ -95,7 +98,11 @@ export function InviteSheet({ open, onClose }: { open: boolean; onClose: () => v
       const engine = engineFor(db);
       await engine?.sync();
       if (engine && engine.getStatus().state !== "idle") throw new Error(engine.getStatus().note ?? "not shared");
-      setLink(await inviteLink(role, memberId, me?.name ?? null));
+      // The family's key rides in the link after the #, for the kitchen list (never sent to a server).
+      const key = await familyKey(db);
+      void engine?.sync(); // its mark (pairing.ts markFamilyKey) goes now
+      setKeyless(!key);
+      setLink(await inviteLink(role, memberId, me?.name ?? null, key));
     } catch {
       setNote(isOffline() ? "You're offline. Making a link needs a connection." : "We couldn't make the link just now. Try again in a moment.");
     } finally {
@@ -127,6 +134,7 @@ export function InviteSheet({ open, onClose }: { open: boolean; onClose: () => v
         <div className="flex flex-col gap-4 px-8 pb-[34px] pt-3">
           <p className="body-copy">Send it to them. It works once, for two weeks. They&apos;ll sign in, see your field, and join.</p>
           <p className="break-all rounded-[4px] border border-rule px-3 py-2.5 text-[15px] text-ink-soft">{link}</p>
+          {keyless ? <p className="text-[16px] leading-normal text-ink-soft">The kitchen list won&apos;t come with this link: this phone can&apos;t open it yet. A link sent from a phone that shows the list brings it too.</p> : null}
           <Button onClick={send}>{copied ? "Copied" : "Send the link"}</Button>
           <StatusNote>{note}</StatusNote>
         </div>

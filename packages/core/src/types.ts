@@ -283,6 +283,40 @@ export interface FishStock extends Row {
   end: "harvested" | "rehomed" | "died" | null;
 }
 
+/**
+ * A row of the family's kitchen list (K01–K10). Sealed with the household key before it goes to
+ * the server, so only the family's phones can read it (merge.ts SEALED_TABLES).
+ * - "item": something to get. Open until it's in the bag or picked; then cleared (kept, so the
+ *   list can count what a family buys often, K04).
+ * - "plenty": the family has more of a crop than it can eat this week (K05).
+ * - "not-for-us": a crop the family doesn't want suggested again (K04).
+ */
+export interface ListItem extends Row {
+  kind: "item" | "plenty" | "not-for-us";
+  /** "Tomatoes"; for plenty and not-for-us, the crop's name. */
+  name: string;
+  /** A quiet suffix ("2 tins"), or null. */
+  qty: string | null;
+  /** The catalogue crop this is, if the curated names say so. */
+  crop_id: string | null;
+  /** The member who added it. */
+  added_by: string | null;
+  /** "YYYY-MM-DD". */
+  added_on: string;
+  /** Ticked in the shop (ms): in the bag. */
+  bought_at: number | null;
+  /** Picked from the family's field instead ("YYYY-MM-DD"). */
+  picked_on: string | null;
+  /** Done with (ms): the bag emptied, picked, or a plenty or not-for-us mark taken back. Kept for counting. */
+  cleared_at: number | null;
+  /** "Keep buying": stays with the shop things until this day, though the field has it ("YYYY-MM-DD"). */
+  buy_until: string | null;
+  /** The recipe it was added from (K06). */
+  recipe_id: string | null;
+  /** A child's picking job made from it (K10). */
+  task_id: string | null;
+}
+
 /** A water check from a test kit (FI08). Values in mg/L; temperature in °C. Null: not measured. */
 export interface WaterCheck extends Row {
   space_id: string;

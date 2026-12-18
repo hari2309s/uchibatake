@@ -8,6 +8,7 @@ import { live, update } from "./repo";
 import type { Session } from "./session";
 import { LAST_SHARED_KEY, RemoteError, SHARED_TABLES, SHARING_KEY, type Remote, type Sharing } from "./share";
 import { forgetSharing, SyncEngine } from "./sync";
+import { adoptKey, getPairing, isHouseholdKey } from "../family/pairing";
 import type { Role } from "@uchibatake/core/types";
 
 /*
@@ -36,6 +37,12 @@ export function engineFor(db: FieldDB): SyncEngine | null {
       }
       if (m.role !== s.role) await setMeta(db, SHARING_KEY, { household: m.household, role: m.role } satisfies Sharing);
       return { household: m.household, role: m.role };
+    }, {
+      // The kitchen list goes to the server sealed with the family's key, which never goes there itself.
+      key: async (s) => {
+        const p = await getPairing(db);
+        return p && p.field === s.household ? p.key : undefined;
+      },
     });
     engines.set(db.name, e);
   }
@@ -111,9 +118,11 @@ export async function adoptSharedField(db: FieldDB, m: Membership): Promise<void
 }
 
 /** The account's shared field, brought to this phone (after a join that couldn't finish, or a second phone). */
-export async function adoptMyField(db: FieldDB): Promise<boolean> {
+export async function adoptMyField(db: FieldDB, key: string | null = null): Promise<boolean> {
   const m = await myField(await client());
   if (!m) return false;
+  // From an invite link that carries the family's key (join.tsx): kept first, as joinFamily does.
+  if (key) await adoptKey(db, m.household, key);
   await adoptSharedField(db, m);
   return true;
 }
@@ -143,16 +152,32 @@ export async function restoreOnSignIn(db: FieldDB): Promise<boolean> {
   }
 }
 
-/** M13 "Join the field": the family's field replaces the one on this phone. */
-export async function joinFamily(db: FieldDB, code: string): Promise<void> {
+/**
+ * M13 "Join the field": the family's field replaces the one on this phone. `key`: the family's
+ * household key from the invite link, kept first, so the kitchen list opens as it arrives.
+ */
+export async function joinFamily(db: FieldDB, code: string, key: string | null = null): Promise<void> {
   const m = await joinWith(await client(), code);
+  if (key) await adoptKey(db, m.household, key);
   await adoptSharedField(db, m);
 }
 
-/** "Send a link": the invite URL for one member of the family. */
-export async function inviteLink(role: "editor" | "helper", memberId: string, inviterName: string | null): Promise<string> {
+/**
+ * "Send a link": the invite URL for one member of the family. The family's household key rides
+ * after the #: browsers never send that part to any server, ours included, so the link opens
+ * the sealed kitchen list on the new phone while the server never sees the key.
+ */
+export async function inviteLink(role: "editor" | "helper", memberId: string, inviterName: string | null, key: string | null = null): Promise<string> {
   const code = await createInvite(await client(), role, memberId, inviterName);
-  return new URL(`/join/${code}`, location.origin).toString();
+  const url = new URL(`/join/${code}`, location.origin);
+  if (key) url.hash = `k=${key}`;
+  return url.toString();
+}
+
+/** The household key an invite link carries after its # ("#k=…"), if it holds one. */
+export function keyFromHash(hash: string): string | null {
+  const k = new URLSearchParams(hash.replace(/^#/, "")).get("k");
+  return isHouseholdKey(k) ? k : null;
 }
 
 /** The owner cancels every open invite link (sent, not used yet). How many there were. */
@@ -171,21 +196,23 @@ export type { Role };
 const JOIN_KEY = "uchibatake-join";
 const JOIN_FOR_MS = 60 * 60_000;
 
-/** An invite opened before signing in: remembered for an hour (an email link opens in a new tab). */
-export function rememberJoin(code: string) {
+/** An invite opened before signing in: remembered for an hour (an email link opens in a new tab), with the family's key if the link held one. */
+export function rememberJoin(code: string, key: string | null = null) {
   try {
-    localStorage.setItem(JOIN_KEY, JSON.stringify({ code, at: Date.now() }));
+    localStorage.setItem(JOIN_KEY, JSON.stringify({ code, key, at: Date.now() }));
   } catch {
     // Not kept: they can open the link again after signing in.
   }
 }
 
+/** The invite opened before signing in, as a path back to it ("/join/<code>#k=<key>"); null if none or too old. */
 export function pendingJoin(): string | null {
   try {
-    const v = JSON.parse(localStorage.getItem(JOIN_KEY) ?? "null") as { code?: unknown; at?: unknown } | null;
+    const v = JSON.parse(localStorage.getItem(JOIN_KEY) ?? "null") as { code?: unknown; key?: unknown; at?: unknown } | null;
     localStorage.removeItem(JOIN_KEY);
     if (!v || typeof v.code !== "string" || typeof v.at !== "number" || Date.now() - v.at > JOIN_FOR_MS) return null;
-    return /^[0-9a-f]{32,80}$/.test(v.code) ? v.code : null;
+    if (!/^[0-9a-f]{32,80}$/.test(v.code)) return null;
+    return `/join/${v.code}${isHouseholdKey(v.key) ? `#k=${v.key}` : ""}`;
   } catch {
     return null;
   }

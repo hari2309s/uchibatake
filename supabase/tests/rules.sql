@@ -128,8 +128,11 @@ insert into public.uchi_rows (household_id, tbl, id, data, updated_at) values
   ('f1', 'tasks', 't1', '{"title": "Water the kale"}', 8),
   ('f1', 'harvests', 'h1', '{}', 8),
   ('f1', 'readings', 'r1', '{}', 8),
-  ('f1', 'sensor_hours', 'sh1', '{}', 8);
-select t.ok(true, 'a helper adds jobs, harvests and readings');
+  ('f1', 'sensor_hours', 'sh1', '{}', 8),
+  ('f1', 'list_items', 'li1', '{"sealed": "AAAA"}', 8);
+select t.ok(true, 'a helper adds jobs, harvests, readings and the kitchen list');
+select t.fails($$insert into public.uchi_rows (household_id, tbl, id, data, updated_at) values ('f1', 'list_items', 'li2', '{"name": "Oat milk"}', 9)$$,
+  'the kitchen list is never kept readable', 'uchi_rows_list_sealed');
 select t.fails($$insert into public.uchi_rows (household_id, tbl, id, data, updated_at) values ('f1', 'spaces', 's9', '{}', 9)$$,
   'a helper can''t add a space', 'row-level security');
 select t.fails($$insert into public.uchi_rows (household_id, tbl, id, data, updated_at) values ('f1', 'sensors', 'sn9', '{}', 9)$$,

@@ -3,7 +3,7 @@ import type { FieldDB } from "../data/db";
 import { setMeta } from "../data/db";
 import { demoHours, demoSensors } from "./sensors";
 import { DEMO_AREA, DEMO_GROW } from "./place";
-import { DEFAULT_SETTINGS, type Harvest, type Household, type JournalEntry, type Member, type Notice, type Planting, type Reading, type Reminder, type Seed, type Space, type Task, type FishStock, type WaterCheck } from "@uchibatake/core/types";
+import { DEFAULT_SETTINGS, type Harvest, type Household, type JournalEntry, type Member, type Notice, type Planting, type Reading, type Reminder, type Seed, type Space, type Task, type FishStock, type WaterCheck, type ListItem } from "@uchibatake/core/types";
 
 /*
  * The demo: Sam & Rosie's family in De Pijp, Amsterdam (Ida; Mira, Jules,
@@ -435,11 +435,38 @@ export async function seedDemo(db: FieldDB, now: Date = new Date()): Promise<voi
     ] as const
   ).map(([on, temp, ammonia, nitrite, nitrate, ph, by]) => ({ ...base, id: `demo-water-${on}`, space_id: S.pond, on, temp, ammonia, nitrite, nitrate, ph, by }));
 
+  // The kitchen list: the week's shop things, and kale the balcony can give instead.
+  const listItems: ListItem[] = (
+    [
+      ["oat-milk", "Oat milk", "2", null, M.rosie, -2],
+      ["rice", "Rice", null, null, M.sam, -2],
+      ["onions", "Onions", null, null, M.sam, -1],
+      ["lemons", "Lemons", "3", null, M.ida, -1],
+      ["kale", "Kale", null, "kale", M.rosie, 0],
+    ] as const
+  ).map(([id, name, qty, crop_id, added_by, ago], i) => ({
+    ...base,
+    created_at: base.created_at + i, // in the order they were added
+    id: `demo-list-${id}`,
+    kind: "item" as const,
+    name,
+    qty,
+    crop_id,
+    added_by,
+    added_on: addDays(today, ago),
+    bought_at: null,
+    picked_on: null,
+    cleared_at: null,
+    buy_until: null,
+    recipe_id: null,
+    task_id: null,
+  }));
+
   // The greenhouse and rack sensors, with a day of readings (lib/demo/sensors.ts).
   const sensors = demoSensors(base, today);
   const sensed = demoHours(sensors, now);
 
-  await db.transaction("rw", [db.households, db.members, db.spaces, db.plantings, db.harvests, db.journal_entries, db.seeds, db.tasks, db.reminders, db.notices, db.readings, db.sensors, db.sensor_hours, db.fish, db.water_checks, db.meta], async () => {
+  await db.transaction("rw", [db.households, db.members, db.spaces, db.plantings, db.harvests, db.journal_entries, db.seeds, db.tasks, db.reminders, db.notices, db.readings, db.sensors, db.sensor_hours, db.fish, db.water_checks, db.list_items, db.meta], async () => {
     await db.households.put(household);
     await db.members.bulkPut(members);
     await db.spaces.bulkPut(spaces);
@@ -455,6 +482,7 @@ export async function seedDemo(db: FieldDB, now: Date = new Date()): Promise<voi
     await db.sensor_hours.bulkPut(sensed.hours);
     await db.fish.bulkPut(fish);
     await db.water_checks.bulkPut(waterChecks);
+    await db.list_items.bulkPut(listItems);
     await setMeta(db, "settings", DEFAULT_SETTINGS);
     await setMeta(db, "demoSeededOn", today);
   });

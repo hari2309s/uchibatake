@@ -18,6 +18,38 @@ async function derive(key: string, info: string, alg: AesKeyAlgorithm | HmacImpo
 }
 
 const fileKey = (key: string) => derive(key, "uchibatake-files", { name: "AES-GCM", length: 256 }, ["encrypt", "decrypt"]);
+const rowKey = (key: string) => derive(key, "uchibatake-rows", { name: "AES-GCM", length: 256 }, ["encrypt", "decrypt"]);
+
+/**
+ * A shared row's contents, sealed for the server (merge.ts SEALED_TABLES): JSON, locked with a key
+ * made from the household key for this one job. `bound` (sync.ts sealedAs: the field, table, id,
+ * time and whether it's deleted) is checked on opening, so a sealed copy can't be passed off as
+ * another row, or an older one as newer. The server keeps only this text; only family phones open it.
+ */
+export async function sealRow(key: string, bound: string, data: Record<string, unknown>): Promise<string> {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const plain = new TextEncoder().encode(JSON.stringify(data));
+  const ad = new TextEncoder().encode(bound);
+  const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: ad }, await rowKey(key), plain as BufferSource));
+  const out = new Uint8Array(12 + sealed.length);
+  out.set(iv);
+  out.set(sealed, 12);
+  return toB64url(out);
+}
+
+/** Opens what sealRow() made with the same `bound`; null with another key, or if it was changed, moved or replayed. */
+export async function openRow(key: string, bound: string, sealed: string): Promise<Record<string, unknown> | null> {
+  const bytes = fromB64url(sealed);
+  if (!bytes || bytes.length < 28) return null;
+  try {
+    const ad = new TextEncoder().encode(bound);
+    const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes.subarray(0, 12) as BufferSource, additionalData: ad }, await rowKey(key), bytes.subarray(12) as BufferSource);
+    const data = JSON.parse(new TextDecoder().decode(plain)) as unknown;
+    return data && typeof data === "object" && !Array.isArray(data) ? (data as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
 const proofKey = (key: string) => derive(key, "uchibatake-proof", { name: "HMAC", hash: "SHA-256" }, ["sign", "verify"]);
 
 /** Locks bytes with the household key: 12-byte nonce, then the sealed bytes. */
