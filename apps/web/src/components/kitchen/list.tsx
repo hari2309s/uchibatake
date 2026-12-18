@@ -1,6 +1,6 @@
 "use client";
 
-import { cropById, regionOf, SEASON_TABLES, seasonFor } from "@uchibatake/content";
+import { cropById, keepingTip, regionOf, sourceBy, SEASON_TABLES, seasonFor } from "@uchibatake/content";
 import { addDays, formatDay } from "@uchibatake/core/dates";
 import { COUNTED_CROPS, fieldFor, fromRecipeLine, growCard, growsWell, isOpen, listView, matchCrop, moreComing, newRows, parseList, plentyCount, plentyMatch, plentyNow, type FieldMatch, type GrowCard, type ListView } from "@uchibatake/core/kitchen";
 import { onSpaceWords } from "@uchibatake/core/space-words";
@@ -175,7 +175,8 @@ const PLENTY_COUNTS = [3, 6, 9, 12];
 /**
  * K05 Lots of one thing: when someone has said the field has lots of a crop this week, the list turns
  * around. The crop leaves the shop list (core/kitchen.ts listView); two of the family's recipes that
- * use it, a mottainai line from one of them, and a message for a neighbour they send themselves.
+ * use it, a mottainai line (the crop's own freezing tip with its source, or else one of the recipes'
+ * lines), and a message for a neighbour they send themselves.
  * Never a count of what might go to waste.
  */
 function Plenty({ l, mark }: { l: ListData; mark: ListItem }) {
@@ -208,7 +209,10 @@ function Plenty({ l, mark }: { l: ListData; mark: ListItem }) {
     }
   };
   const recipes = recipesWith(crop.id, l.household.diet, regionOf(l.household.country));
-  const tip = recipes.find((r) => r.mottainai)?.mottainai;
+  // What they can't eat this week: the crop's own freezing tip (content/use-it-up.ts, from NCHFP), with
+  // its source named; otherwise a recipe's own もったいない line; otherwise nothing.
+  const kept = keepingTip(crop.id);
+  const tip = kept?.tip ?? recipes.find((r) => r.mottainai)?.mottainai;
   const cropWords = (ids: string[]) => listWords(ids.map((id) => cropById(id)?.name.toLowerCase() ?? id));
   const give = async () => {
     const text = `We have more ${name} than we can eat this week. Would you like some?`;
@@ -271,7 +275,16 @@ function Plenty({ l, mark }: { l: ListData; mark: ListItem }) {
           </ul>
         </>
       ) : null}
-      {tip ? <Mottainai className="mt-5">{tip}</Mottainai> : null}
+      {tip ? (
+        <Mottainai className="mt-5">
+          {tip}
+          {kept ? (
+            <a href={kept.source.url} target="_blank" rel="noreferrer" className="tap mt-1 flex min-h-11 items-center text-[15px] text-ink-soft underline underline-offset-4">
+              From the {sourceBy(kept.source)}
+            </a>
+          ) : null}
+        </Mottainai>
+      ) : null}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-5">
         <Button variant="outline" onClick={give}>
           Give some to a neighbour
