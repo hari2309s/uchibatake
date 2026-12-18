@@ -11,7 +11,7 @@ import { getMeta, openFieldDB } from "@/lib/data/db";
 import { useSession } from "@/lib/data/provider";
 import { previewInvite, type InvitePreview } from "@/lib/data/remote";
 import { live } from "@/lib/data/repo";
-import { adoptMyField, joinFamily, rememberJoin } from "@/lib/data/sharing";
+import { adoptMyField, joinFamily, keyFromHash, rememberJoin } from "@/lib/data/sharing";
 import { SHARING_KEY, type Sharing } from "@/lib/data/share";
 import type { MemberMark } from "@uchibatake/core/types";
 import { supabase } from "@/lib/supabase";
@@ -46,6 +46,8 @@ export function JoinRoute({ params }: { params: Promise<{ code: string }> }) {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
   const valid = /^[0-9a-f]{32,80}$/.test(code);
+  // The family's key, after the link's # (never sent to a server): read once, on this phone.
+  const [key] = useState(() => (typeof location === "undefined" ? null : keyFromHash(location.hash)));
 
   useEffect(() => {
     if (session?.kind !== "account" || !valid) return;
@@ -82,7 +84,7 @@ export function JoinRoute({ params }: { params: Promise<{ code: string }> }) {
         <div className="rise mt-auto flex flex-col gap-2.5 pb-[34px] pt-10" style={{ "--i": 2 } as React.CSSProperties}>
           <Button
             onClick={() => {
-              rememberJoin(code);
+              rememberJoin(code, key);
               router.push("/sign-in");
             }}
           >
@@ -188,7 +190,7 @@ export function JoinRoute({ params }: { params: Promise<{ code: string }> }) {
             setBusy(true);
             setNote(null);
             try {
-              await joinFamily(openFieldDB(session.id), code);
+              await joinFamily(openFieldDB(session.id), code, key);
               // A fresh start on the family's field (the app reopens on it).
               location.replace("/");
             } catch {

@@ -1,7 +1,7 @@
 import Dexie, { type Table } from "dexie";
 import type { Gone } from "@uchibatake/core/compact";
 import { DEVICE_KEY } from "../sensors/device";
-import type { FishStock, Harvest, Household, JournalEntry, Member, Notice, Photo, Planting, Reading, Reminder, Row, Seed, Sensor, SensorHour, Space, Task, WaterCheck } from "@uchibatake/core/types";
+import type { FishStock, Harvest, Household, JournalEntry, ListItem, Member, Notice, Photo, Planting, Reading, Reminder, Row, Seed, Sensor, SensorHour, Space, Task, WaterCheck } from "@uchibatake/core/types";
 
 /** Device-only key/value rows (settings, caches, onboarding progress). Never synced. */
 export interface MetaRow {
@@ -26,6 +26,7 @@ export const SYNCED_TABLES = [
   "sensor_hours",
   "fish",
   "water_checks",
+  "list_items",
 ] as const;
 export type SyncedTable = (typeof SYNCED_TABLES)[number];
 
@@ -53,6 +54,7 @@ export class FieldDB extends Dexie {
   sensor_hours!: Table<SensorHour, string>;
   fish!: Table<FishStock, string>;
   water_checks!: Table<WaterCheck, string>;
+  list_items!: Table<ListItem, string>;
   meta!: Table<MetaRow, string>;
   /** Deleted rows shrunk to a note (core/compact.ts): never synced, never read by screens. */
   gone!: Table<Gone, string>;
@@ -116,6 +118,8 @@ export class FieldDB extends Dexie {
       });
     // v8: a plant's journal pages by index, not by reading every page (7 is the sensors' hub upgrade).
     this.version(8).stores({ journal_entries: "id, written_on, dirty, *planting_ids" });
+    // v9: the family's kitchen list (K01–K10).
+    this.version(9).stores({ list_items: "id, added_on, crop_id, dirty" });
     // Every write keeps open_due right, including rows arriving from another phone.
     this.tasks.hook("creating", (_key, t) => {
       const d = openDue(t);

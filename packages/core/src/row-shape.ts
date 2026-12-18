@@ -1,4 +1,4 @@
-import type { FishStock, Harvest, Household, JournalEntry, Member, Notice, Planting, Reading, Reminder, Row, Seed, Sensor, SensorHour, Space, Task, WaterCheck } from "./types.ts";
+import type { FishStock, Harvest, Household, JournalEntry, ListItem, Member, Notice, Planting, Reading, Reminder, Row, Seed, Sensor, SensorHour, Space, Task, WaterCheck } from "./types.ts";
 import { isRow, localOnlyFields, type SharedTable } from "./merge.ts";
 
 /*
@@ -229,6 +229,21 @@ const water_checks: Shape<WaterCheck> = {
   by: "string?",
 };
 
+const list_items: Shape<ListItem> = {
+  kind: ["item", "plenty", "not-for-us"],
+  name: "string",
+  qty: "string?",
+  crop_id: "string?",
+  added_by: "string?",
+  added_on: "string",
+  bought_at: "number?",
+  picked_on: "string?",
+  cleared_at: "number?",
+  buy_until: "string?",
+  recipe_id: "string?",
+  task_id: "string?",
+};
+
 type AnySpec = Kind | `${Kind}?` | readonly (string | null)[];
 const SHAPES: Record<SharedTable, Record<string, AnySpec | { opt: AnySpec }>> = {
   households,
@@ -246,6 +261,7 @@ const SHAPES: Record<SharedTable, Record<string, AnySpec | { opt: AnySpec }>> = 
   sensor_hours,
   fish,
   water_checks,
+  list_items,
 };
 
 function fits(v: unknown, spec: AnySpec): boolean {

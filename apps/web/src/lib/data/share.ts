@@ -18,9 +18,10 @@ SHARED_TABLES satisfies readonly SyncedTable[];
  * What helpers may change (the server enforces the same): the day's work, and
  * plants, because ticking "Sow peas" or logging the last picking moves a plant
  * on. A helper's phone can also be the one that reads a sensor (its hours,
- * and the night's reading). Owners and editors: everything.
+ * and the night's reading), and anyone can add to the kitchen list or tick it
+ * off in the shop. Owners and editors: everything.
  */
-const HELPER_TABLES: readonly SharedTable[] = ["tasks", "harvests", "journal_entries", "notices", "reminders", "plantings", "readings", "sensor_hours", "water_checks"];
+const HELPER_TABLES: readonly SharedTable[] = ["tasks", "harvests", "journal_entries", "notices", "reminders", "plantings", "readings", "sensor_hours", "water_checks", "list_items"];
 export const canWrite = (role: Role, t: SharedTable) => role !== "helper" || HELPER_TABLES.includes(t);
 
 /** This phone's share, kept in meta. */

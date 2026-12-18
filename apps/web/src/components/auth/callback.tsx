@@ -44,7 +44,7 @@ export function AuthCallback() {
         startAccount(user);
         // Signed in from an invite: back to it.
         const join = pendingJoin();
-        if (join) return router.replace(`/join/${join}`);
+        if (join) return router.replace(join);
         const household = (await live(account.households))[0];
         router.replace(household?.onboarded_at ? "/" : "/start/where");
       } catch {

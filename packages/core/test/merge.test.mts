@@ -1,5 +1,5 @@
 import { assert, test } from "./t.mts";
-import { decide, isRow, isSharedTable, mergeRows, shared, SHARED_TABLES, type SharedTable } from "../src/merge.ts";
+import { decide, isRow, isSealed, isSharedTable, mergeRows, shared, SHARED_TABLES, type SharedTable } from "../src/merge.ts";
 import type { Row } from "../src/types.ts";
 
 type R = Row & Record<string, unknown>;
@@ -114,10 +114,15 @@ test("merge: three phones editing and deleting at random end up with the same fi
 });
 
 test("merge: the shared tables are the field's, never photos", () => {
-  assert.equal(SHARED_TABLES.length, 15);
+  assert.equal(SHARED_TABLES.length, 16);
   assert.equal(isSharedTable("photos"), false);
   assert.equal(isSharedTable("sensor_hours"), true);
   assert.equal(isSharedTable("water_checks"), true);
+  assert.equal(isSharedTable("list_items"), true);
+});
+
+test("merge: only the kitchen list is sealed for the server", () => {
+  assert.deepEqual(SHARED_TABLES.filter(isSealed), ["list_items"]);
 });
 
 test("isRow: a row has an id, its field and its times; anything else from outside is left out", () => {

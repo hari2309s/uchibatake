@@ -10,8 +10,16 @@ import { tooOld } from "./compact.ts";
  */
 
 /** The tables a family shares (server sync uses the same list). Photos' bytes never travel in rows. */
-export const SHARED_TABLES = ["households", "members", "spaces", "plantings", "tasks", "harvests", "journal_entries", "seeds", "reminders", "notices", "readings", "sensors", "sensor_hours", "fish", "water_checks"] as const;
+export const SHARED_TABLES = ["households", "members", "spaces", "plantings", "tasks", "harvests", "journal_entries", "seeds", "reminders", "notices", "readings", "sensors", "sensor_hours", "fish", "water_checks", "list_items"] as const;
 export type SharedTable = (typeof SHARED_TABLES)[number];
+
+/**
+ * Tables whose rows the server only ever holds sealed: locked on the phone with the household key
+ * (the family's own key, which never reaches the server), so what a family buys stays theirs.
+ * Phone to phone at home and in field files they travel as they are (those are already the family's).
+ */
+export const SEALED_TABLES: readonly SharedTable[] = ["list_items"];
+export const isSealed = (t: SharedTable) => SEALED_TABLES.includes(t);
 
 export const isSharedTable = (t: string): t is SharedTable => (SHARED_TABLES as readonly string[]).includes(t);
 

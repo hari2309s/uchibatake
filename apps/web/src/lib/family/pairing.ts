@@ -1,7 +1,9 @@
 import { readCode, writeCode, type Code } from "@uchibatake/core/pair-codes";
+import { isoDate } from "@uchibatake/core/dates";
 import { getMeta, setMeta, type FieldDB } from "../data/db";
 import { householdId } from "../data/repo";
 import { isEmptyField } from "../field-import";
+import { waitingForFamilyKey } from "../data/sync";
 import { newHouseholdKey } from "./keys";
 
 /*
@@ -34,12 +36,60 @@ export async function ensurePairing(db: FieldDB): Promise<Pairing> {
   return next;
 }
 
-/** A new household key (the old one stops working for files and syncs). */
+/**
+ * A new household key (the old one stops working for files and syncs). Not for a field shared
+ * through an account: there the server holds the kitchen list sealed with the family's key, and
+ * a second key would split it (phones with the old one could no longer read it, nor it theirs).
+ */
 export async function renewPairing(db: FieldDB): Promise<Pairing> {
+  if (await getMeta(db, "sharing")) throw new Error("a shared field keeps its family key");
   const next = { field: await householdId(db), key: newHouseholdKey() };
   await setMeta(db, PAIRING_KEY, next);
   return next;
 }
+
+/**
+ * The family's key for a field reached this phone: in an invite link (Field+), or later from a
+ * family phone. Kept as this field's pairing. A shared field's key only ever arrives, never changes:
+ * this phone's list waited here unsent without one (sync.ts), so it now goes sealed with this one.
+ */
+export async function adoptKey(db: FieldDB, field: string, key: string): Promise<void> {
+  const p = await getPairing(db);
+  if (p?.field === field && p.key === key) return;
+  await setMeta(db, PAIRING_KEY, { field, key } satisfies Pairing);
+}
+
+/**
+ * The family's key for this field, to send with an invite or keep the list with: this phone's own,
+ * or a new one made now, but only while nothing on the server was sealed with a key this phone
+ * lacks (a family has one key; a second would split the list). Null: ask the family for theirs.
+ */
+export async function familyKey(db: FieldDB): Promise<string | null> {
+  const p = (await currentPairing(db)) ?? ((await waitingForFamilyKey(db)) ? null : await ensurePairing(db));
+  if (!p) return null;
+  await markFamilyKey(db, p.field);
+  return p.key;
+}
+
+/**
+ * A shared field's mark that it has a family key: a list row, already deleted, sealed with that key
+ * like the rest of the list. Even before anything is on the list, another family phone without the
+ * key finds a row it can't open, so it asks for this key rather than making a second one (familyKey).
+ */
+async function markFamilyKey(db: FieldDB, field: string): Promise<void> {
+  if (!(await getMeta(db, "sharing"))) return;
+  const id = `family-key-${field}`;
+  if (await db.list_items.get(id)) return;
+  const now = Date.now();
+  await db.list_items.put({
+    id, household_id: field, created_at: now, updated_at: now, deleted_at: now, dirty: 1,
+    kind: "item", name: "", qty: null, crop_id: null, added_by: null, added_on: isoDate(new Date(now)),
+    bought_at: null, picked_on: null, cleared_at: null, buy_until: null, recipe_id: null, task_id: null,
+  });
+}
+
+/** A household key as it travels (32 bytes, base64url): anything else isn't one. */
+export const isHouseholdKey = (s: unknown): s is string => typeof s === "string" && /^[A-Za-z0-9_-]{43}$/.test(s);
 
 /** What this phone is called on the others' screens ("Rosie's phone"); kept on this phone only. */
 export function phoneName(): string {

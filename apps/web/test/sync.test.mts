@@ -2,9 +2,11 @@ import "fake-indexeddb/auto";
 import { assert, test } from "./t.mts";
 import { FieldDB, setMeta } from "../src/lib/data/db.ts";
 import { create, live, update } from "../src/lib/data/repo.ts";
-import type { Household, New, Sensor, Space } from "@uchibatake/core/types";
+import type { Household, ListItem, New, Sensor, Space } from "@uchibatake/core/types";
 import { canWrite, CLOCK_AHEAD, FIELD_FULL, fromRemote, NEEDS_UPDATE, RemoteError, toRemote, type PullCursor, type Remote, type RemoteRow, type Sharing } from "../src/lib/data/share.ts";
-import { SyncEngine } from "../src/lib/data/sync.ts";
+import { SyncEngine, waitingForFamilyKey } from "../src/lib/data/sync.ts";
+import { newHouseholdKey, openRow, sealRow } from "../src/lib/family/keys.ts";
+import { familyKey } from "../src/lib/family/pairing.ts";
 import { space } from "./make.mts";
 
 /** An in-memory share that behaves like the server: newest updated_at wins; pulls in server order. */
@@ -320,4 +322,87 @@ test("sync: a failing share never chains runs", async () => {
   await a.engine.sync();
   assert.equal(pulls, 1);
   assert.equal(a.engine.getStatus().state, "offline");
+});
+
+/** A phone that holds the family's household key (or not yet: set `key` later). */
+async function keyed(server: FakeServer, key: string | undefined) {
+  const db = new FieldDB(`sync-${++n}`);
+  const sharing: Sharing = { household: "h", role: "owner" };
+  await setMeta(db, "sharing", sharing);
+  const ph = { db, key, engine: null as unknown as SyncEngine };
+  ph.engine = new SyncEngine(db, server, async () => sharing, undefined, { key: async () => ph.key });
+  return ph;
+}
+
+const item = (name: string): New<ListItem> =>
+  ({ kind: "item", name, qty: null, crop_id: null, added_by: null, added_on: "2026-12-18", bought_at: null, picked_on: null, cleared_at: null, buy_until: null, recipe_id: null, task_id: null }) as New<ListItem>;
+
+test("kitchen list: it reaches the server sealed, and a phone with the family's key reads it", async () => {
+  const server = new FakeServer();
+  const key = newHouseholdKey();
+  const a = await keyed(server, key);
+  const b = await keyed(server, key);
+  await create(a.db.list_items, item("Oat milk"), "h");
+  await a.engine.sync();
+  const kept = [...server.rows.values()].find((r) => r.tbl === "list_items")!;
+  assert.deepEqual(Object.keys(kept.data), ["sealed"], "the server keeps only the sealed copy");
+  assert.ok(!JSON.stringify(kept).includes("Oat milk"), "what we buy isn't readable there");
+  await b.engine.sync();
+  assert.equal((await live(b.db.list_items))[0]?.name, "Oat milk");
+});
+
+test("kitchen list: without the key a phone holds it, keeps its own here, and reads it all once the key comes", async () => {
+  const server = new FakeServer();
+  const key = newHouseholdKey();
+  const a = await keyed(server, key);
+  const b = await keyed(server, undefined);
+  await create(a.db.list_items, item("Rice"), "h");
+  await create(a.db.spaces, space("balc") as unknown as New<Space>, "h");
+  await a.engine.sync();
+  await create(b.db.list_items, item("Eggs"), "h");
+  await b.engine.sync();
+  assert.equal((await live(b.db.spaces)).length, 1, "the rest of the field still comes");
+  assert.deepEqual((await live(b.db.list_items)).map((i) => i.name), ["Eggs"], "the family's list waits for the key");
+  assert.equal([...server.rows.values()].filter((r) => r.tbl === "list_items").length, 1, "its own list stays on this phone");
+  assert.equal(await waitingForFamilyKey(b.db), true, "so this phone mustn't make a key of its own");
+
+  b.key = key;
+  await b.engine.sync();
+  assert.deepEqual((await live(b.db.list_items)).map((i) => i.name).sort(), ["Eggs", "Rice"], "read again from the start");
+  await a.engine.sync();
+  assert.deepEqual((await live(a.db.list_items)).map((i) => i.name).sort(), ["Eggs", "Rice"]);
+});
+
+test("kitchen list: a sealed row opens only as the row and version it was sealed for, with its key", async () => {
+  const key = newHouseholdKey();
+  const sealed = await sealRow(key, "h:list_items:li1:5:0", { name: "Leeks" });
+  assert.deepEqual(await openRow(key, "h:list_items:li1:5:0", sealed), { name: "Leeks" });
+  assert.equal(await openRow(key, "h:list_items:li2:5:0", sealed), null, "moved to another row: refused");
+  assert.equal(await openRow(key, "h:list_items:li1:9:0", sealed), null, "an old copy sent again as newer: refused");
+  assert.equal(await openRow(newHouseholdKey(), "h:list_items:li1:5:0", sealed), null, "another family's key: refused");
+  assert.equal(await openRow(key, "h:list_items:li1:5:0", "not-sealed"), null);
+
+  const server = new FakeServer();
+  const a = await keyed(server, key);
+  await create(a.db.list_items, item("Leeks"), "h");
+  await a.engine.sync();
+  const kept = [...server.rows.values()].find((r) => r.tbl === "list_items")!;
+  server.rows.set(`list_items|${kept.id}`, { ...kept, updated_at: kept.updated_at + 1000, server_updated_at: "2027-01-01T00:00:00.000Z" });
+  const b = await keyed(server, key);
+  await b.engine.sync();
+  assert.equal((await live(b.db.list_items)).length, 0, "a copy re-stamped by the server isn't taken in");
+});
+
+test("kitchen list: the family's key is made once; a second phone finds its mark and asks for it", async () => {
+  const server = new FakeServer();
+  const a = await keyed(server, undefined);
+  const c = await keyed(server, undefined);
+  await a.db.households.put({ id: "h" } as unknown as Household);
+  await c.db.households.put({ id: "h" } as unknown as Household);
+  a.key = (await familyKey(a.db))!;
+  assert.ok(a.key, "the first phone makes the family's key");
+  await a.engine.sync();
+  assert.equal((await live(a.db.list_items)).length, 0, "its mark is never on the list");
+  await c.engine.sync();
+  assert.equal(await familyKey(c.db), null, "the other phone doesn't make a second one");
 });

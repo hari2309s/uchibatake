@@ -1,6 +1,7 @@
 import { getMeta, rowTable, setMeta, type FieldDB } from "./db";
 import type { Row } from "@uchibatake/core/types";
-import { canonical, shared, SHARED_TABLES, type SharedTable } from "@uchibatake/core/merge";
+import { canonical, isSealed, isSharedTable, shared, SHARED_TABLES, type SharedTable } from "@uchibatake/core/merge";
+import { openRow, sealRow } from "../family/keys";
 import { tooOld } from "@uchibatake/core/compact";
 import { dropNotes, goneFor } from "./compact";
 import { canWrite, CLOCK_AHEAD, FIELD_FULL, fromRemote, LAST_SHARED_KEY, NEEDS_UPDATE, RemoteError, SHARING_KEY, toRemote, type PullCursor, type Remote, type RemoteRow, type Sharing, type SyncStatus } from "./share";
@@ -26,6 +27,8 @@ import { canWrite, CLOCK_AHEAD, FIELD_FULL, fromRemote, LAST_SHARED_KEY, NEEDS_U
 const CURSOR_KEY = "shareCursor";
 /** The build that left rows out because it couldn't read them; a different build reads everything again. */
 const WAITING_KEY = "shareWaiting";
+/** The household key ("" for none) that couldn't open some sealed rows; with another key, everything is read again. */
+const SEALED_WAITING_KEY = "shareSealedWaiting";
 
 /** How much one run moves: rows per push and per pull, and rounds of each before the run ends. */
 interface SyncLimits {
@@ -66,11 +69,19 @@ export class SyncEngine {
       /** This app's build: rows an older build couldn't read are read again by a newer one. */
       build?: string;
       limits?: Partial<SyncLimits>;
+      /** The family's household key for this field, if this phone has it: sealed tables travel only with it. */
+      key?: (s: Sharing) => Promise<string | undefined>;
     } = {}
   ) {
     this.build = opts.build ?? process.env.NEXT_PUBLIC_BUILD ?? "dev";
     this.limits = { ...LIMITS, ...opts.limits };
+    this.key = opts.key ?? (async () => undefined);
   }
+  private readonly key: (s: Sharing) => Promise<string | undefined>;
+  /** This run's household key (undefined: this phone doesn't have it yet). */
+  private runKey: string | undefined;
+  /** Sealed rows this run couldn't open (no key here yet, or another one). */
+  private held = 0;
   private readonly build: string;
   private readonly limits: SyncLimits;
   /** A run stopped at its limit with rows still to move: sync() runs again straight away. */
@@ -132,9 +143,14 @@ export class SyncEngine {
       this.fieldFull = false;
       this.singleTries = 0;
       if (this.preflight) sharing = await this.preflight(sharing);
+      this.held = 0;
+      this.runKey = await this.key(sharing);
       // An earlier build left rows out: this one may read them, so read the share again from the start.
       const waiting = await getMeta<string>(this.db, WAITING_KEY);
       if (waiting !== undefined && waiting !== this.build) await this.db.meta.bulkDelete([CURSOR_KEY, WAITING_KEY]);
+      // Sealed rows were left out for want of the family's key: with a different key now, read again.
+      const sealedWaiting = await getMeta<string>(this.db, SEALED_WAITING_KEY);
+      if (sealedWaiting !== undefined && sealedWaiting !== (this.runKey ?? "")) await this.db.meta.bulkDelete([CURSOR_KEY, SEALED_WAITING_KEY]);
       // A phone joining an existing share takes what's there first.
       if ((await getMeta<number>(this.db, LAST_SHARED_KEY)) === undefined) await this.pull(sharing.household);
       await this.push(sharing);
@@ -142,6 +158,7 @@ export class SyncEngine {
       await setMeta(this.db, LAST_SHARED_KEY, Date.now());
       if (this.moved) this.lastMovedAt = Date.now();
       if (this.unreadable) await setMeta(this.db, WAITING_KEY, this.build);
+      if (this.held) await setMeta(this.db, SEALED_WAITING_KEY, this.runKey ?? "");
       this.set({ state: "idle", note: this.clockAhead ? CLOCK_AHEAD : this.fieldFull ? FIELD_FULL : (await getMeta<string>(this.db, WAITING_KEY)) === this.build ? NEEDS_UPDATE : null });
     } catch (err) {
       this.more = false; // a failed run waits for the next look, never chains
@@ -170,6 +187,8 @@ export class SyncEngine {
     for (const t of SHARED_TABLES) {
       // A helper's changes to other things stay on this phone (the server wouldn't take them).
       if (!canWrite(sharing.role, t)) continue;
+      // Sealed rows go only sealed: without the family's key here, they wait on this phone.
+      if (isSealed(t) && !this.runKey) continue;
       const table = this.table(t);
       for (let round = 0; ; round++) {
         if (round === this.limits.maxRounds) {
@@ -212,7 +231,7 @@ export class SyncEngine {
   /** Sends rows; the rows as sent (moved back to the server's time if it refused this phone's clock). */
   private async send(sharing: Sharing, t: SharedTable, rows: Row[]): Promise<Row[]> {
     try {
-      await this.remote.push(sharing.household, rows.map((r) => toRemote(t, r)));
+      await this.remote.push(sharing.household, await this.forServer(sharing, t, rows));
       return rows;
     } catch (err) {
       // The server refused stamps too far ahead of its own time (this phone's clock): move them
@@ -220,9 +239,38 @@ export class SyncEngine {
       if (!(err instanceof RemoteError && err.kind === "clock" && err.serverNow !== undefined)) throw err;
       const fixed = await this.restamp(t, rows, err.serverNow);
       this.clockAhead = true;
-      await this.remote.push(sharing.household, fixed.map((r) => toRemote(t, r)));
+      await this.remote.push(sharing.household, await this.forServer(sharing, t, fixed));
       return fixed;
     }
+  }
+
+  /** Rows as the server keeps them: a sealed table's contents locked with the family's key (only its envelope readable). */
+  private async forServer(sharing: Sharing, t: SharedTable, rows: Row[]): Promise<Omit<RemoteRow, "server_updated_at">[]> {
+    const out = rows.map((r) => toRemote(t, r));
+    if (!isSealed(t)) return out;
+    const key = this.runKey;
+    if (!key) throw new Error("no household key for a sealed table");
+    return Promise.all(out.map(async (r) => ({ ...r, data: { sealed: await sealRow(key, sealedAs(sharing.household, r), r.data) } })));
+  }
+
+  /**
+   * A page's sealed rows, opened with the family's key before the merge (WebCrypto can't run inside
+   * a database transaction). Rows that can't be opened here are left out and counted: they're read
+   * again once this phone has the key they were sealed with.
+   */
+  private async openSealed(household: string, rows: RemoteRow[]): Promise<RemoteRow[]> {
+    const out: RemoteRow[] = [];
+    for (const r of rows) {
+      if (!isSharedTable(r.tbl) || !isSealed(r.tbl)) {
+        out.push(r);
+        continue;
+      }
+      const sealed = typeof r.data?.sealed === "string" ? r.data.sealed : null;
+      const data = this.runKey && sealed ? await openRow(this.runKey, sealedAs(household, r), sealed) : null;
+      if (data) out.push({ ...r, data });
+      else this.held++;
+    }
+    return out;
   }
 
   /** Rows stamped after `serverNow` get the server's time instead (only if unchanged since read). The rows as they now are. */
@@ -253,8 +301,10 @@ export class SyncEngine {
         this.more = true;
         break;
       }
-      const rows = await this.remote.pull(household, after, this.limits.pullPage);
-      if (!rows.length) break;
+      const page = await this.remote.pull(household, after, this.limits.pullPage);
+      if (!page.length) break;
+      // The cursor moves over the whole page; sealed rows this phone can't open yet are left out.
+      const rows = await this.openSealed(household, page);
       const byTable = new Map<SharedTable, RemoteRow[]>();
       for (const r of rows) if ((SHARED_TABLES as readonly string[]).includes(r.tbl)) {
           const list = byTable.get(r.tbl);
@@ -262,9 +312,9 @@ export class SyncEngine {
           else byTable.set(r.tbl, [r]);
         }
       if (!byTable.size) {
-        const tail = rows[rows.length - 1];
+        const tail = page[page.length - 1];
         last = after = { ts: tail.server_updated_at, id: tail.id };
-        if (rows.length < this.limits.pullPage) break;
+        if (page.length < this.limits.pullPage) break;
         continue;
       }
       // Only the tables this page touches: screens watching the others aren't woken.
@@ -301,15 +351,26 @@ export class SyncEngine {
           await dropNotes(this.db, t, incoming);
         }
       });
-      const tail = rows[rows.length - 1];
+      const tail = page[page.length - 1];
       last = after = { ts: tail.server_updated_at, id: tail.id };
-      if (rows.length < this.limits.pullPage) break;
+      if (page.length < this.limits.pullPage) break;
     }
     if (last) await setMeta(this.db, CURSOR_KEY, last);
   }
 }
 
+/**
+ * What a sealed row's contents are bound to (keys.ts sealRow): its field, table, id, time and
+ * whether it's deleted. A copy the server moved, or an older one sent again as newer, won't open.
+ */
+const sealedAs = (household: string, r: Pick<RemoteRow, "tbl" | "id" | "updated_at" | "deleted">) => `${household}:${r.tbl}:${r.id}:${r.updated_at}:${r.deleted ? 1 : 0}`;
+
+/** Whether the shared list holds rows sealed with a key this phone doesn't have (so it mustn't make one of its own). */
+export async function waitingForFamilyKey(db: FieldDB): Promise<boolean> {
+  return (await getMeta<string>(db, SEALED_WAITING_KEY)) !== undefined;
+}
+
 /** Forgets this phone's share bookkeeping (sharing off, or a different field). */
 export async function forgetSharing(db: FieldDB): Promise<void> {
-  await db.meta.bulkDelete([SHARING_KEY, LAST_SHARED_KEY, CURSOR_KEY, WAITING_KEY]);
+  await db.meta.bulkDelete([SHARING_KEY, LAST_SHARED_KEY, CURSOR_KEY, WAITING_KEY, SEALED_WAITING_KEY]);
 }
