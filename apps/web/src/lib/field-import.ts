@@ -5,7 +5,7 @@ import { photoMeta } from "./photos";
 import { getMeta, rowTable as table, type FieldDB } from "./data/db";
 import { applyGone, dropNotes, goneFor } from "./data/compact";
 import { householdId, live, setSettings } from "./data/repo";
-import { SHARING_KEY } from "./data/sync";
+import { SHARING_KEY } from "./data/share";
 import { unzip } from "./unzip";
 
 /*

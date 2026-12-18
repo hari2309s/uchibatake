@@ -1,6 +1,6 @@
 import { assert, test } from "./t.mts";
 import { revokeInvites } from "../src/lib/data/remote.ts";
-import { RemoteError } from "../src/lib/data/sync.ts";
+import { RemoteError } from "../src/lib/data/share.ts";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 /** A stand-in Supabase client that answers one RPC. */

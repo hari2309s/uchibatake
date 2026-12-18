@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Role } from "@uchibatake/core/types";
-import { RemoteError, type Remote, type RemoteRow } from "./sync";
+import { RemoteError, type Remote, type RemoteRow } from "./share";
 
 /*
  * The Supabase side of sharing: the rows table and the functions in

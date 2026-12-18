@@ -12,7 +12,7 @@ import { useSession } from "@/lib/data/provider";
 import { previewInvite, type InvitePreview } from "@/lib/data/remote";
 import { live } from "@/lib/data/repo";
 import { adoptMyField, joinFamily, rememberJoin } from "@/lib/data/sharing";
-import { SHARING_KEY, type Sharing } from "@/lib/data/sync";
+import { SHARING_KEY, type Sharing } from "@/lib/data/share";
 import type { MemberMark } from "@uchibatake/core/types";
 import { supabase } from "@/lib/supabase";
 import { listWords } from "@uchibatake/core/words";

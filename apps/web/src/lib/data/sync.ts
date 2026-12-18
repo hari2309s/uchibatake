@@ -1,9 +1,9 @@
-import { getMeta, rowTable, setMeta, type FieldDB, type SyncedTable } from "./db";
-import type { Role, Row } from "@uchibatake/core/types";
-import { canonical, keepOwnFields, shared, SHARED_TABLES, type SharedTable } from "@uchibatake/core/merge";
-import { isRowOf } from "@uchibatake/core/row-shape";
+import { getMeta, rowTable, setMeta, type FieldDB } from "./db";
+import type { Row } from "@uchibatake/core/types";
+import { canonical, shared, SHARED_TABLES, type SharedTable } from "@uchibatake/core/merge";
 import { tooOld } from "@uchibatake/core/compact";
 import { dropNotes, goneFor } from "./compact";
+import { canWrite, CLOCK_AHEAD, FIELD_FULL, fromRemote, LAST_SHARED_KEY, NEEDS_UPDATE, RemoteError, SHARING_KEY, toRemote, type PullCursor, type Remote, type RemoteRow, type Sharing, type SyncStatus } from "./share";
 
 /*
  * Sharing one family field between phones (opt-in, accounts only). Adapted
@@ -20,74 +20,12 @@ import { dropNotes, goneFor } from "./compact";
  * Not shared: photos (they stay on each phone) and the street address.
  * Rows this build can't read (a newer build's new kinds: @uchibatake/core/row-shape) are left
  * out, and Settings says so; once the app updates, everything is read again from the start.
+ * What sharing means (this phone's share, who may change what, the rows, the notes) is in ./share.ts.
  */
 
-/** Tables that are shared. Photos never leave the phone. */
-export { SHARED_TABLES, type SharedTable } from "@uchibatake/core/merge";
-// Every shared table is one this phone's database has.
-SHARED_TABLES satisfies readonly SyncedTable[];
-
-/**
- * What helpers may change (the server enforces the same): the day's work, and
- * plants, because ticking "Sow peas" or logging the last picking moves a plant
- * on. A helper's phone can also be the one that reads a sensor (its hours,
- * and the night's reading). Owners and editors: everything.
- */
-const HELPER_TABLES: readonly SharedTable[] = ["tasks", "harvests", "journal_entries", "notices", "reminders", "plantings", "readings", "sensor_hours", "water_checks"];
-export const canWrite = (role: Role, t: SharedTable) => role !== "helper" || HELPER_TABLES.includes(t);
-
-/** This phone's share, kept in meta. */
-export interface Sharing {
-  household: string;
-  role: Role;
-}
-export const SHARING_KEY = "sharing";
-export const LAST_SHARED_KEY = "lastSharedAt";
 const CURSOR_KEY = "shareCursor";
 /** The build that left rows out because it couldn't read them; a different build reads everything again. */
 const WAITING_KEY = "shareWaiting";
-export const CLOCK_AHEAD = "This phone's clock is ahead, so its changes were given the server's time. Setting the date and time to automatic keeps the family's changes in order.";
-/** The shared field has reached its size limit on the server: nothing is lost, it just stops growing there. */
-export const FIELD_FULL = "Your shared field has grown as big as sharing allows. What you add now stays on this phone; the family's changes still come here.";
-export const NEEDS_UPDATE = "Some of the family's changes need a newer Uchibatake. Update the app to see them.";
-
-export interface PullCursor {
-  ts: string;
-  id: string;
-}
-
-export interface RemoteRow {
-  tbl: SharedTable;
-  id: string;
-  data: Record<string, unknown>;
-  updated_at: number;
-  deleted: boolean;
-  server_updated_at: string;
-}
-
-export interface Remote {
-  push(household: string, rows: Omit<RemoteRow, "server_updated_at">[]): Promise<void>;
-  /** Rows strictly after `after` in (server_updated_at, id) order. */
-  pull(household: string, after: PullCursor | null, limit: number): Promise<RemoteRow[]>;
-}
-
-export class RemoteError extends Error {
-  constructor(
-    message: string,
-    readonly kind: "offline" | "auth" | "schema" | "gone" | "clock" | "full" | "other",
-    /** "clock": the server's own time (ms), when it refused rows stamped too far ahead of it. */
-    readonly serverNow?: number
-  ) {
-    super(message);
-  }
-}
-
-export type SyncState = "idle" | "syncing" | "offline" | "error";
-export interface SyncStatus {
-  state: SyncState;
-  /** A calm sentence for Settings, or null. */
-  note: string | null;
-}
 
 /** How much one run moves: rows per push and per pull, and rounds of each before the run ends. */
 interface SyncLimits {
@@ -101,22 +39,6 @@ const LIMITS: SyncLimits = { pushBatch: 200, pullPage: 500, maxRounds: 50, maxRu
 const REWIND_MS = 5_000;
 /** After the server refuses a batch for size: rows tried one at a time, per run. */
 const SINGLE_TRIES = 50;
-
-/** Local row → what's stored in the share: without this phone's own fields (the street address, a sensor's hub address, …). */
-export function toRemote(t: SharedTable, row: Row): Omit<RemoteRow, "server_updated_at"> {
-  const data = shared(t, row);
-  // Older builds read a missing address as "none"; send it as null, as before.
-  if (t === "households") data.address = null;
-  return { tbl: t, id: row.id, data, updated_at: row.updated_at, deleted: !!row.deleted_at };
-}
-
-/** A shared row → local, keeping this phone's own fields. Null if it isn't a row of its table as this build knows it. */
-export function fromRemote(r: RemoteRow, local: Row | undefined): Row | null {
-  const row = keepOwnFields(r.tbl, { ...r.data, id: r.id, updated_at: r.updated_at }, local);
-  row.dirty = 0;
-  if (r.tbl === "households" && row.address === undefined) row.address = null;
-  return isRowOf(r.tbl, row) ? row : null;
-}
 
 /** Drops sub-millisecond digits so every engine parses it, then steps back a little. */
 function rewind(ts: string): string {

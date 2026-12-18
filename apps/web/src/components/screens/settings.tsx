@@ -22,7 +22,7 @@ import { download } from "@/lib/download";
 import { notesAllowed } from "@/lib/notify";
 import { isoDate } from "@uchibatake/core/dates";
 import { deleteAccountEverywhere } from "@/lib/data/sharing";
-import { RemoteError, SHARING_KEY } from "@/lib/data/sync";
+import { RemoteError, SHARING_KEY } from "@/lib/data/share";
 import { AUTH_CONFIGURED } from "@/lib/supabase";
 import { SharingSection } from "./sharing-section";
 import { PUSH_ON_KEY } from "@/lib/push";

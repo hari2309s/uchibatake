@@ -2,7 +2,7 @@ import { canForget, goneItem, goneKey, oldestHour, tombstoneFrom, type Gone, typ
 import { SHARED_TABLES, type SharedTable } from "@uchibatake/core/merge";
 import type { Row } from "@uchibatake/core/types";
 import { getMeta, rowTable as table, setMeta, type FieldDB } from "./db";
-import { SHARING_KEY } from "./sync";
+import { SHARING_KEY } from "./share";
 import { isoDate } from "@uchibatake/core/dates";
 
 /*

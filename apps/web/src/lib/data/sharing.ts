@@ -6,7 +6,8 @@ import { createInvite, deleteAccount, joinWith, myField, revokeInvites, share, t
 import { supabaseRemote } from "./remote";
 import { live, update } from "./repo";
 import type { Session } from "./session";
-import { forgetSharing, LAST_SHARED_KEY, RemoteError, SHARED_TABLES, SHARING_KEY, SyncEngine, type Remote, type Sharing } from "./sync";
+import { LAST_SHARED_KEY, RemoteError, SHARED_TABLES, SHARING_KEY, type Remote, type Sharing } from "./share";
+import { forgetSharing, SyncEngine } from "./sync";
 import type { Role } from "@uchibatake/core/types";
 
 /*
