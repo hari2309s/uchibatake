@@ -11,7 +11,9 @@ import { offlineMode } from "./offline-mode";
  *   random id that isn't kept.
  * - After yes: page views and the short list of named events in this app
  *   (EVENTS), with kinds and counts only: never names, notes, photos, places,
- *   readings or account details. No autocapture, no session replay, no
+ *   readings or account details. A screen that couldn't be shown is one of
+ *   them (app_error: the error's type, never its message or stack).
+ *   No autocapture, no session replay, no
  *   surveys, no heatmaps, no place worked out from the address ($geoip_disable).
  *   The family is never identified.
  * - Addresses are cleaned before sending: no query strings or fragments
@@ -47,6 +49,35 @@ interface Events {
   landing_cta: { cta: string };
   pricing_changed: { region: string; billing: string };
   faq_opened: { question: number };
+  /** A screen couldn't be shown: the kind of error only (never its message or where in the code), and the server's id for it. */
+  app_error: { error: string; digest: string | null; whole_app: boolean };
+}
+
+/** Error types worth telling apart; any other name (a library may set one from anything) is sent as "Error". */
+const KNOWN_ERRORS = new Set([
+  "TypeError", "RangeError", "ReferenceError", "SyntaxError", "URIError", "EvalError", "AggregateError",
+  "ChunkLoadError", "AbortError", "TimeoutError", "NetworkError", "NotFoundError", "SecurityError", "InvalidStateError",
+  "QuotaExceededError", "DataError", "DataCloneError", "UnknownError", "VersionError", "ConstraintError",
+  "DatabaseClosedError", "OpenFailedError", "MissingAPIError", "UpgradeError", "BulkError", "ModifyError",
+]);
+
+/** What an app_error says: the error's type ("TypeError", "ChunkLoadError"), never its message, which can hold the family's own words. Anything may be thrown, null included. */
+export function errorKind(e: unknown, wholeApp: boolean): Events["app_error"] {
+  const o = e && typeof e === "object" ? (e as { name?: unknown; digest?: unknown }) : {};
+  const name = typeof o.name === "string" && KNOWN_ERRORS.has(o.name) ? o.name : "Error";
+  // The server's id for an error on its side: an opaque number, to find it in the server's own log.
+  const digest = typeof o.digest === "string" && /^[A-Za-z0-9]{1,32}$/.test(o.digest) ? o.digest : null;
+  return { error: name, digest, whole_app: wholeApp };
+}
+
+const reported = new Set<string>();
+/** From the error screens: each kind of error once per visit (a retry that fails again isn't counted again); only after a yes (track). */
+export function reportError(e: unknown, wholeApp: boolean): void {
+  const kind = errorKind(e, wholeApp);
+  const key = `${kind.error}:${kind.digest}:${wholeApp}`;
+  if (reported.has(key)) return;
+  reported.add(key);
+  track("app_error", kind);
 }
 
 const listeners = new Set<() => void>();
