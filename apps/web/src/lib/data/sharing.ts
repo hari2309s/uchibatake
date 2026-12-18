@@ -8,7 +8,7 @@ import { live, update } from "./repo";
 import type { Session } from "./session";
 import { LAST_SHARED_KEY, RemoteError, SHARED_TABLES, SHARING_KEY, type Remote, type Sharing } from "./share";
 import { forgetSharing, SyncEngine } from "./sync";
-import { adoptKey, getPairing, isHouseholdKey } from "../family/pairing";
+import { adoptKey, dropFamilyKey, getPairing, isHouseholdKey } from "../family/pairing";
 import type { Role } from "@uchibatake/core/types";
 
 /*
@@ -43,6 +43,7 @@ export function engineFor(db: FieldDB): SyncEngine | null {
         const p = await getPairing(db);
         return p && p.field === s.household ? p.key : undefined;
       },
+      onKeyClash: () => dropFamilyKey(db),
     });
     engines.set(db.name, e);
   }

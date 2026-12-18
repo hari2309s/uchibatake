@@ -6,7 +6,7 @@ import type { Household, ListItem, New, Sensor, Space } from "@uchibatake/core/t
 import { canWrite, CLOCK_AHEAD, FIELD_FULL, fromRemote, NEEDS_UPDATE, RemoteError, toRemote, type PullCursor, type Remote, type RemoteRow, type Sharing } from "../src/lib/data/share.ts";
 import { SyncEngine, waitingForFamilyKey } from "../src/lib/data/sync.ts";
 import { newHouseholdKey, openRow, sealRow } from "../src/lib/family/keys.ts";
-import { familyKey } from "../src/lib/family/pairing.ts";
+import { adoptKey, dropFamilyKey, familyKey, getPairing } from "../src/lib/family/pairing.ts";
 import { space } from "./make.mts";
 
 /** An in-memory share that behaves like the server: newest updated_at wins; pulls in server order. */
@@ -422,4 +422,39 @@ test("kitchen list: the family's key is made once; a second phone finds its mark
   assert.equal((await live(a.db.list_items)).length, 0, "its mark is never on the list");
   await c.engine.sync();
   assert.equal(await familyKey(c.db), null, "the other phone doesn't make a second one");
+});
+
+test("kitchen list: two phones that made a key at once end with one, and nothing on the list is lost", async () => {
+  const server = new FakeServer();
+  const phoneWithPairing = async () => {
+    const db = new FieldDB(`sync-${++n}`);
+    const sharing: Sharing = { household: "h", role: "owner" };
+    await setMeta(db, "sharing", sharing);
+    await db.households.put({ id: "h" } as unknown as Household);
+    const engine = new SyncEngine(db, server, async () => sharing, undefined, {
+      key: async () => (await getPairing(db))?.key,
+      onKeyClash: () => dropFamilyKey(db),
+    });
+    return { db, engine };
+  };
+  const a = await phoneWithPairing();
+  const b = await phoneWithPairing();
+  // Neither has seen the other's mark: each makes a key, and adds to the list.
+  await familyKey(a.db);
+  await familyKey(b.db);
+  await create(a.db.list_items, item("Rice"), "h");
+  await create(b.db.list_items, item("Eggs"), "h");
+  await a.engine.sync();
+  await b.engine.sync();
+  await a.engine.sync();
+  const keys = [await getPairing(a.db), await getPairing(b.db)];
+  assert.equal(keys.filter(Boolean).length, 1, "one phone keeps its key; the other lets its own go");
+  const [kept, lost] = keys[0] ? [a, b] : [b, a];
+  assert.equal(await familyKey(lost.db), null, "and doesn't make another");
+
+  // Shown the family's key, its list goes again, and every phone reads all of it.
+  await adoptKey(lost.db, "h", (await getPairing(kept.db))!.key);
+  await lost.engine.sync();
+  await kept.engine.sync();
+  for (const p of [kept, lost]) assert.deepEqual((await live(p.db.list_items)).map((i) => i.name).sort(), ["Eggs", "Rice"]);
 });

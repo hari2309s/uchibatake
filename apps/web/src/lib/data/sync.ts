@@ -31,6 +31,8 @@ const WAITING_KEY = "shareWaiting";
 const SEALED_WAITING_KEY = "shareSealedWaiting";
 /** Set while the share is being read from the start, until a run reads it through (waitingForFamilyKey). */
 const READING_KEY = "shareReadingFromStart";
+/** The id start of a shared field's family-key mark (pairing.ts markFamilyKey): one per field, the same on every phone. */
+export const FAMILY_KEY_MARK = "family-key-";
 
 /** How much one run moves: rows per push and per pull, and rounds of each before the run ends. */
 interface SyncLimits {
@@ -73,13 +75,22 @@ export class SyncEngine {
       limits?: Partial<SyncLimits>;
       /** The family's household key for this field, if this phone has it: sealed tables travel only with it. */
       key?: (s: Sharing) => Promise<string | undefined>;
+      /**
+       * The share's family-key mark is sealed with a key other than this phone's: two phones made
+       * one at once, and the share kept the other's. This phone lets its own go (pairing.ts dropFamilyKey).
+       */
+      onKeyClash?: () => Promise<void>;
     } = {}
   ) {
     this.build = opts.build ?? process.env.NEXT_PUBLIC_BUILD ?? "dev";
     this.limits = { ...LIMITS, ...opts.limits };
     this.key = opts.key ?? (async () => undefined);
+    this.onKeyClash = opts.onKeyClash;
   }
   private readonly key: (s: Sharing) => Promise<string | undefined>;
+  private readonly onKeyClash?: () => Promise<void>;
+  /** This run found the family's key mark sealed with another key than this phone's. */
+  private clash = false;
   /** This run's household key (undefined: this phone doesn't have it yet). */
   private runKey: string | undefined;
   /** Sealed rows this run couldn't open (no key here yet, or another one). */
@@ -146,6 +157,7 @@ export class SyncEngine {
       this.singleTries = 0;
       if (this.preflight) sharing = await this.preflight(sharing);
       this.held = 0;
+      this.clash = false;
       this.runKey = await this.key(sharing);
       // An earlier build left rows out: this one may read them, so read the share again from the start.
       const waiting = await getMeta<string>(this.db, WAITING_KEY);
@@ -165,6 +177,7 @@ export class SyncEngine {
       if (this.unreadable) await setMeta(this.db, WAITING_KEY, this.build);
       if (this.held) await setMeta(this.db, SEALED_WAITING_KEY, this.runKey ?? "");
       if (!this.more) await this.db.meta.delete(READING_KEY);
+      if (this.clash) await this.onKeyClash?.();
       this.set({ state: "idle", note: this.clockAhead ? CLOCK_AHEAD : this.fieldFull ? FIELD_FULL : (await getMeta<string>(this.db, WAITING_KEY)) === this.build ? NEEDS_UPDATE : null });
     } catch (err) {
       this.more = false; // a failed run waits for the next look, never chains
@@ -193,8 +206,9 @@ export class SyncEngine {
     for (const t of SHARED_TABLES) {
       // A helper's changes to other things stay on this phone (the server wouldn't take them).
       if (!canWrite(sharing.role, t)) continue;
-      // Sealed rows go only sealed: without the family's key here, they wait on this phone.
-      if (isSealed(t) && !this.runKey) continue;
+      // Sealed rows go only sealed: without the family's key here, they wait on this phone. Nor do
+      // they go once this run has found the family's key mark sealed with another key (that one stays).
+      if (isSealed(t) && (!this.runKey || this.clash)) continue;
       const table = this.table(t);
       for (let round = 0; ; round++) {
         if (round === this.limits.maxRounds) {
@@ -274,7 +288,10 @@ export class SyncEngine {
       const sealed = typeof r.data?.sealed === "string" ? r.data.sealed : null;
       const data = this.runKey && sealed ? await openRow(this.runKey, sealedAs(household, r), sealed) : null;
       if (data) out.push({ ...r, data });
-      else this.held++;
+      else {
+        this.held++;
+        if (this.runKey && r.id.startsWith(FAMILY_KEY_MARK)) this.clash = true;
+      }
     }
     return out;
   }

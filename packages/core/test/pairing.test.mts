@@ -23,6 +23,9 @@ test("codes: pairing, sync and reply read back, from a scan or a paste with brea
   assert.deepEqual(readCode(pair.match(/.{1,30}/g)!.join("\n ")), { kind: "pair", field: "f-1", key, name: "Rosie's phone", note: "abc" });
   assert.deepEqual(readCode(writeCode({ kind: "sync", field: "f-1", name: "Sam's phone", note: "x" })), { kind: "sync", field: "f-1", name: "Sam's phone", note: "x" });
   assert.deepEqual(readCode(`copied: ${writeCode({ kind: "reply", name: "Ida's phone", note: "y" })}`), { kind: "reply", name: "Ida's phone", note: "y" });
+  // The family's key for a shared field: no connection note needed.
+  assert.deepEqual(readCode(writeCode({ kind: "key", field: "f-1", key, name: "Sam's phone" })), { kind: "key", field: "f-1", key, name: "Sam's phone" });
+  assert.equal(readCode(writeCode({ kind: "key", field: "f-1", key: "short", name: "x" })), null);
 });
 
 test("codes: anything else isn't a code (a wrong key, no note, garbage)", () => {

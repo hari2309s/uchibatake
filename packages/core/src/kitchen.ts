@@ -143,14 +143,19 @@ export interface FieldMatch {
 /** Within this many days, an item shows "nearly ready" (K01). */
 export const SOON_DAYS = 10;
 
-/** The family's soonest planting of a crop that the crop data says is ready, or nearly (null: none we can vouch for). */
-export function fieldFor(cropId: string | null, plantings: Planting[], spaces: Space[], today: string, place: Place | null): FieldMatch | null {
+/**
+ * The family's soonest planting of a crop that is ready, or nearly (null: none we can vouch for).
+ * Ready is what the crop data says, or a plant in its picking season that the family has already
+ * picked from (`picked`: plantings with a harvest logged): their own log is the evidence.
+ */
+export function fieldFor(cropId: string | null, plantings: Planting[], spaces: Space[], today: string, place: Place | null, picked: ReadonlySet<string> = new Set()): FieldMatch | null {
   if (!cropId) return null;
   let best: FieldMatch | null = null;
   for (const p of plantings) {
     if (p.crop_id !== cropId || p.status !== "growing" || p.deleted_at) continue;
     const space = spaces.find((s) => s.id === p.space_id) ?? null;
-    const days = growthStatus(p, today, { indoors: isIndoors(space), place }).readyInDays;
+    const g = growthStatus(p, today, { indoors: isIndoors(space), place });
+    const days = g.readyInDays ?? (g.inSeason && picked.has(p.id) ? 0 : null);
     if (days === null || days > SOON_DAYS) continue;
     if (!best || days < best.readyInDays) best = { planting: p, space, readyInDays: days };
   }
@@ -170,7 +175,7 @@ export interface ListView {
  * The list as K01 shows it. `move`: Settings › Move field items automatically (K09). With it off,
  * a ready item stays with the shop things and carries its match as a soft line.
  */
-export function listView(items: ListItem[], plantings: Planting[], spaces: Space[], today: string, place: Place | null, move = true): ListView {
+export function listView(items: ListItem[], plantings: Planting[], spaces: Space[], today: string, place: Place | null, move = true, picked: ReadonlySet<string> = new Set()): ListView {
   const view: ListView = { shop: [], field: [], bag: [] };
   const open = items.filter(isOpen).sort((a, b) => a.created_at - b.created_at);
   for (const item of open) {
@@ -178,7 +183,7 @@ export function listView(items: ListItem[], plantings: Planting[], spaces: Space
       view.bag.push(item);
       continue;
     }
-    const match = fieldFor(item.crop_id, plantings, spaces, today, place);
+    const match = fieldFor(item.crop_id, plantings, spaces, today, place, picked);
     const keepBuying = item.buy_until !== null && item.buy_until >= today;
     if (match && match.readyInDays === 0 && move && !keepBuying) view.field.push({ item, match });
     else view.shop.push({ item, soon: match && !keepBuying ? match : null });

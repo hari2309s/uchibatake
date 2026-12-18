@@ -28,7 +28,7 @@ function measureFor(grams: number): string {
 }
 
 /** 06a Log a harvest, then 06b: the 収 seal presses in. */
-export function HarvestSheet({ planting, spaceName, open, onClose }: { planting: Planting; spaceName: string; open: boolean; onClose: () => void }) {
+export function HarvestSheet({ planting, spaceName, open, onClose, onLogged }: { planting: Planting; spaceName: string; open: boolean; onClose: () => void; onLogged?: () => unknown }) {
   const { db, householdId } = useData();
   const today = useToday();
   const members = useMembers();
@@ -103,6 +103,10 @@ export function HarvestSheet({ planting, spaceName, open, onClose }: { planting:
             const howMuch = unit === "g" ? `about ${grams} g` : `${count}`;
             setStamped(`${name}, ${howMuch}${who.length ? `, picked by ${listWords(who)}` : ""}.`);
             setNote("");
+            // The harvest is logged whatever follows (a list item ticked by it, say): never logged twice.
+            void Promise.resolve()
+              .then(onLogged)
+              .catch(() => undefined);
             } finally {
               setSaving(false);
             }

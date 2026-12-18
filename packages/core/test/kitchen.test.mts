@@ -71,6 +71,12 @@ test("kitchen: a ready crop moves to the field group; nearly ready stays with a 
   const off = listView([item("Kale", { crop_id: "kale" })], [kale], [balcony], "2026-12-17", { climate: "temperate", hemisphere: 1, grow: null }, false);
   assert.equal(off.field.length, 0);
   assert.equal(off.shop[0].soon?.readyInDays, 0);
+  // Young plants put out in September: in its picking season, but the crop data can't say how far
+  // along. Ready only once the family has picked from it (their own log), never on a guess.
+  const planted = planting("kp", { crop_id: "kale", space_id: "bal", start_method: "plant", started_on: "2026-09-10" });
+  const place = { climate: "temperate", hemisphere: 1, grow: null } as const;
+  assert.equal(listView([item("Kale", { crop_id: "kale" })], [planted], [balcony], "2026-12-17", place).field.length, 0);
+  assert.equal(listView([item("Kale", { crop_id: "kale" })], [planted], [balcony], "2026-12-17", place, true, new Set(["kp"])).field.length, 1);
 });
 
 test("kitchen: what a paste adds and what's already there", () => {

@@ -3,7 +3,7 @@
 import { PageLoader } from "@/components/ui/page-loader";
 import { cropById, recipeById, RECIPES, regionOf, type Place, type Recipe, type Region } from "@uchibatake/content";
 import { placeOf } from "@/lib/place-climate";
-import { listWords } from "@uchibatake/core/words";
+import { capitalise, listWords, numberWord } from "@uchibatake/core/words";
 import Link from "next/link";
 import { useState } from "react";
 import { BackBar } from "@/components/ui/bars";
@@ -11,7 +11,13 @@ import { Button } from "@/components/ui/button";
 import { Mottainai } from "@/components/ui/notes";
 import { Seal } from "@/components/ui/seal";
 import { Sheet } from "@/components/ui/sheet";
-import { useHousehold, usePlantings, useSpaces } from "@/lib/data/hooks";
+import { useHousehold, useListItems, useListLocked, useMembers, useMeta, usePlantings, useSpaces } from "@/lib/data/hooks";
+import { InkLine } from "@/components/kitchen/drawings";
+import { addToList, undoAdd } from "@/lib/data/list";
+import { meOf } from "@/lib/data/me";
+import { useData } from "@/lib/data/provider";
+import { SHARING_KEY } from "@/lib/data/share";
+import { fromRecipeLine, isOpen, sameItem } from "@uchibatake/core/kitchen";
 import type { Planting, Space } from "@uchibatake/core/types";
 import { growthStatus } from "@uchibatake/core/growth";
 import { isIndoors } from "@uchibatake/core/space-words";
@@ -109,6 +115,96 @@ export function RecipesView() {
   );
 }
 
+/**
+ * K06 Recipe → list: the shop rows, and one action that puts them on the kitchen list (those already
+ * there are named, not added twice). An ink line draws down the margin; Undo takes back exactly
+ * those rows while the screen is open.
+ */
+function ShopToList({ recipe }: { recipe: Recipe }) {
+  const { db, householdId, session } = useData();
+  const items = useListItems();
+  const members = useMembers();
+  const today = useToday();
+  const shared = useMeta<unknown>(SHARING_KEY, undefined);
+  // This phone can't read the family's list yet: rows added here couldn't reach them.
+  const locked = useListLocked();
+  const [added, setAdded] = useState<string[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const rows = recipe.shop.map((line) => ({ line, parsed: fromRecipeLine(line) }));
+  // Already on the list (and not just added from here): named, not added again.
+  const open = (items ?? []).filter((i) => isOpen(i) && !added?.includes(i.id));
+  const onList = (name: string) => open.some((i) => sameItem(i.name, name));
+  const me = meOf(members, session);
+  const others = (members ?? []).filter((m) => m.kind === "adult" && m.id !== me?.id).map((m) => m.name);
+  const already = rows.filter((x) => onList(x.parsed.name)).map((x) => x.parsed.name);
+
+  return (
+    <>
+      <div className="relative">
+        {added ? <InkLine /> : null}
+        <ul className="pt-2">
+          {rows.map(({ line, parsed }) => (
+            <li key={line} className="flex items-baseline justify-between gap-3 border-t border-rule py-3 text-[17px] last:border-b">
+              {line}
+              {!added && onList(parsed.name) ? <span className="text-right text-[16px] text-ink-soft">already on our list</span> : null}
+            </li>
+          ))}
+        </ul>
+        {locked ? (
+          <Link href="/list/key" className="tap mt-2 inline-flex min-h-11 items-center text-[16px] underline underline-offset-4">
+            Bring the family&apos;s key to add these to your list
+          </Link>
+        ) : !added ? (
+          <Button
+            variant="accent"
+            className="mt-4 w-full"
+            disabled={busy || !items || !today || already.length === rows.length}
+            onClick={async () => {
+              if (!today) return;
+              setBusy(true);
+              try {
+                const fresh = rows.filter((x) => !onList(x.parsed.name)).map((x) => x.parsed);
+                const made = await addToList(db, householdId, fresh, me?.id ?? null, today, recipe.id);
+                setAdded(made.map((m) => m.id));
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            Add the shop things to our list
+          </Button>
+        ) : (
+          <p className="pt-4 font-mincho text-[20px] leading-[1.55]">
+            {added.length ? `${capitalise(numberWord(added.length))} ${added.length === 1 ? "thing is" : "things are"} on our list now.` : "Everything was on our list already."}
+          </p>
+        )}
+      </div>
+      {added ? (
+        <p className="pt-1 text-[16px] text-ink-soft">
+          {already.length ? `${listWords(already)} ${already.length === 1 ? "was" : "were"} already there. ` : ""}
+          {shared && others.length ? `${listWords(others)} will see ${added.length === 1 ? "it" : "them"} too. ` : ""}
+          {added.length ? (
+            <button
+              type="button"
+              className="tap inline-flex min-h-11 items-center px-1.5 font-medium text-ink underline underline-offset-4"
+              onClick={async () => {
+                await undoAdd(db, added);
+                setAdded(null);
+              }}
+            >
+              Undo
+            </button>
+          ) : null}
+        </p>
+      ) : (
+        <Link href="/list" className="tap inline-flex min-h-11 items-center text-[16px] underline underline-offset-4">
+          Kitchen list
+        </Link>
+      )}
+    </>
+  );
+}
+
 /** 09 Recipe: from your field (a vermilion dot and where it grows) and from the shop; method; もったいない. */
 export function RecipeView({ id }: { id: string }) {
   const r = recipeById(id);
@@ -150,13 +246,7 @@ export function RecipeView({ id }: { id: string }) {
       </section>
       <section aria-label="From the shop" className="rise px-8 pt-6" style={{ "--i": 3 } as React.CSSProperties}>
         <h2 className="font-mincho text-[22px] font-normal">From the shop</h2>
-        <ul className="pt-2">
-          {r.shop.map((s) => (
-            <li key={s} className="border-t border-rule py-3 text-[17px] last:border-b">
-              {s}
-            </li>
-          ))}
-        </ul>
+        <ShopToList recipe={r} />
         {notes.map((n) => (
           <p key={n} className="pt-2 text-[16px] text-ink-soft">
             {n}
