@@ -1,7 +1,9 @@
 import { assert, test } from "./t.mts";
-import { fromRecipeLine, growCard, listView, matchCrop, newRows, parseItem, parseList, plentyNow, sameItem } from "../src/kitchen.ts";
+import { fromRecipeLine, growCard, growsWell, listView, matchCrop, newRows, parseItem, parseList, plentyNow, sameItem } from "../src/kitchen.ts";
 import type { ListItem } from "../src/types.ts";
 import { planting, space } from "./make.mts";
+import { lightSuits } from "../src/fit.ts";
+import { cropById } from "@uchibatake/content";
 
 const row = (id: string) => ({ id, household_id: "h", created_at: 0, updated_at: 0, deleted_at: null, dirty: 0 as const });
 const item = (id: string, over: Partial<ListItem> = {}): ListItem => ({ ...row(id), kind: "item", name: id, qty: null, crop_id: null, added_by: null, added_on: "2026-12-17", bought_at: null, picked_on: null, cleared_at: null, buy_until: null, recipe_id: null, task_id: null, ...over });
@@ -103,6 +105,51 @@ test("kitchen: something you could grow, only when every check passes (K04)", ()
   assert.equal(growCard(basil, [], [sill], "2026-12-17", null), null);
   // Not a catalogue crop: never.
   assert.equal(growCard(bought("rice", ["2026-10-01", "2026-11-01", "2026-12-01"]), [], [sill], "2026-12-17", place), null);
+});
+
+test("kitchen: the card's space fits the crop's light, if the family said what light it gets (K04)", () => {
+  const place = { climate: "temperate", hemisphere: 1, grow: null } as const;
+  const bought = (crop: string) => ["2026-09-20", "2026-10-30", "2026-12-01"].map((d, n) => item(`${crop}-${n}`, { crop_id: crop, added_on: d }));
+  // Basil wants full sun: never a sill they said is part sun or shade; one whose light isn't known still can.
+  const partSill = space("part", { type: "windowsill", name: "Kitchen windowsill", sun: "part", sort: 0 });
+  const shadeSill = space("shade", { type: "windowsill", name: "Hall windowsill", sun: "shade", sort: 1 });
+  const unknownSill = space("unknown", { type: "windowsill", name: "Bedroom windowsill", sort: 2 });
+  const sunnySill = space("sunny", { type: "windowsill", name: "Front windowsill", sun: "full", sort: 3 });
+  assert.equal(growCard(bought("basil"), [], [partSill, shadeSill], "2026-12-17", place), null);
+  assert.equal(growCard(bought("basil"), [], [partSill, shadeSill, unknownSill], "2026-12-17", place)?.space.id, "unknown");
+  // One they said suits it comes first, even after one whose light isn't known.
+  assert.equal(growCard(bought("basil"), [], [partSill, unknownSill, sunnySill], "2026-12-17", place)?.space.id, "sunny");
+  // Chives take sun or part sun: the part-sun sill is fine.
+  assert.equal(growCard(bought("chives"), [], [shadeSill, partSill], "2026-12-17", place)?.space.id, "part");
+  // A rack with a grow light isn't judged by its window: still a place for basil, though the hall is dark.
+  const litRack = space("rack", { type: "rack", name: "Hallway rack", sun: "shade", rack: { light: "yes", medium: "soil" } as never });
+  assert.equal(growCard(bought("basil"), [], [shadeSill, litRack], "2026-12-17", place)?.space.id, "rack");
+  assert.equal(growCard(bought("basil"), [], [{ ...litRack, rack: { light: "no", medium: "soil" } as never }], "2026-12-17", place), null, "no light: its window's sun is all it gets");
+  // Out of season, a space they said suits it beats one whose light isn't known, even if that one opens sooner.
+  const unknownBalcony = space("ub", { type: "balcony", name: "Back balcony", sort: 0 });
+  const sunnyBalcony = space("sb", { type: "balcony", name: "Front balcony", sun: "full", sort: 1 });
+  assert.equal(growCard(bought("basil"), [], [unknownBalcony, sunnyBalcony], "2026-12-17", place)?.space.id, "sb");
+});
+
+test("kitchen: where it grows well, said only from what's known (K04)", () => {
+  const chives = cropById("chives")!;
+  const sill = space("sill", { type: "windowsill", sun: "part" });
+  assert.equal(growsWell(chives, sill), "Sun or part sun suits chives, and that spot gets part sun. A pot 20 cm deep is big enough.");
+  // Light unknown: only the pot. Open ground: no pot.
+  assert.equal(growsWell(chives, space("s", { type: "windowsill" })), "A pot 20 cm deep is big enough.");
+  assert.equal(growsWell(chives, space("g", { type: "backyard", sun: "full" })), "Sun or part sun suits chives, and that spot gets full sun.");
+  assert.equal(growsWell(chives, space("g", { type: "backyard" })), null);
+  // A water rack has no pots; a soil one has.
+  assert.equal(growsWell(chives, space("r", { type: "rack", rack: { medium: "water" } as never })), null);
+  assert.equal(growsWell(chives, space("r", { type: "rack", rack: { medium: "soil" } as never })), "A pot 20 cm deep is big enough.");
+  // A crop that wants part sun in full sun: its sources don't settle it, so nothing about light.
+  assert.equal(growsWell({ name: "Mint", sun: "part", pot: undefined }, space("b", { sun: "full" })), null);
+  assert.equal(lightSuits({ sun: "part" }, { sun: "full" }), null);
+  assert.equal(lightSuits({ sun: "full" }, { sun: "part" }), false);
+  assert.equal(lightSuits({ sun: "sun-or-part" }, { sun: "shade" }), false);
+  assert.equal(lightSuits({ sun: undefined }, { sun: "full" }), null);
+  // Under a grow light: nothing said about the window.
+  assert.equal(growsWell(chives, space("r", { type: "rack", sun: "part", rack: { light: "yes", medium: "soil" } as never })), "A pot 20 cm deep is big enough.");
 });
 
 test("kitchen: lots of one thing this week takes it off the shop list, on the family's word (K05)", () => {

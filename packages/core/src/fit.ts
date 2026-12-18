@@ -39,6 +39,21 @@ export function fitFor(crop: Crop, space: Space, md: string, place: Place | null
   return { space, score: now ? 2 : 1, reason: [space.ground?.split(" · ")[0] ?? "Open ground", facing?.toLowerCase()].filter(Boolean).join(", ") + (now ? ". Good for it now." : ".") };
 }
 
+/**
+ * Whether a space's light suits a crop: the crop's sun need (from its sources) against the sun the
+ * family said the space gets (as Add a space › "Good for" reads them). Full sun suits a crop that
+ * wants sun; part sun, one that doesn't need full sun; shade, none ("Most food plants want more sun
+ * than this"). Null: either isn't known, or a part-sun crop in full sun, which its sources don't settle,
+ * or a rack with a grow light (or one coming), whose plants don't live by the window's sun.
+ */
+export function lightSuits(crop: Pick<Crop, "sun">, space: Pick<Space, "sun"> & { rack?: Space["rack"] }): boolean | null {
+  if (!crop.sun || !space.sun) return null;
+  if (space.rack && space.rack.light !== "no") return null;
+  if (space.sun === "shade") return false;
+  if (space.sun === "part") return crop.sun !== "full";
+  return crop.sun === "part" ? null : true;
+}
+
 /** Spaces ranked for a crop: best first, the ones that don't suit last (shown greyed, with the reason). */
 export function rankSpaces(crop: Crop, spaces: Space[], md: string, place: Place | null): Fit[] {
   return spaces.map((s) => fitFor(crop, s, md, place)).sort((a, b) => b.score - a.score || a.space.sort - b.space.sort);

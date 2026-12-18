@@ -2,7 +2,7 @@
 
 import { cropById, regionOf, SEASON_TABLES, seasonFor } from "@uchibatake/content";
 import { addDays, formatDay } from "@uchibatake/core/dates";
-import { fieldFor, fromRecipeLine, growCard, isOpen, listView, matchCrop, newRows, parseList, plentyMatch, plentyNow, type FieldMatch, type GrowCard, type ListView } from "@uchibatake/core/kitchen";
+import { fieldFor, fromRecipeLine, growCard, growsWell, isOpen, listView, matchCrop, newRows, parseList, plentyMatch, plentyNow, type FieldMatch, type GrowCard, type ListView } from "@uchibatake/core/kitchen";
 import { onSpaceWords } from "@uchibatake/core/space-words";
 import type { Household, ListItem, Member, Task } from "@uchibatake/core/types";
 import { useLiveQuery } from "dexie-react-hooks";
@@ -285,6 +285,8 @@ function GrowSuggestion({ l, by }: { l: ListData; by: string | null }) {
 
   const crop = cropById(show.cropId)!;
   const name = crop.name.toLowerCase();
+  // Where it grows well: from the crop's sources and the light the family gave that spot; unknown, unsaid.
+  const well = growsWell(crop, show.space);
   const month = (day: string) => formatDay(day, { month: "long" });
   // Answered: the rest counts from today.
   const answered = () => setMeta(db, CARD_KEY, { crop: show.cropId, on: l.today, done: true } satisfies CardSeen);
@@ -304,6 +306,7 @@ function GrowSuggestion({ l, by }: { l: ListData; by: string | null }) {
       <Hitokoto title={crop.name}>
         <p>
           {show.now ? `You've added ${name} ${show.count} times since ${month(show.since)}.` : `You buy ${name} often.`} {capitalise(name)} would fit {onSpace(show.space)}.{" "}
+          {well ? `${well} ` : null}
           {show.now ? START_NOW[show.how] : `The time to start is ${month(show.from!)}.`}
         </p>
         <p className="pt-1.5 text-[15px] text-ink-soft">From our crop notes, with sources.</p>
