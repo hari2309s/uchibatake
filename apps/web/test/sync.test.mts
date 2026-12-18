@@ -272,6 +272,42 @@ test("sync: a field bigger than one run's limit arrives whole in one sync, both 
   assert.equal((await live(b.spaces)).length, 25, "every row taken in, though one run takes at most 8");
 });
 
+test("sync at scale: a 2,000-row field goes and comes in whole pages, and a quiet sync writes nothing", async () => {
+  // Counts calls and writes, not time, so it can't be flaky: a slip to a call per row, or rewriting
+  // every row on each sync, fails here long before a family's phone feels it.
+  const server = new FakeServer();
+  let pushes = 0;
+  let pulls = 0;
+  const push = server.push.bind(server);
+  const pull = server.pull.bind(server);
+  server.push = (h, rows) => (pushes++, push(h, rows));
+  server.pull = (h, after, limit) => (pulls++, pull(h, after, limit));
+  const ROWS = 2_000;
+  const a = await phone(server);
+  await a.db.spaces.bulkAdd(Array.from({ length: ROWS }, (_, i) => space(`s${String(i).padStart(4, "0")}`, { updated_at: 1_700_000_000_000 + i, dirty: 1 })));
+  await a.engine.sync();
+  assert.equal(server.rows.size, ROWS);
+  assert.ok(pushes <= Math.ceil(ROWS / 200), `sent in batches of 200: ${pushes} pushes`);
+
+  const b = await phone(server);
+  pulls = 0;
+  await b.engine.sync();
+  assert.equal((await live(b.db.spaces)).length, ROWS);
+  // Two calls more than the pages: after the last full page, one more finds nothing after it; and the
+  // run looks once more after sending its own changes.
+  assert.ok(pulls <= Math.ceil(ROWS / 500) + 2, `taken in pages of 500: ${pulls} pulls`);
+
+  let puts = 0;
+  const bulkPut = b.db.spaces.bulkPut.bind(b.db.spaces);
+  b.db.spaces.bulkPut = ((...args: Parameters<typeof bulkPut>) => (puts++, bulkPut(...args))) as typeof bulkPut;
+  pulls = 0;
+  pushes = 0;
+  await b.engine.sync();
+  assert.equal(puts, 0, "nothing new: nothing written");
+  assert.equal(pushes, 0, "nothing to send");
+  assert.ok(pulls <= 1, `one look for news: ${pulls} pulls`);
+});
+
 test("sync: a failing share never chains runs", async () => {
   const server = new FakeServer();
   const a = await phone(server);
