@@ -14,7 +14,7 @@ import { meOf } from "@/lib/data/me";
 import { useData } from "@/lib/data/provider";
 import { removeMember, setMemberRole } from "@/lib/data/remote";
 import { create, remove, update } from "@/lib/data/repo";
-import { SHARING_KEY, type Sharing } from "@/lib/data/sync";
+import { SHARING_KEY, type Sharing } from "@/lib/data/share";
 import type { Member, Role } from "@uchibatake/core/types";
 import { supabase } from "@/lib/supabase";
 import { StatusNote } from "@/components/ui/status-note";

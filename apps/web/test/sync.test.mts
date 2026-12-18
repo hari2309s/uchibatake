@@ -3,7 +3,8 @@ import { assert, test } from "./t.mts";
 import { FieldDB, setMeta } from "../src/lib/data/db.ts";
 import { create, live, update } from "../src/lib/data/repo.ts";
 import type { Household, New, Sensor, Space } from "@uchibatake/core/types";
-import { canWrite, CLOCK_AHEAD, FIELD_FULL, fromRemote, NEEDS_UPDATE, RemoteError, SyncEngine, toRemote, type PullCursor, type Remote, type RemoteRow, type Sharing } from "../src/lib/data/sync.ts";
+import { canWrite, CLOCK_AHEAD, FIELD_FULL, fromRemote, NEEDS_UPDATE, RemoteError, toRemote, type PullCursor, type Remote, type RemoteRow, type Sharing } from "../src/lib/data/share.ts";
+import { SyncEngine } from "../src/lib/data/sync.ts";
 import { space } from "./make.mts";
 
 /** An in-memory share that behaves like the server: newest updated_at wins; pulls in server order. */

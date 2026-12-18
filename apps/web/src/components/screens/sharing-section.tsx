@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { useData } from "@/lib/data/provider";
 import type { Membership } from "@/lib/data/remote";
 import { cancelOpenInvites, engineFor, turnOffSharing, turnOnSharing, adoptSharedField } from "@/lib/data/sharing";
-import { LAST_SHARED_KEY, RemoteError, SHARING_KEY, type Sharing, type SyncStatus } from "@/lib/data/sync";
+import { LAST_SHARED_KEY, RemoteError, SHARING_KEY, type Sharing, type SyncStatus } from "@/lib/data/share";
 import { Sheet } from "@/components/ui/sheet";
 import { numberWord } from "@uchibatake/core/words";
 import { AUTH_CONFIGURED } from "@/lib/supabase";

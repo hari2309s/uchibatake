@@ -5,7 +5,7 @@ import { useEffect } from "react";
 import { getMeta } from "@/lib/data/db";
 import { useData } from "@/lib/data/provider";
 import { engineFor } from "@/lib/data/sharing";
-import { SHARED_TABLES, SHARING_KEY, type Sharing } from "@/lib/data/sync";
+import { SHARED_TABLES, SHARING_KEY, type Sharing } from "@/lib/data/share";
 
 const AFTER_EDIT_MS = 2_000;
 const EVERY_MS = 60_000;

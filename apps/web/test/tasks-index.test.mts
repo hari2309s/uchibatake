@@ -61,7 +61,7 @@ test("open_due is worked out for rows arriving from another phone, and never sha
   assert.equal((await db.tasks.get("from-elsewhere"))!.open_due, "2026-11-30");
   await db.tasks.bulkPut([{ ...incoming, done_at: Date.now() }]);
   assert.equal((await db.tasks.get("from-elsewhere"))!.open_due, undefined);
-  const { toRemote } = await import("../src/lib/data/sync.ts");
+  const { toRemote } = await import("../src/lib/data/share.ts");
   assert.equal("open_due" in toRemote("tasks", t).data, false);
 });
 
