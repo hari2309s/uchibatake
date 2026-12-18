@@ -1,9 +1,12 @@
+import { cropById } from "@uchibatake/content";
 import { addDays } from "@uchibatake/core/dates";
-import { inBag, isOpen, isPlentyNow, matchCrop, type Parsed } from "@uchibatake/core/kitchen";
-import type { ListItem, New } from "@uchibatake/core/types";
+import { inBag, isOpen, isPlentyNow, matchCrop, type FieldMatch, type Parsed } from "@uchibatake/core/kitchen";
+import { onSpaceWords } from "@uchibatake/core/space-words";
+import { capitalise } from "@uchibatake/core/words";
+import type { ListItem, Member, New, Task } from "@uchibatake/core/types";
 import { currentPairing, familyKey } from "../family/pairing";
 import { getMeta, type FieldDB } from "./db";
-import { create, remove, update } from "./repo";
+import { addTask, create, live, remove, update } from "./repo";
 import { SHARING_KEY } from "./share";
 import { engineFor } from "./sharing";
 import type { SyncEngine } from "./sync";
@@ -98,8 +101,18 @@ export async function endPlenty(db: FieldDB, items: ListItem[], cropId: string, 
 export const remindToGrow = (db: FieldDB, householdId: string, title: string, on: string) =>
   create(db.reminders, { title, on, time: null, repeat: "none", task_id: null, planting_id: null, done_at: null }, householdId);
 
+/** K10: the item was dealt with another way (bought, kept with the shop things, picked, taken off): its child's open job goes. */
+async function endJobFor(db: FieldDB, id: string): Promise<void> {
+  const taskId = (await db.list_items.get(id))?.task_id;
+  const t = taskId ? await db.tasks.get(taskId) : undefined;
+  if (t && !t.done_at && !t.deleted_at) await remove(db.tasks, t.id);
+}
+
 /** K03: ticked into the bag, or back out of it. */
-export const setBought = (db: FieldDB, id: string, bought: boolean) => update(db.list_items, id, { bought_at: bought ? Date.now() : null });
+export async function setBought(db: FieldDB, id: string, bought: boolean): Promise<void> {
+  if (bought) await endJobFor(db, id);
+  await update(db.list_items, id, { bought_at: bought ? Date.now() : null });
+}
 
 /** K03 Done shopping: what's in the bag leaves the list. */
 export async function doneShopping(db: FieldDB, items: ListItem[]): Promise<void> {
@@ -108,13 +121,22 @@ export async function doneShopping(db: FieldDB, items: ListItem[]): Promise<void
 }
 
 /** K01 Keep buying: back with the shop things for this week, even though the field has it. */
-export const keepBuying = (db: FieldDB, id: string, today: string) => update(db.list_items, id, { buy_until: addDays(today, 6) });
+export async function keepBuying(db: FieldDB, id: string, today: string): Promise<void> {
+  await endJobFor(db, id);
+  await update(db.list_items, id, { buy_until: addDays(today, 6) });
+}
 
-/** K01 Pick it instead: once the picking is logged (収), the item is done. */
-export const pickedInstead = (db: FieldDB, id: string, today: string) => update(db.list_items, id, { picked_on: today, cleared_at: Date.now() });
+/** K01 Pick it instead: once the picking is logged (収), the item is done (a child's job for it too). */
+export async function pickedInstead(db: FieldDB, id: string, today: string): Promise<void> {
+  await endJobFor(db, id);
+  await update(db.list_items, id, { picked_on: today, cleared_at: Date.now() });
+}
 
 /** Takes an item off the list. */
-export const removeItem = (db: FieldDB, id: string) => remove(db.list_items, id);
+export async function removeItem(db: FieldDB, id: string): Promise<void> {
+  await endJobFor(db, id);
+  await remove(db.list_items, id);
+}
 
 /** K06 Undo: exactly the rows just added. */
 export async function undoAdd(db: FieldDB, ids: string[]): Promise<void> {
@@ -123,3 +145,61 @@ export async function undoAdd(db: FieldDB, ids: string[]): Promise<void> {
 
 /** What's on the list now, for screens that only need the open items. */
 export const openItems = (items: ListItem[]) => items.filter(isOpen);
+
+/**
+ * K10: a grown-up gives a field item to a child as today's picking job ("Pick 5 chives"). Tasks
+ * aren't sealed (the list is), so the job says only the catalogue crop's name, a count, and where
+ * it grows: never what the family typed on the list. The item remembers the job; when the child
+ * stamps it 済, the item is picked (settleChildJobs). Null: it already has an open job.
+ */
+export async function giveToChild(db: FieldDB, item: ListItem, match: FieldMatch, child: Member, grownUp: Member | null, today: string): Promise<Task | null> {
+  const had = (await db.list_items.get(item.id))?.task_id;
+  const open = had ? await db.tasks.get(had) : undefined;
+  if (open && !open.done_at && !open.deleted_at && !open.skipped_at) return null;
+  const qty = item.qty?.trim() ?? "";
+  // A count a child can see drawn (up to ten stems, kid.tsx); otherwise "some".
+  const n = /^\d{1,2}$/.test(qty) && Number(qty) >= 1 && Number(qty) <= 10 ? Number(qty) : null;
+  const name = (cropById(match.planting.crop_id ?? "")?.name ?? "it").toLowerCase();
+  const task = await addTask(db, {
+    title: n ? `Pick ${n} ${name}` : `Pick some ${name}`,
+    detail: `${capitalise(onSpaceWords(match.space))}.${grownUp ? ` Then bring the ${name} to ${grownUp.name}.` : ""}`,
+    how: null,
+    why: "It's on the kitchen list, and ready at home.",
+    space_id: match.space?.id ?? null,
+    planting_ids: [match.planting.id],
+    due_on: today,
+    due_time: null,
+    slot: null,
+    assignee_id: child.id,
+    done_at: null,
+    done_by: null,
+    snoozed_until: null,
+    skipped_at: null,
+    source: "user",
+    rule_key: null,
+  });
+  await update(db.list_items, item.id, { task_id: task.id });
+  return task;
+}
+
+let settling: Promise<void> | null = null;
+
+/** K10: list items whose child's job is done are picked (on any phone that can read the list). One run at a time. */
+export function settleChildJobs(db: FieldDB, today: string): Promise<void> {
+  settling ??= (async () => {
+    try {
+      const waiting = (await live(db.list_items)).filter((i) => isOpen(i) && i.task_id);
+      if (!waiting.length) return;
+      const tasks = await db.tasks.bulkGet(waiting.map((i) => i.task_id!));
+      for (const [n, i] of waiting.entries()) if (tasks[n]?.done_at && !tasks[n]?.deleted_at) await update(db.list_items, i.id, { picked_on: today, cleared_at: Date.now() });
+    } finally {
+      settling = null;
+    }
+  })();
+  return settling;
+}
+
+/** K10: a child took their 済 back (pressed the box again): the item picked for that job returns to the list. */
+export async function unsettleChildJob(db: FieldDB, taskId: string): Promise<void> {
+  for (const i of await live(db.list_items)) if (i.task_id === taskId && i.picked_on && !i.bought_at) await update(db.list_items, i.id, { picked_on: null, cleared_at: null });
+}
