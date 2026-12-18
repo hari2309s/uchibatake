@@ -458,10 +458,12 @@ export function Shopping() {
       <ul className="px-8 pt-3.5">
         {toGet.map((item) => (
           <li key={item.id}>
-            <button type="button" className={row} aria-label={`${item.name}: put it in the bag`} onClick={() => void setBought(db, item.id, true)}>
+            {/* Named by what it shows (WCAG 2.5.3), with what a tap does after it for screen readers. */}
+            <button type="button" className={row} onClick={() => void setBought(db, item.id, true)}>
               <span>
                 {item.name}
                 <Qty qty={item.qty} />
+                <span className="sr-only">: put it in the bag.</span>
               </span>
               <Initial member={l.who(item.added_by)} />
             </button>
@@ -474,9 +476,10 @@ export function Shopping() {
           <ul className="px-8">
             {l.view.bag.map((item) => (
               <li key={item.id} className="k-sink">
-                <button type="button" className={`${row} text-ink-soft`} aria-label={`${item.name}: in the bag. Tap to take it out.`} onClick={() => void setBought(db, item.id, false)}>
+                <button type="button" className={`${row} text-ink-soft`} onClick={() => void setBought(db, item.id, false)}>
                   <span className="relative">
                     {item.name}
+                    <span className="sr-only">: in the bag. Tap to take it out.</span>
                     <BrushStrike />
                   </span>
                   <Initial member={l.who(item.added_by)} />
