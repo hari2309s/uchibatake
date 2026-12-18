@@ -1,5 +1,5 @@
 import { assert, test } from "./t.mts";
-import { fromRecipeLine, growCard, listView, matchCrop, newRows, parseItem, parseList, pickCount, plentyNow, sameItem, tooYoungToRead } from "../src/kitchen.ts";
+import { fromRecipeLine, growCard, listView, matchCrop, newRows, parseItem, parseList, pickCount, pickJob, plentyNow, sameItem, tooYoungToRead } from "../src/kitchen.ts";
 import type { ListItem } from "../src/types.ts";
 import { planting, space } from "./make.mts";
 
@@ -130,4 +130,13 @@ test("kitchen: a picking job's count, and who sees the drawing alone (K10)", () 
   assert.equal(tooYoungToRead({ kind: "child", age: 6 }), false);
   assert.equal(tooYoungToRead({ kind: "child", age: null }), false, "no age given: we don't guess");
   assert.equal(tooYoungToRead({ kind: "adult", age: 3 }), false);
+});
+
+test("kitchen: a picking job from the list, read from its own title (K10)", () => {
+  const job = (title: string, over: Partial<{ source: "rule" | "weather" | "user"; planting_ids: string[] }> = {}) => pickJob({ title, source: "user", planting_ids: ["p1"], ...over });
+  assert.deepEqual(job("Pick 5 chives"), { count: 5, cropId: "chives" });
+  assert.deepEqual(job("Pick some kale"), { count: null, cropId: "kale" });
+  assert.equal(job("Pick 3 snails off the lettuce"), null, "a job someone typed names no crop");
+  assert.equal(job("Pick 5 chives", { source: "rule" }), null);
+  assert.equal(job("Pick 5 chives", { planting_ids: [] }), null);
 });

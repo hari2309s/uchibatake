@@ -4,7 +4,7 @@ import { PageLoader } from "@/components/ui/page-loader";
 import Link from "next/link";
 import { Avatar } from "@/components/ui/avatar";
 import { Seal } from "@/components/ui/seal";
-import { useMembers, usePlantings, useSettings, useTasksForDay } from "@/lib/data/hooks";
+import { useMembers, useSettings, useTasksForDay } from "@/lib/data/hooks";
 import { cropById } from "@uchibatake/content";
 import { inUnits } from "@uchibatake/core/forecast";
 import { useData } from "@/lib/data/provider";
@@ -13,7 +13,7 @@ import { settleChildJobs, unsettleChildJob } from "@/lib/data/list";
 import { CountDots, CountStems } from "@/components/kitchen/drawings";
 import { useToday } from "@/lib/use-today";
 import { capitalise, numberWord } from "@uchibatake/core/words";
-import { pickCount, tooYoungToRead } from "@uchibatake/core/kitchen";
+import { pickJob, tooYoungToRead } from "@uchibatake/core/kitchen";
 
 /** M14 Kid job view: big words, their own mark, and a box they press to stamp 済 themselves. */
 export function KidJobs({ memberId }: { memberId: string }) {
@@ -22,9 +22,8 @@ export function KidJobs({ memberId }: { memberId: string }) {
   const members = useMembers();
   const tasks = useTasksForDay(today ?? "");
   const units = useSettings()?.units;
-  const plantings = usePlantings();
   const me = members?.find((m) => m.id === memberId);
-  if (!today || !members || !tasks || !plantings) return <PageLoader />;
+  if (!today || !members || !tasks) return <PageLoader />;
   if (!me)
     return (
       <div className="flex min-h-dvh flex-col items-start gap-4 px-8 pt-16">
@@ -42,10 +41,6 @@ export function KidJobs({ memberId }: { memberId: string }) {
   };
   const jobs = tasks.filter((t) => t.assignee_id === me.id);
   const pictureOnly = tooYoungToRead(me);
-  const cropOf = (plantingId: string | undefined) => {
-    const id = plantings?.find((p) => p.id === plantingId)?.crop_id;
-    return id ? cropById(id) : undefined;
-  };
   const left = jobs.filter((t) => !t.done_at).length;
 
   return (
@@ -62,13 +57,15 @@ export function KidJobs({ memberId }: { memberId: string }) {
         </div>
         <ul className="flex flex-col border-b border-rule">
           {jobs.map((t, i) => {
-            const count = pickCount(t.title);
-            const crop = cropOf(t.planting_ids[0]);
             // A picking job from the kitchen list (K10): the number drawn to count. Stems for herbs, rings for the rest.
-            const drawing = count ? crop?.kind === "herb" ? <CountStems n={count} scale={pictureOnly ? 1.6 : 1} className="my-1 text-ink" /> : <CountDots n={count} scale={pictureOnly ? 1.6 : 1} className="my-1 text-ink" /> : null;
+            const job = pickJob(t);
+            const crop = job ? cropById(job.cropId) : undefined;
+            const scale = pictureOnly ? 1.6 : 1;
+            const drawing = job?.count ? crop?.kind === "herb" ? <CountStems n={job.count} scale={scale} className="my-1 text-ink" /> : <CountDots n={job.count} scale={scale} className="my-1 text-ink" /> : null;
             // Stamped, and it was for someone (K10): the instructions give way to "Done. Ida has the chives."
-            const forWhom = t.done_at && t.for_id ? members.find((m) => m.id === t.for_id) : undefined;
-            const handed = forWhom ? `Done. ${forWhom.name} has the ${crop?.name.toLowerCase() ?? "picking"}.` : null;
+            // The job asked them to bring it, so the stamp means it's with them.
+            const forWhom = t.done_at && t.for_id && crop ? members.find((m) => m.id === t.for_id) : undefined;
+            const handed = forWhom && crop ? `Done. ${forWhom.name} has the ${crop.name.toLowerCase()}.` : null;
             const detail = handed ?? (t.detail ? inUnits(t.detail, units, t.temp_c) : null);
             return (
               <li key={t.id} className="rise flex items-center gap-5 border-t border-rule py-[22px]" style={{ "--i": i + 1 } as React.CSSProperties}>
