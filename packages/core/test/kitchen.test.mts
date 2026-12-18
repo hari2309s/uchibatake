@@ -1,5 +1,5 @@
 import { assert, test } from "./t.mts";
-import { fromRecipeLine, growCard, growsWell, listView, matchCrop, newRows, parseItem, parseList, plentyNow, sameItem } from "../src/kitchen.ts";
+import { carryJobId, fromRecipeLine, growCard, growsWell, listView, matchCrop, newRows, parseItem, parseList, pickCount, pickJob, pickJobIdOf, plentyNow, sameItem, tooYoungToRead } from "../src/kitchen.ts";
 import type { ListItem } from "../src/types.ts";
 import { planting, space } from "./make.mts";
 import { lightSuits } from "../src/fit.ts";
@@ -166,4 +166,30 @@ test("kitchen: lots of one thing this week takes it off the shop list, on the fa
   assert.equal(view.shop.length, 0);
   // Not growing any more: their word has nothing to stand on, so it stays a shop thing.
   assert.equal(listView([shop, mark("p2", "2026-08-10")], [{ ...courgettes, status: "ended" }], [balcony], "2026-08-10", null).shop.length, 1);
+});
+
+test("kitchen: a picking job's count, and who sees the drawing alone (K10)", () => {
+  assert.equal(pickCount("Pick 5 chives"), 5);
+  assert.equal(pickCount("Pick some chives"), null);
+  assert.equal(pickCount("Pick 12 chives"), null, "more than ten stems can't be drawn to count");
+  assert.equal(pickCount("Pick 0 chives"), null);
+  assert.equal(tooYoungToRead({ kind: "child", age: 3 }), true);
+  assert.equal(tooYoungToRead({ kind: "child", age: 6 }), false);
+  assert.equal(tooYoungToRead({ kind: "child", age: null }), false, "no age given: we don't guess");
+  assert.equal(tooYoungToRead({ kind: "adult", age: 3 }), false);
+});
+
+test("kitchen: a picking job from the list, read from its own title (K10)", () => {
+  const job = (title: string, over: Partial<{ source: "rule" | "weather" | "user"; planting_ids: string[] }> = {}) => pickJob({ title, source: "user", planting_ids: ["p1"], ...over });
+  assert.deepEqual(job("Pick 5 chives"), { count: 5, cropId: "chives" });
+  assert.deepEqual(job("Pick some kale"), { count: null, cropId: "kale" });
+  assert.equal(job("Pick 3 snails off the lettuce"), null, "a job someone typed names no crop");
+  assert.equal(job("Pick 5 chives", { source: "rule" }), null);
+  assert.equal(job("Pick 5 chives", { planting_ids: [] }), null);
+});
+
+test("kitchen: a carry job is the picking job's id and ':carry' (K10)", () => {
+  assert.equal(carryJobId("t1"), "t1:carry");
+  assert.equal(pickJobIdOf("t1:carry"), "t1");
+  assert.equal(pickJobIdOf("t1"), null);
 });

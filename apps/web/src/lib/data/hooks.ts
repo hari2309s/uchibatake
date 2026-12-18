@@ -105,6 +105,16 @@ export function useTask(id: string): Task | null | undefined {
   }, [db, id]);
 }
 
+/** Live jobs by id, whatever their day (K10: the picking job behind a carrying job). Missing ids are left out. */
+export function useTasksById(ids: string[]): Map<string, Task> | undefined {
+  const { db } = useData();
+  const key = ids.join(",");
+  return useCached(db, `tasks-by-id:${key}`, async () => {
+    const found = key ? await db.tasks.bulkGet(key.split(",")) : [];
+    return new Map(found.filter((t): t is Task => !!t && !t.deleted_at).map((t) => [t.id, t]));
+  }, [db, key]);
+}
+
 export function useHarvests(plantingId?: string): Harvest[] | undefined {
   const { db } = useData();
   return useCached(db, `harvests:${plantingId ?? "*"}`, async () => {

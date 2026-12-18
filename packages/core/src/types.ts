@@ -153,6 +153,8 @@ export interface Task extends Row {
   rule_key: string | null;
   /** A forecast job's temperature in °C (its text says it in °C): each phone shows it in its own unit. */
   temp_c?: number | null;
+  /** K10: who a child's picking job is for (a member): once it's stamped, "Done. Ida has the chives." */
+  for_id?: string | null;
   /**
    * Kept by the database itself (never set by hand, never shared): the day an open job is
    * due (its snooze if later), or absent once it's done or skipped. Lets "today's jobs"

@@ -4,7 +4,7 @@ import { lightSuits, rankSpaces, SUN_NEED_WORDS } from "./fit.ts";
 import { growthStatus } from "./growth.ts";
 import { startsNow } from "./plan.ts";
 import { isIndoors, SUN_WORDS } from "./space-words.ts";
-import type { ListItem, Planting, Space } from "./types.ts";
+import type { ListItem, Member, Planting, Space, Task } from "./types.ts";
 
 /*
  * The kitchen list's rules (K01–K03, K06), as plain functions: tidying what's typed or pasted,
@@ -322,3 +322,44 @@ export function growsWell(crop: Pick<Crop, "name" | "sun" | "pot">, space: Pick<
   if (inPots && cm && space.rack?.medium !== "water") lines.push(`A pot ${cm} cm ${crop.pot?.depthCm ? "deep" : "wide"} is big enough.`);
   return lines.length ? lines.join(" ") : null;
 }
+
+/** K10: the most a picking job counts (a child counts them drawn); more, and it says "some". */
+export const PICK_MAX = 10;
+
+/** K10: a list item's quantity as a count to pick ("5" → 5), or null ("2 tins", "12", none). */
+export function countToPick(qty: string | null): number | null {
+  const q = qty?.trim() ?? "";
+  const n = /^\d{1,2}$/.test(q) ? Number(q) : 0;
+  return n >= 1 && n <= PICK_MAX ? n : null;
+}
+
+/** K10: how many to pick, from a picking job's title ("Pick 5 chives" → 5; web lib/data/list.ts giveToChild writes it). */
+export function pickCount(title: string): number | null {
+  return countToPick(/^Pick (\d{1,2}) /.exec(title)?.[1] ?? null);
+}
+
+/**
+ * K10: a child's picking job made from the kitchen list ("Pick 5 chives", "Pick some kale"): how many
+ * (null: "some") and which catalogue crop, from its own title, so it reads the same if the planting
+ * goes. A job someone typed ("Pick 3 snails off the lettuce") names no crop, so it isn't one.
+ */
+export function pickJob(t: Pick<Task, "title" | "source" | "planting_ids">): { count: number | null; cropId: string } | null {
+  if (t.source !== "user" || t.planting_ids.length !== 1) return null;
+  const m = /^Pick (\d{1,2}|some) (.+)$/.exec(t.title);
+  const cropId = m ? matchCrop(m[2]) : null;
+  return m && cropId ? { count: m[1] === "some" ? null : countToPick(m[1]), cropId } : null;
+}
+
+/**
+ * K10: a child under five, by the age the family gave ("Noor's view would show the drawing only"):
+ * their picking jobs are the drawing alone. No age given: we don't guess, and the words stay.
+ */
+export const tooYoungToRead = (m: Pick<Member, "kind" | "age">) => m.kind === "child" && m.age !== null && m.age < 5;
+
+/**
+ * K10: the second job that goes with a picking job, "Carry the colander to Ida": its id is the picking
+ * job's own, plus ":carry", so the two stay together on every phone without anything else to keep.
+ */
+export const carryJobId = (pickId: string) => `${pickId}:carry`;
+/** The picking job a carry job goes with, or null when it isn't one. */
+export const pickJobIdOf = (carryId: string) => (carryId.endsWith(":carry") ? carryId.slice(0, -":carry".length) : null);

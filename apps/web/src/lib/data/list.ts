@@ -1,6 +1,6 @@
 import { cropById } from "@uchibatake/content";
 import { addDays } from "@uchibatake/core/dates";
-import { inBag, isOpen, isPlentyNow, matchCrop, type FieldMatch, type Parsed } from "@uchibatake/core/kitchen";
+import { carryJobId, countToPick, inBag, isOpen, isPlentyNow, matchCrop, type FieldMatch, type Parsed } from "@uchibatake/core/kitchen";
 import { onSpaceWords } from "@uchibatake/core/space-words";
 import { capitalise } from "@uchibatake/core/words";
 import type { ListItem, Member, New, Task } from "@uchibatake/core/types";
@@ -104,8 +104,13 @@ export const remindToGrow = (db: FieldDB, householdId: string, title: string, on
 /** K10: the item was dealt with another way (bought, kept with the shop things, picked, taken off): its child's open job goes. */
 async function endJobFor(db: FieldDB, id: string): Promise<void> {
   const taskId = (await db.list_items.get(id))?.task_id;
-  const t = taskId ? await db.tasks.get(taskId) : undefined;
-  if (t && !t.done_at && !t.deleted_at) await remove(db.tasks, t.id);
+  if (!taskId) return;
+  // The picking job if open, and the carrying that goes with it. Once picked (stamped on the child's
+  // phone, maybe not yet settled here), the carrying stays: the colander's full.
+  const [pick, carry] = await db.tasks.bulkGet([taskId, carryJobId(taskId)]);
+  if (!pick || pick.done_at || pick.deleted_at) return;
+  await remove(db.tasks, pick.id);
+  if (carry && !carry.done_at && !carry.deleted_at) await remove(db.tasks, carry.id);
 }
 
 /** K03: ticked into the bag, or back out of it. */
@@ -152,17 +157,25 @@ export const openItems = (items: ListItem[]) => items.filter(isOpen);
  * it grows: never what the family typed on the list. The item remembers the job; when the child
  * stamps it 済, the item is picked (settleChildJobs). Null: it already has an open job.
  */
-export async function giveToChild(db: FieldDB, item: ListItem, match: FieldMatch, child: Member, grownUp: Member | null, today: string): Promise<Task | null> {
-  const had = (await db.list_items.get(item.id))?.task_id;
-  const open = had ? await db.tasks.get(had) : undefined;
-  if (open && !open.done_at && !open.deleted_at && !open.skipped_at) return null;
-  const qty = item.qty?.trim() ?? "";
-  // A count a child can see drawn (up to ten stems, kid.tsx); otherwise "some".
-  const n = /^\d{1,2}$/.test(qty) && Number(qty) >= 1 && Number(qty) <= 10 ? Number(qty) : null;
+export function giveToChild(db: FieldDB, item: ListItem, match: FieldMatch, child: Member, grownUp: Member | null, today: string): Promise<Task | null> {
+  // All or nothing: the item only knows its jobs once both are made.
+  return db.transaction("rw", db.households, db.tasks, db.list_items, async () => {
+    const had = (await db.list_items.get(item.id))?.task_id;
+    const open = had ? await db.tasks.get(had) : undefined;
+    if (open && !open.done_at && !open.deleted_at && !open.skipped_at) return null;
+    // An earlier carrying not yet stamped, whose picking never happened (skipped, or gone): the new pair
+    // replaces it. One whose picking is done still has a colander to carry.
+    const oldCarry = had && !open?.done_at ? await db.tasks.get(carryJobId(had)) : undefined;
+    if (oldCarry && !oldCarry.done_at && !oldCarry.deleted_at) await remove(db.tasks, oldCarry.id);
+    return makeChildJobs(db, item, match, child, grownUp, today);
+  });
+}
+
+async function makeChildJobs(db: FieldDB, item: ListItem, match: FieldMatch, child: Member, grownUp: Member | null, today: string): Promise<Task> {
+  // A count a child can see drawn (core/kitchen.ts PICK_MAX); otherwise "some".
+  const n = countToPick(item.qty);
   const name = (cropById(match.planting.crop_id ?? "")?.name ?? "it").toLowerCase();
-  const task = await addTask(db, {
-    title: n ? `Pick ${n} ${name}` : `Pick some ${name}`,
-    detail: `${capitalise(onSpaceWords(match.space))}.${grownUp ? ` Then bring the ${name} to ${grownUp.name}.` : ""}`,
+  const job: Omit<New<Task>, "title" | "detail" | "for_id"> = {
     how: null,
     why: "It's on the kitchen list, and ready at home.",
     space_id: match.space?.id ?? null,
@@ -177,7 +190,11 @@ export async function giveToChild(db: FieldDB, item: ListItem, match: FieldMatch
     skipped_at: null,
     source: "user",
     rule_key: null,
-  });
+  };
+  const task = await addTask(db, { ...job, title: n ? `Pick ${n} ${name}` : `Pick some ${name}`, detail: `${capitalise(onSpaceWords(match.space))}.`, for_id: null });
+  // The second job (K10): carrying it to the grown-up who asked. Its 済 is when they have it. It names
+  // no plant (the picking does), so a plant's open jobs going when it ends never takes it once picked.
+  if (grownUp) await addTask(db, { ...job, id: carryJobId(task.id), planting_ids: [], title: `Carry the colander to ${grownUp.name}`, detail: "Tap the box when it's done.", for_id: grownUp.id });
   await update(db.list_items, item.id, { task_id: task.id });
   return task;
 }
