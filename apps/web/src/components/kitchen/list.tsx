@@ -1,0 +1,550 @@
+"use client";
+
+import { cropById, SEASON_TABLES, seasonFor } from "@uchibatake/content";
+import { addDays, formatDay } from "@uchibatake/core/dates";
+import { fieldFor, listView, matchCrop, newRows, parseList, type FieldMatch, type ListView } from "@uchibatake/core/kitchen";
+import type { Household, ListItem, Member, Space } from "@uchibatake/core/types";
+import { capitalise, listWords } from "@uchibatake/core/words";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { HarvestSheet } from "@/components/screens/harvest-sheet";
+import { BackBar } from "@/components/ui/bars";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { PageLoader } from "@/components/ui/page-loader";
+import { Sheet } from "@/components/ui/sheet";
+import { StatusNote } from "@/components/ui/status-note";
+import { useHarvests, useHousehold, useListItems, useListLocked, useMembers, useMeta, usePlantings, useSpaces } from "@/lib/data/hooks";
+import { addToList, doneShopping, keepBuying, pickedInstead, removeItem, setBought } from "@/lib/data/list";
+import { meOf } from "@/lib/data/me";
+import { useData } from "@/lib/data/provider";
+import { SHARING_KEY, type Sharing } from "@/lib/data/share";
+import { placeOf } from "@/lib/place-climate";
+import { useToday } from "@/lib/use-today";
+import { BrushStrike, ClothBag, Colander, Scissors } from "./drawings";
+
+/*
+ * The kitchen list (Kitchen canvas K01–K03, K07, K08): a family shopping list that knows what's
+ * growing at home. Rows are the family's, shared like the field and sealed for the server
+ * (lib/data/sync.ts). No shops, prices or ads anywhere in it.
+ */
+
+const PASTE_KEY = "uchibatake-list-paste";
+
+/** "Thu 17 Dec · Late autumn · first frosts" (the local season leads; none: the day alone). */
+function dayLine(household: Household, today: string): string {
+  const table = (household.season_table ? SEASON_TABLES[household.season_table] : undefined) ?? household.seasons ?? undefined;
+  const day = formatDay(today, { weekday: "short", day: "numeric", month: "short" }).replace(",", "");
+  return table ? `${day} · ${seasonFor(table, today.slice(5)).label}` : day;
+}
+
+/** Late autumn and winter hang the colander; spring and summer, the cloth bag (K07). */
+function coldSeason(household: Household, today: string): boolean {
+  const table = (household.season_table ? SEASON_TABLES[household.season_table] : undefined) ?? household.seasons ?? undefined;
+  return !!table && /autumn|winter/i.test(seasonFor(table, today.slice(5)).season.name);
+}
+
+/** "on the back balcony" for a plain name, "in Sam's pots" for one with a name of its own in it. */
+function onSpace(space: Space | null): string {
+  if (!space) return "at home";
+  return /^[A-Z][a-z]+(?: [a-z]+)*$/.test(space.name) ? `on the ${space.name.toLowerCase()}` : `in ${space.name}`;
+}
+
+/** "about a week", for a crop nearly ready (within 10 days). */
+const soonWords = (days: number) => (days <= 2 ? "a day or two" : days <= 5 ? "a few days" : "about a week");
+
+const itemName = (i: ListItem) => i.name;
+
+/** Who added it: their initial in a thin ring (K01). */
+function Initial({ member }: { member: Member | undefined }) {
+  if (!member) return null;
+  return (
+    <span aria-label={`Added by ${member.name}`} role="img" className="ml-auto grid h-7 w-7 flex-none place-items-center rounded-full border border-ink-soft font-mincho text-[15px] leading-none text-ink-soft">
+      {member.name.charAt(0).toUpperCase()}
+    </span>
+  );
+}
+
+/** The vermilion dot of a field item, in the left margin. */
+const Dot = ({ className = "top-[21px]" }: { className?: string }) => <span role="img" aria-label="from your field" className={`absolute -left-6 h-[9px] w-[9px] rounded-full bg-shu ${className}`} />;
+
+function Qty({ qty }: { qty: string | null }) {
+  return qty ? <span className="text-[16px] text-ink-soft"> · {qty}</span> : null;
+}
+
+/** The list, as K01 groups it, with what it needs around it. */
+function useList() {
+  const items = useListItems();
+  const plantings = usePlantings();
+  const spaces = useSpaces();
+  const household = useHousehold();
+  const members = useMembers();
+  const today = useToday();
+  const locked = useListLocked();
+  const harvests = useHarvests();
+  if (!items || !plantings || !spaces || !household || !members || !today || locked === undefined || !harvests) return null;
+  // Picked from in the last 60 days: in its picking season, it's ready (core/kitchen.ts fieldFor).
+  const since = addDays(today, -60);
+  const picked = new Set(harvests.filter((h) => h.picked_on >= since && h.planting_id).map((h) => h.planting_id!));
+  const place = placeOf(household);
+  const view: ListView = listView(items, plantings, spaces, today, place, true, picked);
+  const field = (cropId: string | null) => fieldFor(cropId, plantings, spaces, today, place, picked);
+  return { items, view, field, plantings, household, members, today, locked, who: (id: string | null) => members.find((m) => m.id === id) };
+}
+
+/** K01 Kitchen list; K07 when there's nothing to buy; a calm locked note on a phone without the family's key. */
+export function KitchenList() {
+  const { db, householdId, session } = useData();
+  const router = useRouter();
+  const l = useList();
+  const [text, setText] = useState("");
+  const [note, setNote] = useState<string | null>(null);
+  const [open, setOpen] = useState<ListItem | null>(null);
+  const [picking, setPicking] = useState<{ item: ListItem; match: FieldMatch } | null>(null);
+  if (!l) return <PageLoader back={{ href: "/", label: "Home" }} />;
+  const { view, household, today, members, who } = l;
+  const me = meOf(members, session);
+  const empty = !view.shop.length && !view.field.length && !view.bag.length;
+
+  if (l.locked)
+    return (
+      <div className="pb-10">
+        <BackBar href="/" label="Home" />
+        <div className="rise px-8 pt-3">
+          <p className="text-[16px] text-ink-soft">{dayLine(household, today)}</p>
+          <h1 className="pt-1.5 font-mincho text-[32px] font-normal leading-[1.2]">Kitchen list</h1>
+          <p className="pt-6 body-copy">Your family&apos;s list is on their phones, sealed with the family&apos;s key. To see it here, bring the key from a phone that shows the list.</p>
+          <ButtonLink href="/list/key" variant="outline" className="mt-7 w-full">
+            Bring the family&apos;s key
+          </ButtonLink>
+        </div>
+      </div>
+    );
+
+  const add = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const parsed = parseList(text);
+    if (!parsed.length) return;
+    const { add: fresh, already } = newRows(parsed, l.items);
+    await addToList(db, householdId, fresh, me?.id ?? null, today);
+    setText("");
+    setNote(already.length ? `${listWords(already)} ${already.length === 1 ? "is" : "are"} already on the list.` : null);
+  };
+
+  // Something ready in the field this week, for K07's line.
+  const readyNow = (() => {
+    for (const p of l.plantings) {
+      if (!p.crop_id || !cropById(p.crop_id)) continue;
+      const match = l.field(p.crop_id);
+      if (match?.readyInDays === 0) return `The ${cropById(p.crop_id)!.name.toLowerCase()} is ready ${onSpace(match.space)}.`;
+    }
+    return null;
+  })();
+
+  if (empty)
+    return (
+      <div className="relative flex min-h-[calc(100dvh-140px)] flex-col pb-8">
+        <BackBar href="/" label="Home" />
+        <div className="rise px-8 pt-3">
+          <p className="text-[16px] text-ink-soft">{dayLine(household, today)}</p>
+          <h1 className="pt-1.5 font-mincho text-[32px] font-normal leading-[1.2]">Kitchen list</h1>
+        </div>
+        <div className="rise pl-24 pt-24 text-ink" style={{ "--i": 1 } as React.CSSProperties}>
+          {coldSeason(household, today) ? <Colander /> : <ClothBag width={130} />}
+        </div>
+        <p className="rise max-w-[300px] px-8 pt-10 font-mincho text-[22px] leading-normal" style={{ "--i": 2 } as React.CSSProperties}>
+          {readyNow ? `Nothing to buy. ${readyNow}` : "Nothing to buy."}
+        </p>
+        <div className="rise mt-auto px-8 pt-10" style={{ "--i": 3 } as React.CSSProperties}>
+          <ButtonLink href="/list/add" variant="outline" className="w-full">
+            Add to the list
+          </ButtonLink>
+        </div>
+      </div>
+    );
+
+  return (
+    <div className="relative pb-10">
+      <BackBar href="/" label="Home" />
+      <div className="pointer-events-none absolute right-6 top-[66px] text-ink">
+        <Scissors />
+      </div>
+      <div className="rise px-8 pt-3">
+        <p className="text-[16px] text-ink-soft">{dayLine(household, today)}</p>
+        <h1 className="pt-1.5 font-mincho text-[32px] font-normal leading-[1.2]">Kitchen list</h1>
+      </div>
+
+      {view.shop.length ? (
+        <section aria-label="From the shop" className="rise px-8 pt-6" style={{ "--i": 1 } as React.CSSProperties}>
+          <h2 className="font-mincho text-[22px] font-normal">From the shop</h2>
+          <ul className="pt-1">
+            {view.shop.map(({ item, soon }) => (
+              <li key={item.id} className="border-b border-rule">
+                <button type="button" onClick={() => setOpen(item)} className="tap flex min-h-[52px] w-full flex-wrap items-center gap-2.5 py-2 text-left text-[17px]">
+                  <span>
+                    {itemName(item)}
+                    <Qty qty={item.qty} />
+                  </span>
+                  <Initial member={who(item.added_by)} />
+                  {soon && soon.readyInDays > 0 ? (
+                    <span className="basis-full text-[16px] text-ink-soft">
+                      {capitalise(item.name)} is nearly ready: {soonWords(soon.readyInDays)} {onSpace(soon.space)}.
+                    </span>
+                  ) : null}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {view.field.length ? (
+        <section aria-label="From your field this week" className="rise px-8 pt-6" style={{ "--i": 2 } as React.CSSProperties}>
+          <h2 className="font-mincho text-[22px] font-normal">From your field this week</h2>
+          <p className="text-[16px] text-ink-soft">On the list, and ready at home.</p>
+          <ul className="pt-1">
+            {view.field.map(({ item, match }) => (
+              <li key={item.id} className="k-settle relative border-b border-rule pb-3 pt-2.5">
+                <Dot />
+                <p className="text-[17px]">
+                  {itemName(item)}
+                  <span className="text-[16px] text-ink-soft"> · {match.space?.name ?? "at home"}</span>
+                </p>
+                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                  <button type="button" onClick={() => setPicking({ item, match })} className="tap inline-flex min-h-11 items-center rounded-[2px] border border-ink px-3.5 text-[16px] font-medium">
+                    Pick it instead
+                  </button>
+                  <button type="button" onClick={() => void keepBuying(db, item.id, today)} className="tap inline-flex min-h-11 items-center px-1.5 text-[16px] font-medium underline underline-offset-4">
+                    Keep buying
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {view.bag.length ? (
+        <p className="rise px-8 pt-6 text-[16px] text-ink-soft" style={{ "--i": 3 } as React.CSSProperties}>
+          In the bag: {listWords(view.bag.map(itemName))}.
+        </p>
+      ) : null}
+
+      <form onSubmit={add} className="rise px-8 pt-5" style={{ "--i": 3 } as React.CSSProperties}>
+        <input
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onPaste={(e) => {
+            // A pasted list (more than one line) is tidied on its own screen (K02).
+            const pasted = e.clipboardData.getData("text");
+            if (!/\n/.test(pasted.trim())) return;
+            e.preventDefault();
+            try {
+              sessionStorage.setItem(PASTE_KEY, pasted);
+            } catch {
+              // Not kept: they can paste it again there.
+            }
+            router.push("/list/add");
+          }}
+          placeholder="Leeks, milk, rice…"
+          aria-label="Add to the list"
+          enterKeyHint="done"
+          className="block min-h-[52px] w-full border-0 border-b-[1.5px] border-ink bg-transparent text-[17px] text-ink outline-none placeholder:text-ink-soft"
+        />
+        <StatusNote>{note}</StatusNote>
+      </form>
+
+      <div className="rise flex flex-wrap gap-x-6 px-8 pt-4" style={{ "--i": 4 } as React.CSSProperties}>
+        <Link href="/list/shop" className="tap inline-flex min-h-11 items-center text-[16px] font-medium underline underline-offset-4">
+          Go shopping
+        </Link>
+        <Link href="/list/add" className="tap inline-flex min-h-11 items-center text-[16px] underline underline-offset-4">
+          Paste a list
+        </Link>
+        <Link href="/list/who" className="tap inline-flex min-h-11 items-center text-[16px] underline underline-offset-4">
+          Who sees the list
+        </Link>
+      </div>
+
+      <Sheet open={!!open} onClose={() => setOpen(null)} title={open ? open.name : ""}>
+        {open ? (
+          <div className="flex flex-col gap-3 px-8 pb-[34px] pt-3">
+            {open.qty ? <p className="body-copy">{open.qty}</p> : null}
+            {who(open.added_by) ? <p className="text-[16px] text-ink-soft">Added by {who(open.added_by)!.name}.</p> : null}
+            <Button
+              variant="outline"
+              onClick={async () => {
+                await removeItem(db, open.id);
+                setOpen(null);
+              }}
+            >
+              Take it off the list
+            </Button>
+          </div>
+        ) : null}
+      </Sheet>
+      {picking ? (
+        <HarvestSheet
+          planting={picking.match.planting}
+          spaceName={picking.match.space?.name ?? ""}
+          open
+          onClose={() => setPicking(null)}
+          onLogged={() => pickedInstead(db, picking.item.id, today)}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+/** K02 Add to the list: one plain field; a paste is split, tidied, folded, and sorted into shop and field. */
+export function AddToList() {
+  const { db, householdId, session } = useData();
+  const router = useRouter();
+  const l = useList();
+  // A list pasted on the list screen arrives here (read once; the screen shows a loader until then).
+  const [text, setText] = useState(() => {
+    try {
+      return typeof sessionStorage === "undefined" ? "" : (sessionStorage.getItem(PASTE_KEY) ?? "");
+    } catch {
+      return "";
+    }
+  });
+  const [busy, setBusy] = useState(false);
+  const area = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    try {
+      sessionStorage.removeItem(PASTE_KEY);
+    } catch {
+      // Nothing to forget.
+    }
+  }, []);
+  // The field grows with what's in it.
+  useEffect(() => {
+    const el = area.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }, [text]);
+
+  if (!l) return <PageLoader back={{ href: "/list", label: "Kitchen list" }} />;
+  const me = meOf(l.members, session);
+  const { add, already } = newRows(parseList(text), l.items);
+  // Which of them the field has ready now: they'll go straight to From your field (as addToList matches them).
+  const ready = new Map(
+    add.map((p) => {
+      const match = l.field(matchCrop(p.name));
+      return [p.name, match?.readyInDays === 0 ? match : null] as const;
+    })
+  );
+
+  return (
+    <div className="pb-10">
+      <BackBar href="/list" label="Kitchen list" />
+      <div className="rise px-8 pt-3">
+        <h1 className="font-mincho text-[32px] font-normal leading-[1.2]">Add to the list</h1>
+        <textarea
+          ref={area}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          rows={1}
+          placeholder="Leeks, milk, rice…"
+          aria-label="Add to the list"
+          className="mt-3.5 block min-h-[52px] w-full resize-none overflow-hidden border-0 border-b-[1.5px] border-ink bg-transparent py-3 text-[17px] text-ink outline-none placeholder:text-ink-soft"
+        />
+      </div>
+      {add.length ? (
+        <section aria-label="Tidied into rows" className="px-8 pt-6">
+          <h2 className="font-mincho text-[22px] font-normal">Tidied into rows</h2>
+          <ul className="pt-1">
+            {add.map((p, i) => {
+              const match = ready.get(p.name);
+              return (
+                <li key={p.name} className="k-unfold relative flex min-h-[52px] items-center gap-2.5 border-b border-rule py-2 text-[17px]" style={{ "--i": i } as React.CSSProperties}>
+                  {match ? <Dot className="top-5" /> : null}
+                  <div>
+                    <p>
+                      {p.name}
+                      <Qty qty={p.qty} />
+                    </p>
+                    {match ? <p className="text-[16px] text-ink-soft">From your field · {match.space?.name ?? "at home"}</p> : null}
+                  </div>
+                  <Initial member={me} />
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
+      <div className="px-8">
+        {already.length ? (
+          <p className="pt-2.5 text-[16px] text-ink-soft">
+            {listWords(already)} {already.length === 1 ? "is" : "are"} already on the list, so {already.length === 1 ? "it's" : "they're"} left out.
+          </p>
+        ) : null}
+        <Button
+          variant="accent"
+          className="mt-4 w-full"
+          disabled={!add.length || busy}
+          onClick={async () => {
+            setBusy(true);
+            try {
+              await addToList(db, householdId, add, me?.id ?? null, l.today);
+              router.push("/list");
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          Add these to our list
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** K03 In the shop: 64 px rows, one hand; a tick is one brush stroke, and the row sinks into the bag. */
+export function Shopping() {
+  const { db } = useData();
+  const router = useRouter();
+  const l = useList();
+  const [online, setOnline] = useState(true);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    const set = () => setOnline(navigator.onLine);
+    set();
+    window.addEventListener("online", set);
+    window.addEventListener("offline", set);
+    return () => {
+      window.removeEventListener("online", set);
+      window.removeEventListener("offline", set);
+    };
+  }, []);
+  if (!l) return <PageLoader back={{ href: "/list", label: "Kitchen list" }} />;
+  // Nothing moves while shopping: every open item, in the order it went on the list.
+  const toGet = [...l.view.shop.map((x) => x.item), ...l.view.field.map((x) => x.item)].sort((a, b) => a.created_at - b.created_at);
+  const row = "tap relative flex min-h-16 w-full items-center border-b border-rule text-left text-[20px] font-medium";
+
+  return (
+    <div className="relative pb-10">
+      <BackBar href="/list" label="Kitchen list" />
+      <div className="pointer-events-none absolute right-6 top-14 text-ink">
+        <ClothBag />
+      </div>
+      <div className="rise px-8 pt-3">
+        <p className="text-[16px] text-ink-soft">In the shop</p>
+        <h1 className="pt-1.5 font-mincho text-[32px] font-normal leading-[1.2]">Shopping</h1>
+        {!online ? <p className="max-w-[236px] pt-1 text-[16px] text-ink-soft">No signal down here. Ticks stay on this phone and reach the family when you&apos;re back up.</p> : null}
+      </div>
+      <ul className="px-8 pt-3.5">
+        {toGet.map((item) => (
+          <li key={item.id}>
+            <button type="button" className={row} aria-label={`${item.name}: put it in the bag`} onClick={() => void setBought(db, item.id, true)}>
+              <span>
+                {item.name}
+                <Qty qty={item.qty} />
+              </span>
+              <Initial member={l.who(item.added_by)} />
+            </button>
+          </li>
+        ))}
+      </ul>
+      {l.view.bag.length ? (
+        <>
+          <p className="px-8 pt-[22px] text-[16px] text-ink-soft">In the bag</p>
+          <ul className="px-8">
+            {l.view.bag.map((item) => (
+              <li key={item.id} className="k-sink">
+                <button type="button" className={`${row} text-ink-soft`} aria-label={`${item.name}: in the bag. Tap to take it out.`} onClick={() => void setBought(db, item.id, false)}>
+                  <span className="relative">
+                    {item.name}
+                    <BrushStrike />
+                  </span>
+                  <Initial member={l.who(item.added_by)} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+      <div className="px-8 pt-6">
+        <Button
+          variant="accent"
+          className="h-14 w-full"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            try {
+              await doneShopping(db, l.items);
+              router.push("/list");
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          Done shopping
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** K08 Who sees the list: the same people as the field, and a privacy note that is true of the code. */
+export function WhoSees() {
+  const { session } = useData();
+  const members = useMembers();
+  const sharing = useMeta<Sharing>(SHARING_KEY, undefined);
+  if (!members) return <PageLoader back={{ href: "/list", label: "Kitchen list" }} />;
+  const me = meOf(members, session);
+  const adults = members.filter((m) => m.kind === "adult");
+  const children = members.filter((m) => m.kind === "child");
+  return (
+    <div className="pb-10">
+      <BackBar href="/list" label="Kitchen list" />
+      <div className="rise px-8 pt-3">
+        <h1 className="font-mincho text-[32px] font-normal leading-[1.2]">Who sees the list</h1>
+        <p className="pt-1 text-[16px] text-ink-soft">The same people who share the field.</p>
+      </div>
+      <ul className="rise px-8 pt-3" style={{ "--i": 1 } as React.CSSProperties}>
+        {adults.map((m) => (
+          <li key={m.id} className="flex min-h-[52px] items-center gap-2.5 border-b border-rule text-[17px]">
+            <span>
+              {m.name}
+              {m.id === me?.id ? <span className="text-[16px] text-ink-soft"> · this phone</span> : null}
+            </span>
+            <Initial member={m} />
+          </li>
+        ))}
+      </ul>
+      {children.length ? (
+        <p className="rise px-8 pt-2.5 text-[16px] text-ink-soft" style={{ "--i": 2 } as React.CSSProperties}>
+          {listWords(children.map((c) => c.name))} see only the jobs you give them.
+        </p>
+      ) : null}
+      {/* True of the code: list rows reach the server only sealed with the family's key (lib/data/sync.ts, migration 20261218100000). */}
+      <div className="rise mx-8 mt-[26px] border-b border-t border-rule border-t-ink py-4" style={{ "--i": 3 } as React.CSSProperties}>
+        <p className="font-mincho text-[20px] leading-[1.6]">
+          {sharing
+            ? "Your list is shared only with your family. It passes through our server sealed with your family's key, so we can't read it. We don't know what you buy, and no shop does either."
+            : "Your list stays on your phones and is shared only with your family. We don't know what you buy, and no shop does either."}
+        </p>
+      </div>
+      <p className="rise px-8 pt-[18px] text-[17px]" style={{ "--i": 4 } as React.CSSProperties}>
+        No shop links, no prices, no ads.
+      </p>
+      {sharing ? (
+        <p className="rise px-8 pt-2 text-[16px] text-ink-soft" style={{ "--i": 5 } as React.CSSProperties}>
+          A family phone can&apos;t see the list?{" "}
+          <Link href="/list/key" className="underline underline-offset-4">
+            Show it the family&apos;s key
+          </Link>
+          .
+        </p>
+      ) : null}
+      <div className="rise px-8 pt-[22px]" style={{ "--i": 6 } as React.CSSProperties}>
+        <ButtonLink href="/family" variant="outline" className="w-full">
+          Add someone to the family
+        </ButtonLink>
+      </div>
+    </div>
+  );
+}

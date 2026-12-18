@@ -8,7 +8,9 @@ import { parseIsoDate } from "@uchibatake/core/dates";
 import { getOwnKey, type OwnKey } from "../own-key";
 import { useData } from "./provider";
 import type { FieldDB } from "./db";
-import type { FishStock, Harvest, Household, JournalEntry, Member, Notice, Planting, Reading, Reminder, Seed, Sensor, SensorHour, Settings, Space, Task, WaterCheck } from "@uchibatake/core/types";
+import { currentPairing } from "../family/pairing";
+import { waitingForFamilyKey } from "./sync";
+import type { FishStock, Harvest, Household, JournalEntry, ListItem, Member, Notice, Planting, Reading, Reminder, Seed, Sensor, SensorHour, Settings, Space, Task, WaterCheck } from "@uchibatake/core/types";
 
 /**
  * useLiveQuery that starts from the last result for the same query on this
@@ -173,6 +175,21 @@ export function useSensorHours(since: string): SensorHour[] | undefined {
 export function useReminders(): Reminder[] | undefined {
   const { db } = useData();
   return useCached(db, "reminders", async () => (await live(db.reminders)).sort((a, b) => a.on.localeCompare(b.on) || (a.time ?? "").localeCompare(b.time ?? "")), [db]);
+}
+
+/** The kitchen list's rows (every kind; deleted ones left out), oldest first. */
+export function useListItems(): ListItem[] | undefined {
+  const { db } = useData();
+  return useCached(db, "list_items", async () => (await live(db.list_items)).sort((a, b) => a.created_at - b.created_at), [db]);
+}
+
+/**
+ * Whether this phone can't read the family's kitchen list: the field is shared, the server holds
+ * list rows sealed with a key this phone hasn't got (lib/data/sync.ts), and it has none of its own.
+ */
+export function useListLocked(): boolean | undefined {
+  const { db } = useData();
+  return useLiveQuery(async () => (await waitingForFamilyKey(db)) && !(await currentPairing(db).catch(() => undefined)), [db]);
 }
 
 export function useSettings(): Settings | undefined {

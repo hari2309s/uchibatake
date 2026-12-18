@@ -28,7 +28,7 @@ function measureFor(grams: number): string {
 }
 
 /** 06a Log a harvest, then 06b: the 収 seal presses in. */
-export function HarvestSheet({ planting, spaceName, open, onClose }: { planting: Planting; spaceName: string; open: boolean; onClose: () => void }) {
+export function HarvestSheet({ planting, spaceName, open, onClose, onLogged }: { planting: Planting; spaceName: string; open: boolean; onClose: () => void; onLogged?: () => unknown }) {
   const { db, householdId } = useData();
   const today = useToday();
   const members = useMembers();
@@ -89,6 +89,7 @@ export function HarvestSheet({ planting, spaceName, open, onClose }: { planting:
               note: note.trim() || null,
               photo_ids: [],
             });
+            await onLogged?.();
             if (photos.length) {
               try {
                 const ids = await savePhotos(db, householdId, photos.map((p) => p.photo!), { table: "harvests", id: h.id });

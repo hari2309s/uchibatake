@@ -19,6 +19,8 @@ export interface GrowthStatus {
   short: string;
   /** Days until it's ready: 0 = now, null = we can't say. */
   readyInDays: number | null;
+  /** In its picking season, though we can't say how far along it is (readyInDays null). */
+  inSeason?: boolean;
 }
 
 const daysBetween = (a: string, b: string) => Math.round((parseIsoDate(b).getTime() - parseIsoDate(a).getTime()) / 86_400_000);
@@ -63,7 +65,7 @@ export function growthStatus(p: Planting, today: string, opts: { indoors?: boole
       return { progress, closed: false, label: young ? JUST[p.start_method] : `Ready ${readyWords(waitForGrowth)}`, short: young ? JUST[p.start_method] : "Nearly", readyInDays: waitForGrowth };
     }
     // In its picking season, but we don't know how far along it is: say just that.
-    return { progress: young ? Math.min(40, 10 + age) : 80, closed: false, label: young ? JUST[p.start_method] : "In its picking season", short: young ? JUST[p.start_method] : "In season", readyInDays: null };
+    return { progress: young ? Math.min(40, 10 + age) : 80, closed: false, label: young ? JUST[p.start_method] : "In its picking season", short: young ? JUST[p.start_method] : "In season", readyInDays: null, inSeason: !young };
   }
 
   // Days to the next harvest window start (or longer, if the plant needs more time to grow).

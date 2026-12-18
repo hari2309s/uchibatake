@@ -116,6 +116,8 @@ export function setPhoneName(name: string) {
 export const pairCode = (p: Pairing, note: string) => writeCode({ kind: "pair", field: p.field, key: p.key, name: phoneName(), note });
 export const syncCode = (p: Pairing, note: string) => writeCode({ kind: "sync", field: p.field, name: phoneName(), note });
 export const replyCode = (note: string) => writeCode({ kind: "reply", name: phoneName(), note });
+/** The family's key for a field shared through an account, for a family phone that hasn't got it (the kitchen list). */
+export const keyCode = (p: Pairing) => writeCode({ kind: "key", field: p.field, key: p.key, name: phoneName() });
 export { readCode, type Code };
 
 export type JoinProblem = "has-field" | "sharing-on";

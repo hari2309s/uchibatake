@@ -650,3 +650,55 @@ html {
     animation-duration: 200ms !important;
   }
 }
+
+/* ── Kitchen list (Kitchen canvas, Motion) ──────────────────────────────────
+ * Settle 480 ms: a row arrives under From your field. Brush tick 260 ms: the stroke draws left to
+ * right. Sink 600 ms: a ticked row settles into In the bag. Ink line 1200 ms: the margin line draws
+ * down past a recipe's shop rows. Unfold 320 ms: pasted rows open one under another. Ease-out,
+ * nothing loops or bounces; with reduced motion each jumps to its end. */
+@keyframes k-settle {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
+}
+.k-settle {
+  animation: k-settle 480ms ease-out both;
+}
+@keyframes k-brush {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+.brush-strike {
+  animation: k-brush 260ms ease-out both;
+}
+@keyframes k-sink {
+  from { opacity: 0; transform: translateY(-28px); }
+  to { opacity: 1; transform: none; }
+}
+.k-sink {
+  animation: k-sink 600ms ease-out both;
+}
+@keyframes k-ink-line {
+  from { stroke-dashoffset: 100; }
+  to { stroke-dashoffset: 0; }
+}
+.ink-line {
+  stroke-dasharray: 100;
+  animation: k-ink-line 1200ms ease-out both;
+}
+@keyframes k-unfold {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: none; }
+}
+.k-unfold {
+  animation: k-unfold 320ms ease-out both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  .k-settle,
+  .brush-strike,
+  .k-sink,
+  .ink-line,
+  .k-unfold {
+    animation: none;
+  }
+}

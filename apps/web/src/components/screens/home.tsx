@@ -13,7 +13,8 @@ import { recipeForThisWeek } from "./recipe";
 import { ButtonLink } from "@/components/ui/button";
 import { Enso } from "@/components/ui/enso";
 import { NoticeRow } from "@/components/ui/notice";
-import { useFish, useHousehold, useNoticeOn, usePlantings, useSettings, useSpaces, useTasksForDay } from "@/lib/data/hooks";
+import { useFish, useHousehold, useListItems, useNoticeOn, usePlantings, useSettings, useSpaces, useTasksForDay } from "@/lib/data/hooks";
+import { isOpen } from "@uchibatake/core/kitchen";
 import { growthStatus, readyWords } from "@uchibatake/core/growth";
 import { isIndoors, spaceLine } from "@uchibatake/core/space-words";
 import { useToday } from "@/lib/use-today";
@@ -36,7 +37,9 @@ export function Home() {
   const plantings = usePlantings();
   const tasks = useTasksForDay(today ?? "");
   const notice = useNoticeOn(today);
+  const listItems = useListItems();
   if (!today || !household || !plantings) return <PageLoader />;
+  const toBuy = listItems?.filter((i) => isOpen(i) && i.bought_at === null).length ?? 0;
 
   const growing = (plantings ?? []).filter((p) => p.status === "growing");
   const open = tasks?.filter((t) => !t.done_at).length ?? 0;
@@ -142,6 +145,13 @@ export function Home() {
           </Link>
         </div>
       )}
+
+      <div className="rise px-8 pt-3" style={{ "--i": 5 } as React.CSSProperties}>
+        <Link href="/list" className="tap flex min-h-11 flex-col justify-center">
+          <span className="text-[16px] font-medium underline underline-offset-4">Kitchen list</span>
+          {toBuy ? <span className="text-[16px] text-ink-soft">{toBuy === 1 ? "One thing to buy" : `${capitalise(numberWord(toBuy))} things to buy`}</span> : null}
+        </Link>
+      </div>
 
       {ready.length ? (
         <Section title="Ready soon" i={4}>
