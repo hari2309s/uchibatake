@@ -159,7 +159,7 @@ export function Phone({ children, label, className, group }: { children: React.R
         {...rise(2)}
         role={group ? "group" : "img"}
         aria-label={label}
-        className={cn("relative flex w-[320px] max-w-full flex-col rounded-[38px] border border-rule bg-washi px-5 pb-[22px] pt-[18px] shadow-[0_30px_60px_-40px_rgba(31,28,25,.5)]", className)}
+        className={cn("relative flex w-[320px] max-w-full flex-col rounded-[38px] border border-rule bg-washi px-5 pb-[22px] pt-[18px]", className)}
       >
         {children}
       </div>

@@ -38,7 +38,7 @@ export function Where() {
       <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-x-7 gap-y-9">
         {places.map(([name, line, label, drawing], i) => (
           <figure key={name} {...rise(i)} className="m-0 flex flex-col gap-3.5">
-            <div className="grid aspect-[4/3] place-items-center border border-rule bg-card">
+            <div className="grid aspect-[4/3] place-items-center border-b border-rule">
               <svg width="120" height="90" viewBox="0 0 120 90" role="img" aria-label={label}>
                 {drawing}
               </svg>
