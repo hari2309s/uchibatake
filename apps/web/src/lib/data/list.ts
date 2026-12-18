@@ -1,6 +1,6 @@
 import { cropById } from "@uchibatake/content";
 import { addDays } from "@uchibatake/core/dates";
-import { inBag, isOpen, isPlentyNow, matchCrop, type FieldMatch, type Parsed } from "@uchibatake/core/kitchen";
+import { countToPick, inBag, isOpen, isPlentyNow, matchCrop, type FieldMatch, type Parsed } from "@uchibatake/core/kitchen";
 import { onSpaceWords } from "@uchibatake/core/space-words";
 import { capitalise } from "@uchibatake/core/words";
 import type { ListItem, Member, New, Task } from "@uchibatake/core/types";
@@ -156,9 +156,8 @@ export async function giveToChild(db: FieldDB, item: ListItem, match: FieldMatch
   const had = (await db.list_items.get(item.id))?.task_id;
   const open = had ? await db.tasks.get(had) : undefined;
   if (open && !open.done_at && !open.deleted_at && !open.skipped_at) return null;
-  const qty = item.qty?.trim() ?? "";
-  // A count a child can see drawn (up to ten stems, kid.tsx); otherwise "some".
-  const n = /^\d{1,2}$/.test(qty) && Number(qty) >= 1 && Number(qty) <= 10 ? Number(qty) : null;
+  // A count a child can see drawn (core/kitchen.ts PICK_MAX); otherwise "some".
+  const n = countToPick(item.qty);
   const name = (cropById(match.planting.crop_id ?? "")?.name ?? "it").toLowerCase();
   const task = await addTask(db, {
     title: n ? `Pick ${n} ${name}` : `Pick some ${name}`,
