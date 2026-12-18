@@ -338,8 +338,11 @@ export function KitchenList() {
             const pasted = e.clipboardData.getData("text");
             if (!/\n/.test(pasted.trim())) return;
             e.preventDefault();
+            // With what was already typed, so nothing is lost on the way.
+            const el = e.currentTarget;
+            const all = el.value.slice(0, el.selectionStart ?? el.value.length) + pasted + el.value.slice(el.selectionEnd ?? el.value.length);
             try {
-              sessionStorage.setItem(PASTE_KEY, pasted);
+              sessionStorage.setItem(PASTE_KEY, all);
             } catch {
               // Not kept: they can paste it again there.
             }

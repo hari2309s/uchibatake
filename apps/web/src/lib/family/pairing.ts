@@ -93,6 +93,9 @@ async function markFamilyKey(db: FieldDB, field: string): Promise<void> {
  * onKeyClash). The share's key is the family's: this phone lets its own go and waits for it
  * (Kitchen list › Bring the family's key). Its list goes again, as the newest, once it has it,
  * so what it sent sealed with its own key is replaced by copies the family can read.
+ * The pairing is also this phone's key for phones paired directly and for sealed files, so those
+ * pair again with it afterwards. Rare by design: a phone with a key marks it at its first sync
+ * (lib/data/list.ts keyForWaitingList), so a clash needs two keyless phones making one at once.
  */
 export async function dropFamilyKey(db: FieldDB): Promise<void> {
   const now = Date.now();

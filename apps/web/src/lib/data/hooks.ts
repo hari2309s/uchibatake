@@ -203,6 +203,12 @@ export function useMeta<T>(key: string, initial?: T): T | undefined {
   return useLiveQuery(async () => (await db.meta.get(key))?.value as T | undefined, [db, key], initial);
 }
 
+/** A value this phone keeps (meta), live: null when there's none, undefined only while it's read. */
+export function useMetaOrNull<T>(key: string): T | null | undefined {
+  const { db } = useData();
+  return useLiveQuery(async () => ((await db.meta.get(key))?.value as T | undefined) ?? null, [db, key]);
+}
+
 /**
  * A journal page, or null when there's none; undefined while it's read. A deleted page comes back
  * as it is (deleted_at set): its screen says it's gone, and an edit open on it isn't mistaken for a new page.

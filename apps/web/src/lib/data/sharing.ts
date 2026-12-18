@@ -119,9 +119,11 @@ export async function adoptSharedField(db: FieldDB, m: Membership): Promise<void
 }
 
 /** The account's shared field, brought to this phone (after a join that couldn't finish, or a second phone). */
-export async function adoptMyField(db: FieldDB): Promise<boolean> {
+export async function adoptMyField(db: FieldDB, key: string | null = null): Promise<boolean> {
   const m = await myField(await client());
   if (!m) return false;
+  // From an invite link that carries the family's key (join.tsx): kept first, as joinFamily does.
+  if (key) await adoptKey(db, m.household, key);
   await adoptSharedField(db, m);
   return true;
 }
