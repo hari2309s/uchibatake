@@ -2,8 +2,9 @@
 
 import { cropById, SEASON_TABLES, seasonFor } from "@uchibatake/content";
 import { addDays, formatDay } from "@uchibatake/core/dates";
-import { fieldFor, listView, matchCrop, newRows, parseList, type FieldMatch, type ListView } from "@uchibatake/core/kitchen";
-import type { Household, ListItem, Member, Space } from "@uchibatake/core/types";
+import { fieldFor, growCard, listView, matchCrop, newRows, parseList, type FieldMatch, type GrowCard, type ListView } from "@uchibatake/core/kitchen";
+import { onSpaceWords } from "@uchibatake/core/space-words";
+import type { Household, ListItem, Member } from "@uchibatake/core/types";
 import { capitalise, listWords } from "@uchibatake/core/words";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -12,10 +13,12 @@ import { HarvestSheet } from "@/components/screens/harvest-sheet";
 import { BackBar } from "@/components/ui/bars";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { PageLoader } from "@/components/ui/page-loader";
+import { Hitokoto } from "@/components/ui/notes";
 import { Sheet } from "@/components/ui/sheet";
 import { StatusNote } from "@/components/ui/status-note";
-import { useHarvests, useHousehold, useListItems, useListLocked, useMembers, useMeta, usePlantings, useSpaces } from "@/lib/data/hooks";
-import { addToList, doneShopping, keepBuying, pickedInstead, removeItem, setBought } from "@/lib/data/list";
+import { setMeta } from "@/lib/data/db";
+import { useHarvests, useHousehold, useListItems, useListLocked, useMembers, useMeta, usePlantings, useSettings, useSpaces } from "@/lib/data/hooks";
+import { addToList, doneShopping, keepBuying, notForUs, pickedInstead, remindToGrow, removeItem, setBought } from "@/lib/data/list";
 import { meOf } from "@/lib/data/me";
 import { live } from "@/lib/data/repo";
 import { useData } from "@/lib/data/provider";
@@ -45,11 +48,7 @@ function coldSeason(household: Household, today: string): boolean {
   return !!table && /autumn|winter/i.test(seasonFor(table, today.slice(5)).season.name);
 }
 
-/** "on the back balcony" for a plain name, "in Sam's pots" for one with a name of its own in it. */
-function onSpace(space: Space | null): string {
-  if (!space) return "at home";
-  return /^[A-Z][a-z]+(?: [a-z]+)*$/.test(space.name) ? `on the ${space.name.toLowerCase()}` : `in ${space.name}`;
-}
+const onSpace = onSpaceWords;
 
 /** "about a week", for a crop nearly ready (within 10 days). */
 const soonWords = (days: number) => (days <= 2 ? "a day or two" : days <= 5 ? "a few days" : "about a week");
@@ -100,14 +99,97 @@ export function useList() {
   const today = useToday();
   const locked = useListLocked();
   const harvests = useHarvests();
-  if (!items || !plantings || !spaces || !household || !members || !today || locked === undefined || !harvests) return null;
+  const settings = useSettings();
+  if (!items || !plantings || !spaces || !household || !members || !today || locked === undefined || !harvests || !settings) return null;
   // Picked from in the last 60 days: in its picking season, it's ready (core/kitchen.ts fieldFor).
   const since = addDays(today, -60);
   const picked = new Set(harvests.filter((h) => h.picked_on >= since && h.planting_id).map((h) => h.planting_id!));
   const place = placeOf(household);
-  const view: ListView = listView(items, plantings, spaces, today, place, true, picked);
+  // K09: with "Move field items automatically" off, a ready item stays with the shop things (with a soft line).
+  const view: ListView = listView(items, plantings, spaces, today, place, settings.kitchenMove, picked);
   const field = (cropId: string | null) => fieldFor(cropId, plantings, spaces, today, place, picked);
-  return { items, view, field, plantings, household, members, today, locked, who: (id: string | null) => members.find((m) => m.id === id) };
+  return { items, view, field, plantings, spaces, household, place, settings, members, today, locked, who: (id: string | null) => members.find((m) => m.id === id) };
+}
+
+type ListData = NonNullable<ReturnType<typeof useList>>;
+
+/** This phone's last K04 card: which crop, the day it first showed, and whether they answered it. */
+const CARD_KEY = "kitchen-card";
+type CardSeen = { crop: string; on: string; done: boolean };
+
+const START_NOW: Record<GrowCard["how"], string> = {
+  sowIndoors: "Now is a good time to sow seeds indoors.",
+  sow: "Now is a good time to sow seeds.",
+  plantOut: "Now is a good time to plant young plants out.",
+  scraps: "Now is a good time to regrow some from kitchen scraps.",
+};
+
+/**
+ * K04 Something you could grow: one card at most, for a crop the family keeps buying that fits one
+ * of their spaces (core/kitchen.ts growCard). It rises once the list has been still for two seconds,
+ * never while they're typing; a new crop's card comes at most once a week on this phone. Every line
+ * is worked out from the list, the spaces and the crop notes: nothing is written by a model.
+ */
+function GrowSuggestion({ l, by }: { l: ListData; by: string | null }) {
+  const { db, householdId } = useData();
+  const seen = useMeta<CardSeen | null>(CARD_KEY, undefined);
+  const [still, setStill] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const sig = l.items.map((i) => `${i.id}:${i.updated_at}`).join();
+  useEffect(() => {
+    const t = setTimeout(() => setStill(sig), 2000);
+    return () => clearTimeout(t);
+  }, [sig]);
+  const card = l.settings.kitchenSuggest ? growCard(l.items, l.plantings, l.spaces, l.today, l.place) : null;
+  // The same crop's card stays until it's answered (then rests 60 days); another crop's waits a week.
+  const allowed = !!card && seen !== undefined && (!seen || (seen.crop === card.cropId ? !seen.done || addDays(seen.on, 60) <= l.today : addDays(seen.on, 7) <= l.today));
+  const show = allowed && still === sig ? card : null;
+  const freshCrop = show && (!seen || seen.crop !== show.cropId || seen.done) ? show.cropId : null;
+  useEffect(() => {
+    if (freshCrop) void setMeta(db, CARD_KEY, { crop: freshCrop, on: l.today, done: false } satisfies CardSeen);
+  }, [freshCrop, db, l.today]);
+  if (!show) return null;
+
+  const crop = cropById(show.cropId)!;
+  const name = crop.name.toLowerCase();
+  const month = (day: string) => formatDay(day, { month: "long" });
+  const answered = () => setMeta(db, CARD_KEY, { crop: show.cropId, on: seen?.on ?? l.today, done: true } satisfies CardSeen);
+  const act = async (f: () => Promise<unknown>) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await f();
+      await answered();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="k-ink-rise px-8 pt-7">
+      <Hitokoto title={crop.name}>
+        <p>
+          {show.now ? `You've added ${name} ${show.count} times since ${month(show.since)}.` : `You buy ${name} often.`} {capitalise(name)} would fit {onSpace(show.space)}.{" "}
+          {show.now ? START_NOW[show.how] : `The time to start is ${month(show.from!)}.`}
+        </p>
+        <p className="pt-1.5 text-[15px] text-ink-soft">From our crop notes, with sources.</p>
+      </Hitokoto>
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 pl-[17.5px]">
+        {show.now ? (
+          <ButtonLink href={`/crops/${show.cropId}?space=${show.space.id}`} variant="accent" onClick={() => void answered()}>
+            See how to grow it
+          </ButtonLink>
+        ) : (
+          <Button variant="accent" disabled={busy} onClick={() => act(() => remindToGrow(db, householdId, `Start ${name} ${onSpace(show.space)}`, show.from!))}>
+            Remind us in {month(show.from!)}
+          </Button>
+        )}
+        <button type="button" disabled={busy} onClick={() => act(() => notForUs(db, householdId, show.cropId, crop.name, by, l.today))} className="tap inline-flex min-h-11 items-center px-1.5 text-[16px] font-medium underline underline-offset-4">
+          Not for us
+        </button>
+      </div>
+    </div>
+  );
 }
 
 /** K01 Kitchen list; K07 when there's nothing to buy; a calm locked note on a phone without the family's key. */
@@ -201,9 +283,9 @@ export function KitchenList() {
                     <Qty qty={item.qty} />
                   </span>
                   <Initial member={who(item.added_by)} />
-                  {soon && soon.readyInDays > 0 ? (
+                  {soon ? (
                     <span className="basis-full text-[16px] text-ink-soft">
-                      {capitalise(item.name)} is nearly ready: {soonWords(soon.readyInDays)} {onSpace(soon.space)}.
+                      {soon.readyInDays > 0 ? `${capitalise(item.name)} is nearly ready: ${soonWords(soon.readyInDays)} ${onSpace(soon.space)}.` : `${capitalise(item.name)} is ready ${onSpace(soon.space)}.`}
                     </span>
                   ) : null}
                 </button>
@@ -212,6 +294,8 @@ export function KitchenList() {
           </ul>
         </section>
       ) : null}
+
+      <GrowSuggestion l={l} by={me?.id ?? null} />
 
       {view.field.length ? (
         <section aria-label="From your field this week" className="rise px-8 pt-6" style={{ "--i": 2 } as React.CSSProperties}>
@@ -547,6 +631,10 @@ export function WhoSees() {
       </div>
       <p className="rise px-8 pt-[18px] text-[17px]" style={{ "--i": 4 } as React.CSSProperties}>
         No shop links, no prices, no ads.
+      </p>
+      {/* True of the code: growCard runs on the phone (core/kitchen.ts), from rows already here. */}
+      <p className="rise px-8 pt-2 text-[16px] text-ink-soft" style={{ "--i": 4 } as React.CSSProperties}>
+        Suggestions of things to grow are worked out on your phones, from the list, your spaces and the season.
       </p>
       {sharing ? (
         <p className="rise px-8 pt-2 text-[16px] text-ink-soft" style={{ "--i": 5 } as React.CSSProperties}>

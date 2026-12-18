@@ -12,7 +12,8 @@ import { PermissionPage } from "@/components/ui/permission";
 import { Sheet } from "@/components/ui/sheet";
 import { signOutHere } from "@/lib/auth";
 import { forgetFieldDB } from "@/lib/data/db";
-import { useHousehold, useSettings, useMeta, useOwnKey } from "@/lib/data/hooks";
+import { useHousehold, useListItems, useSettings, useMeta, useOwnKey } from "@/lib/data/hooks";
+import { removeItem } from "@/lib/data/list";
 import { useData } from "@/lib/data/provider";
 import { setSettings } from "@/lib/data/repo";
 import { deleteGuestField, endSession, forgetRememberedAccount } from "@/lib/data/session";
@@ -49,6 +50,19 @@ function Row({ label, children, i }: { label: string; children: React.ReactNode;
   );
 }
 
+/** A switch row with a quieter line under its label (K09). */
+function KitchenRow({ label, hint, children, i }: { label: string; hint: string; children: React.ReactNode; i: number }) {
+  return (
+    <div className="rise flex min-h-14 items-center justify-between gap-3 border-b border-rule py-2.5" style={{ "--i": i } as React.CSSProperties}>
+      <span>
+        <span className="block text-[17px]">{label}</span>
+        <span className="block text-[15px] leading-normal text-ink-soft">{hint}</span>
+      </span>
+      {children}
+    </div>
+  );
+}
+
 /** M17 Settings and M17b Delete. */
 /** "Import a field", when it can't: each in words. */
 const IMPORT_WORDS: Record<ImportProblem, string> = {
@@ -74,6 +88,8 @@ export function SettingsView() {
   const ownKey = useOwnKey();
   const plan = usePlan();
   const kept = useKept();
+  // K04's "Not for us" crops, family-wide (empty on a phone without the family's key: it can't read them).
+  const notForUs = (useListItems() ?? []).filter((i) => i.kind === "not-for-us" && i.cleared_at === null);
   // The note about the browser clearing the field is for a field on this phone alone, not one shared to the family.
   const sharing = useMeta<unknown>(SHARING_KEY);
   const shared = sharing === undefined ? undefined : !!sharing;
@@ -210,6 +226,31 @@ export function SettingsView() {
           <p role="status" className="pt-2 text-[16px] text-ink-soft">
             {note}
           </p>
+        ) : null}
+      </div>
+
+      <h2 className={head}>Kitchen list</h2>
+      <div className="px-8">
+        <KitchenRow i={7} label="Suggest things to grow from our list" hint="Only crops from our catalogue that fit your spaces and the season.">
+          <Switch label="Suggest things to grow from our list" checked={settings.kitchenSuggest} onChange={(kitchenSuggest) => set({ kitchenSuggest })} />
+        </KitchenRow>
+        <KitchenRow i={7} label="Move field items automatically" hint="When the field has something on the list, it moves to From your field.">
+          <Switch label="Move field items automatically" checked={settings.kitchenMove} onChange={(kitchenMove) => set({ kitchenMove })} />
+        </KitchenRow>
+        {notForUs.length ? (
+          <div className="rise border-b border-rule py-3" style={{ "--i": 7 } as React.CSSProperties}>
+            <p className="text-[16px] text-ink-soft">Not suggested again, on any family phone:</p>
+            <ul>
+              {notForUs.map((i) => (
+                <li key={i.id} className="flex min-h-11 items-center justify-between gap-3 text-[17px]">
+                  {i.name}
+                  <button type="button" onClick={() => void removeItem(db, i.id)} className="tap inline-flex min-h-11 items-center text-[16px] underline underline-offset-4">
+                    Bring back
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
         ) : null}
       </div>
 

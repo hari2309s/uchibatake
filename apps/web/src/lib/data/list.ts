@@ -69,6 +69,17 @@ export async function addToList(db: FieldDB, householdId: string, parsed: Parsed
   return made;
 }
 
+/** K04 "Not for us": that crop is never suggested again, on any family phone (taken back from Settings). */
+export async function notForUs(db: FieldDB, householdId: string, cropId: string, name: string, by: string | null, today: string): Promise<void> {
+  const row: New<ListItem> = { kind: "not-for-us", name, qty: null, crop_id: cropId, added_by: by, added_on: today, bought_at: null, picked_on: null, cleared_at: null, buy_until: null, recipe_id: null, task_id: null };
+  await create(db.list_items, row, householdId);
+  void ensureListKey(db).catch(() => null);
+}
+
+/** K04 "Remind us in April": an ordinary reminder, on the first day it can start. */
+export const remindToGrow = (db: FieldDB, householdId: string, title: string, on: string) =>
+  create(db.reminders, { title, on, time: null, repeat: "none", task_id: null, planting_id: null, done_at: null }, householdId);
+
 /** K03: ticked into the bag, or back out of it. */
 export const setBought = (db: FieldDB, id: string, bought: boolean) => update(db.list_items, id, { bought_at: bought ? Date.now() : null });
 

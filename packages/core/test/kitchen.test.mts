@@ -1,5 +1,5 @@
 import { assert, test } from "./t.mts";
-import { fromRecipeLine, listView, matchCrop, newRows, parseItem, parseList, sameItem } from "../src/kitchen.ts";
+import { fromRecipeLine, growCard, listView, matchCrop, newRows, parseItem, parseList, sameItem } from "../src/kitchen.ts";
 import type { ListItem } from "../src/types.ts";
 import { planting, space } from "./make.mts";
 
@@ -83,4 +83,24 @@ test("kitchen: what a paste adds and what's already there", () => {
   const r = newRows([{ name: "Rice", qty: null }, { name: "Eggs", qty: null }], [item("rice"), item("eggs", { cleared_at: 3 })]);
   assert.deepEqual(r.already, ["Rice"]);
   assert.deepEqual(r.add.map((p) => p.name), ["Eggs"]);
+});
+
+test("kitchen: something you could grow, only when every check passes (K04)", () => {
+  const sill = space("sill", { type: "windowsill", name: "Kitchen windowsill" });
+  const place = { climate: "temperate", hemisphere: 1, grow: null } as const;
+  const bought = (crop: string, days: string[]) => days.map((d, n) => item(`${crop}-${n}`, { crop_id: crop, added_on: d }));
+  const basil = bought("basil", ["2026-09-20", "2026-10-30", "2026-12-01"]);
+  // Out of season: when its sowing opens, from the crop notes (indoors from March).
+  const card = growCard(basil, [], [sill], "2026-12-17", place)!;
+  assert.deepEqual([card.cropId, card.count, card.since, card.space.id, card.now, card.from], ["basil", 3, "2026-09-20", "sill", false, "2027-03-01"]);
+  // Twice isn't often; older than 120 days doesn't count.
+  assert.equal(growCard(basil.slice(1), [], [sill], "2026-12-17", place), null);
+  assert.equal(growCard(basil, [], [sill], "2027-02-10", place), null);
+  // Not for us, already growing, a space it doesn't fit, or no place known: no card.
+  assert.equal(growCard([...basil, item("nfu", { kind: "not-for-us", crop_id: "basil" })], [], [sill], "2026-12-17", place), null);
+  assert.equal(growCard(basil, [planting("b", { crop_id: "basil", space_id: "sill" })], [sill], "2026-12-17", place), null);
+  assert.equal(growCard(bought("kale", ["2026-10-01", "2026-11-01", "2026-12-01"]), [], [sill], "2026-12-17", place), null);
+  assert.equal(growCard(basil, [], [sill], "2026-12-17", null), null);
+  // Not a catalogue crop: never.
+  assert.equal(growCard(bought("rice", ["2026-10-01", "2026-11-01", "2026-12-01"]), [], [sill], "2026-12-17", place), null);
 });

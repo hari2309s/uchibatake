@@ -693,12 +693,21 @@ html {
   animation: k-unfold 320ms ease-out both;
   animation-delay: calc(var(--i, 0) * 60ms);
 }
+/* Ink rise 600 ms: a K04 card comes up like ink through paper, once the list has been still. */
+@keyframes k-ink-rise {
+  from { opacity: 0; filter: blur(2px); transform: translateY(6px); }
+  to { opacity: 1; filter: none; transform: none; }
+}
+.k-ink-rise {
+  animation: k-ink-rise 600ms ease-out both;
+}
 @media (prefers-reduced-motion: reduce) {
   .k-settle,
   .brush-strike,
   .k-sink,
   .ink-line,
-  .k-unfold {
+  .k-unfold,
+  .k-ink-rise {
     animation: none;
   }
 }

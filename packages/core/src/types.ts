@@ -240,6 +240,10 @@ export interface Settings {
   /** The daily note once a week instead: 0–6 (Sunday first, as Date.getDay). Null: every day. */
   noteWeekday: number | null;
   frostWarnings: boolean;
+  /** K09: suggest things to grow from the kitchen list (off: no cards, and nothing is counted for them). */
+  kitchenSuggest: boolean;
+  /** K09: a list item the field has ready moves to From your field (off: it stays, with a soft line). */
+  kitchenMove: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -249,6 +253,8 @@ export const DEFAULT_SETTINGS: Settings = {
   dailyRound: "08:00",
   noteWeekday: null,
   frostWarnings: true,
+  kitchenSuggest: true,
+  kitchenMove: true,
 };
 
 /**

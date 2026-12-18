@@ -1,5 +1,8 @@
-import { CROPS, type Place } from "@uchibatake/content";
+import { cropById, CROPS, type Place } from "@uchibatake/content";
+import { addDays } from "./dates.ts";
+import { rankSpaces } from "./fit.ts";
 import { growthStatus } from "./growth.ts";
+import { startsNow } from "./plan.ts";
 import { isIndoors } from "./space-words.ts";
 import type { ListItem, Planting, Space } from "./types.ts";
 
@@ -202,4 +205,67 @@ export function newRows(parsed: Parsed[], items: ListItem[]): { add: Parsed[]; a
     else add.push(p);
   }
   return { add, already };
+}
+
+// ── K04 Something you could grow ─────────────────────────────────────────────
+
+/** The family's kitchen list and field, for a growing suggestion. */
+export interface GrowCard {
+  cropId: string;
+  /** Times it went on the list in the last 120 days, and the first of those days. */
+  count: number;
+  since: string;
+  /** The family's space that suits it best. */
+  space: Space;
+  /** How it would start there: now, or from `from` (the first day it can, within six months). */
+  how: NonNullable<ReturnType<typeof startsNow>>;
+  now: boolean;
+  from: string | null;
+}
+
+const LOOK_BACK_DAYS = 120;
+const TIMES = 3;
+const AHEAD_DAYS = 183;
+
+/**
+ * K04: at most one crop worth growing, from what the family keeps buying. Every check must pass:
+ * added at least 3 times in 120 days; a catalogue crop with sources; not growing already, nor
+ * marked "not for us"; a space of theirs it fits (core/fit.ts); and their place known, so its
+ * season is. It can start now, or its season opens within six months (`from`). Otherwise: null.
+ */
+export function growCard(items: ListItem[], plantings: Planting[], spaces: Space[], today: string, place: Place | null): GrowCard | null {
+  if (!place) return null;
+  const since = addDays(today, -LOOK_BACK_DAYS);
+  const notForUs = new Set(items.filter((i) => i.kind === "not-for-us" && !i.deleted_at).map((i) => i.crop_id));
+  const growing = new Set(plantings.filter((p) => p.status === "growing" && !p.deleted_at).map((p) => p.crop_id));
+  const counts = new Map<string, { count: number; since: string }>();
+  for (const i of items) {
+    if (i.kind !== "item" || i.deleted_at || !i.crop_id || i.added_on < since) continue;
+    const c = counts.get(i.crop_id) ?? { count: 0, since: i.added_on };
+    counts.set(i.crop_id, { count: c.count + 1, since: i.added_on < c.since ? i.added_on : c.since });
+  }
+  const candidates = [...counts].filter(([id, c]) => c.count >= TIMES && !notForUs.has(id) && !growing.has(id)).sort((a, b) => b[1].count - a[1].count || a[0].localeCompare(b[0]));
+  const plantSpaces = spaces.filter((s) => s.type !== "water" && !s.deleted_at);
+  for (const [cropId, c] of candidates) {
+    const crop = cropById(cropId);
+    if (!crop?.sources.length) continue;
+    const fits = rankSpaces(crop, plantSpaces, today.slice(5), place).filter((f) => f.score > 0);
+    let best: GrowCard | null = null;
+    for (const { space } of fits) {
+      const asPlan = { key: space.id, type: space.type, name: space.name };
+      const nowHow = startsNow(crop, asPlan, today.slice(5), place);
+      if (nowHow) return { cropId, count: c.count, since: c.since, space, how: nowHow, now: true, from: null };
+      // When it next can, within six months.
+      for (let d = 1; d <= AHEAD_DAYS; d++) {
+        const day = addDays(today, d);
+        const how = startsNow(crop, asPlan, day.slice(5), place);
+        if (how) {
+          if (!best || day < best.from!) best = { cropId, count: c.count, since: c.since, space, how, now: false, from: day };
+          break;
+        }
+      }
+    }
+    if (best) return best;
+  }
+  return null;
 }
