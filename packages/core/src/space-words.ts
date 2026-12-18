@@ -1,5 +1,11 @@
 import type { Facing, Space } from "./types.ts";
 
+/** "on the back balcony" for a plain name, "in Sam's pots" for one with a name of its own in it. */
+export function onSpaceWords(space: Pick<Space, "name"> | null): string {
+  if (!space) return "at home";
+  return /^[A-Z][a-z]+(?: [a-z]+)*$/.test(space.name) ? `on the ${space.name.toLowerCase()}` : `in ${space.name}`;
+}
+
 /** Windowsills and racks are indoors: the outdoor crop windows don't apply there. */
 export const isIndoors = (s: Pick<Space, "type"> | null | undefined) => s?.type === "windowsill" || s?.type === "rack";
 

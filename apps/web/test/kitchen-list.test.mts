@@ -2,8 +2,9 @@ import "fake-indexeddb/auto";
 import { assert, test } from "./t.mts";
 import { FieldDB } from "../src/lib/data/db.ts";
 import { live } from "../src/lib/data/repo.ts";
-import { addToList, doneShopping, ensureListKey, keepBuying, pickedInstead, setBought, undoAdd } from "../src/lib/data/list.ts";
-import { listView, parseList } from "@uchibatake/core/kitchen";
+import { addToList, doneShopping, ensureListKey, keepBuying, notForUs, pickedInstead, remindToGrow, removeItem, setBought, undoAdd } from "../src/lib/data/list.ts";
+import { growCard, listView, parseList } from "@uchibatake/core/kitchen";
+import type { Space } from "@uchibatake/core/types";
 
 let n = 0;
 const field = () => new FieldDB(`kitchen-list-${++n}`);
@@ -52,6 +53,28 @@ test("kitchen list: undo takes back exactly the rows just added (K06)", async ()
   assert.ok(made.every((i) => i.recipe_id === "stamppot"));
   await undoAdd(db, made.map((i) => i.id));
   assert.deepEqual((await live(db.list_items)).map((i) => i.name), ["Milk"]);
+});
+
+test("kitchen list: Not for us stops basil's card on every phone, and Bring back undoes it (K04, K09)", async () => {
+  const db = field();
+  for (const d of ["2026-09-20", "2026-10-30", "2026-12-01"]) await addToList(db, "h", parseList("basil"), null, d).then((r) => doneShopping(db, r.map((i) => ({ ...i, bought_at: 1 }))));
+  const sill = { id: "sill", household_id: "h", created_at: 0, updated_at: 0, deleted_at: null, dirty: 0, name: "Kitchen windowsill", type: "windowsill", facing: null, sun_checks: null, sun: null, size: null, size_note: null, containers: [], ground: null, plan: [], rack: null, greenhouse: null, sort: 0 } as const satisfies Space;
+  const place = { climate: "temperate", hemisphere: 1, grow: null } as const;
+  assert.equal(growCard(await live(db.list_items), [], [sill], TODAY, place)?.cropId, "basil");
+  await notForUs(db, "h", "basil", "Basil", "m-sam", TODAY);
+  const items = await live(db.list_items);
+  const mark = items.find((i) => i.kind === "not-for-us")!;
+  assert.equal(mark.dirty, 1, "it goes to the family's phones");
+  assert.equal(growCard(items, [], [sill], TODAY, place), null);
+  await removeItem(db, mark.id);
+  assert.equal(growCard(await live(db.list_items), [], [sill], TODAY, place)?.cropId, "basil");
+});
+
+test("kitchen list: Remind us in March is an ordinary reminder on its first day (K04)", async () => {
+  const db = field();
+  await remindToGrow(db, "h", "Start basil on the kitchen windowsill", "2027-03-01");
+  const [r] = await live(db.reminders);
+  assert.deepEqual([r.title, r.on, r.repeat, r.done_at], ["Start basil on the kitchen windowsill", "2027-03-01", "none", null]);
 });
 
 test("kitchen list: a field that isn't shared needs no family key", async () => {
