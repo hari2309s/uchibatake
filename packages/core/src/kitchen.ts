@@ -1,9 +1,9 @@
-import { cropById, CROPS, inWindows, windowsFor, type Place } from "@uchibatake/content";
+import { cropById, CROPS, inWindows, windowsFor, type Crop, type Place } from "@uchibatake/content";
 import { addDays } from "./dates.ts";
-import { rankSpaces } from "./fit.ts";
+import { lightSuits, rankSpaces, SUN_NEED_WORDS } from "./fit.ts";
 import { growthStatus } from "./growth.ts";
 import { startsNow } from "./plan.ts";
-import { isIndoors } from "./space-words.ts";
+import { isIndoors, SUN_WORDS } from "./space-words.ts";
 import type { ListItem, Member, Planting, Space, Task } from "./types.ts";
 
 /*
@@ -321,7 +321,14 @@ export function growCard(items: ListItem[], plantings: Planting[], spaces: Space
   for (const [cropId, c] of candidates) {
     const crop = cropById(cropId);
     if (!crop?.sources.length) continue;
-    const fits = rankSpaces(crop, plantSpaces, today.slice(5), place).filter((f) => f.score > 0);
+    // Its light too (K04: "fits its light"): never a space the family said is too dark for it, and
+    // one they said suits it before one whose light we don't know.
+    const light = (s: Space) => lightSuits(crop, s);
+    const said = (s: Space) => Number(light(s) === true);
+    const fits = rankSpaces(crop, plantSpaces, today.slice(5), place)
+      .filter((f) => f.score > 0 && light(f.space) !== false)
+      .sort((a, b) => b.score - a.score || said(b.space) - said(a.space));
+    // Not now: a space they said suits it, then the soonest start.
     let best: GrowCard | null = null;
     for (const { space } of fits) {
       const asPlan = { key: space.id, type: space.type, name: space.name };
@@ -332,7 +339,8 @@ export function growCard(items: ListItem[], plantings: Planting[], spaces: Space
         const day = addDays(today, d);
         const how = startsNow(crop, asPlan, day.slice(5), place);
         if (how) {
-          if (!best || day < best.from!) best = { cropId, count: c.count, since: c.since, space, how, now: false, from: day };
+          const better = !best || said(space) > said(best.space) || (said(space) === said(best.space) && day < best.from!);
+          if (better) best = { cropId, count: c.count, since: c.since, space, how, now: false, from: day };
           break;
         }
       }
@@ -340,6 +348,21 @@ export function growCard(items: ListItem[], plantings: Planting[], spaces: Space
     if (best) return best;
   }
   return null;
+}
+
+/**
+ * K04: where it grows well, in a line or two, only from what's known: the crop's sun need and
+ * smallest pot (its sources), and the sun the family said that spot gets. Unknown: nothing said.
+ * "Sun or part sun suits chives, and that spot gets part sun. A pot 20 cm deep is big enough."
+ * A rack with a grow light: nothing about the window's sun (lightSuits).
+ */
+export function growsWell(crop: Pick<Crop, "name" | "sun" | "pot">, space: Pick<Space, "type" | "sun" | "containers" | "rack">): string | null {
+  const lines: string[] = [];
+  if (lightSuits(crop, space) && crop.sun && space.sun) lines.push(`${SUN_NEED_WORDS[crop.sun]} suits ${crop.name.toLowerCase()}, and that spot gets ${SUN_WORDS[space.sun].toLowerCase()}.`);
+  const inPots = space.type === "balcony" || space.type === "windowsill" || (space.containers ?? []).includes("pots") || space.rack?.medium === "soil";
+  const cm = crop.pot?.depthCm ?? crop.pot?.widthCm;
+  if (inPots && cm && space.rack?.medium !== "water") lines.push(`A pot ${cm} cm ${crop.pot?.depthCm ? "deep" : "wide"} is big enough.`);
+  return lines.length ? lines.join(" ") : null;
 }
 
 /** K10: the most a picking job counts (a child counts them drawn); more, and it says "some". */
