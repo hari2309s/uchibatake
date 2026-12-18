@@ -164,6 +164,8 @@ function MemberForm({ member, onDone, asking, setAsking }: { member: Member | nu
             </div>
           </fieldset>
           <Field label="Age" inputMode="numeric" value={age} onChange={(e) => setAge(e.target.value.replace(/\D/g, "").slice(0, 2))} />
+          {/* True of kid.tsx (core/kitchen.ts tooYoungToRead): said here so a birthday reminds them to change it. */}
+          {/^\d{1,2}$/.test(age) && Number(age) < 5 ? <p className="-mt-2 text-[15px] leading-normal text-ink-soft">Under five: picking jobs show as a drawing to count, with words for a grown-up to read.</p> : null}
         </>
       ) : null}
       <Field label="Their part in the field (if any)" placeholder="Seed keeper, snail patrol…" value={note} onChange={(e) => setNote(e.target.value)} maxLength={40} />

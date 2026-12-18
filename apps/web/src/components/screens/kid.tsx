@@ -4,20 +4,16 @@ import { PageLoader } from "@/components/ui/page-loader";
 import Link from "next/link";
 import { Avatar } from "@/components/ui/avatar";
 import { Seal } from "@/components/ui/seal";
-import { useMembers, useSettings, useTasksForDay } from "@/lib/data/hooks";
+import { useMembers, usePlantings, useSettings, useTasksForDay } from "@/lib/data/hooks";
+import { cropById } from "@uchibatake/content";
 import { inUnits } from "@uchibatake/core/forecast";
 import { useData } from "@/lib/data/provider";
 import { completeTask, reopenTask } from "@/lib/data/repo";
 import { settleChildJobs, unsettleChildJob } from "@/lib/data/list";
-import { CountStems } from "@/components/kitchen/drawings";
+import { CountDots, CountStems } from "@/components/kitchen/drawings";
 import { useToday } from "@/lib/use-today";
 import { capitalise, numberWord } from "@uchibatake/core/words";
-
-/** "Pick 5 chives" (made from the kitchen list, lib/data/list.ts giveToChild): 5. */
-const pickCount = (title: string) => {
-  const m = /^Pick (\d{1,2}) /.exec(title);
-  return m && Number(m[1]) > 0 ? Number(m[1]) : null;
-};
+import { pickCount, tooYoungToRead } from "@uchibatake/core/kitchen";
 
 /** M14 Kid job view: big words, their own mark, and a box they press to stamp 済 themselves. */
 export function KidJobs({ memberId }: { memberId: string }) {
@@ -26,8 +22,9 @@ export function KidJobs({ memberId }: { memberId: string }) {
   const members = useMembers();
   const tasks = useTasksForDay(today ?? "");
   const units = useSettings()?.units;
+  const plantings = usePlantings();
   const me = members?.find((m) => m.id === memberId);
-  if (!today || !members || !tasks) return <PageLoader />;
+  if (!today || !members || !tasks || !plantings) return <PageLoader />;
   if (!me)
     return (
       <div className="flex min-h-dvh flex-col items-start gap-4 px-8 pt-16">
@@ -44,6 +41,11 @@ export function KidJobs({ memberId }: { memberId: string }) {
     return capitalise(rest.replace(/^an?\s+/i, ""));
   };
   const jobs = tasks.filter((t) => t.assignee_id === me.id);
+  const pictureOnly = tooYoungToRead(me);
+  const cropOf = (plantingId: string | undefined) => {
+    const id = plantings?.find((p) => p.id === plantingId)?.crop_id;
+    return id ? cropById(id) : undefined;
+  };
   const left = jobs.filter((t) => !t.done_at).length;
 
   return (
@@ -59,20 +61,38 @@ export function KidJobs({ memberId }: { memberId: string }) {
           </div>
         </div>
         <ul className="flex flex-col border-b border-rule">
-          {jobs.map((t, i) => (
-            <li key={t.id} className="rise flex items-center gap-5 border-t border-rule py-[22px]" style={{ "--i": i + 1 } as React.CSSProperties}>
-              <div className="flex flex-1 flex-col gap-1.5">
-                <span className="font-mincho text-[30px] leading-[1.2]">{jobName(t.title)}</span>
-                {/* A picking job from the kitchen list (K10): the number drawn as stems to count. */}
-                {pickCount(t.title) ? <CountStems n={pickCount(t.title)!} className="my-1 text-ink" /> : null}
-                {t.detail ? <span className="text-[19px] leading-[1.45] text-ink-soft">{inUnits(t.detail, units, t.temp_c)}</span> : null}
-              </div>
+          {jobs.map((t, i) => {
+            const count = pickCount(t.title);
+            const crop = cropOf(t.planting_ids[0]);
+            // A picking job from the kitchen list (K10): the number drawn to count. Stems for herbs, rings for the rest.
+            const drawing = count ? crop?.kind === "herb" ? <CountStems n={count} scale={pictureOnly ? 1.6 : 1} className="my-1 text-ink" /> : <CountDots n={count} scale={pictureOnly ? 1.6 : 1} className="my-1 text-ink" /> : null;
+            const detail = t.detail ? inUnits(t.detail, units, t.temp_c) : null;
+            return (
+              <li key={t.id} className="rise flex items-center gap-5 border-t border-rule py-[22px]" style={{ "--i": i + 1 } as React.CSSProperties}>
+                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                  {pictureOnly && drawing ? (
+                    // Too young to read: the drawing is theirs, large; the words are for the grown-up beside them.
+                    <>
+                      {drawing}
+                      <span className="text-[16px] leading-normal text-ink-soft">
+                        To read together: {jobName(t.title)}.{detail ? ` ${detail}` : ""}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="font-mincho text-[30px] leading-[1.2]">{jobName(t.title)}</span>
+                      {drawing}
+                      {detail ? <span className="text-[19px] leading-[1.45] text-ink-soft">{detail}</span> : null}
+                    </>
+                  )}
+                </div>
               <label className="tap flex h-24 w-24 flex-none cursor-pointer items-center justify-center rounded-[6px] border-[2.5px] border-dashed border-ink has-[:checked]:border-transparent has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-4 has-[:focus-visible]:outline-ink">
                 <input type="checkbox" className="sr-only" aria-label={`${t.title}: done`} checked={!!t.done_at} onChange={() => void (t.done_at ? reopenTask(db, t.id).then(() => unsettleChildJob(db, t.id)) : completeTask(db, t.id, me.id).then(() => settleChildJobs(db, today))).catch(() => undefined)} />
                 {t.done_at ? <Seal kind="済" size={88} press /> : null}
               </label>
             </li>
-          ))}
+            );
+          })}
         </ul>
         {jobs.length ? <p className="rise text-[19px] leading-normal text-ink-body">Press the box when you&apos;re done. You get to stamp it yourself.</p> : null}
       </div>

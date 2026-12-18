@@ -4,7 +4,7 @@ import { rankSpaces } from "./fit.ts";
 import { growthStatus } from "./growth.ts";
 import { startsNow } from "./plan.ts";
 import { isIndoors } from "./space-words.ts";
-import type { ListItem, Planting, Space } from "./types.ts";
+import type { ListItem, Member, Planting, Space } from "./types.ts";
 
 /*
  * The kitchen list's rules (K01–K03, K06), as plain functions: tidying what's typed or pasted,
@@ -299,3 +299,24 @@ export function growCard(items: ListItem[], plantings: Planting[], spaces: Space
   }
   return null;
 }
+
+/** K10: the most a picking job counts (a child counts them drawn); more, and it says "some". */
+export const PICK_MAX = 10;
+
+/** K10: a list item's quantity as a count to pick ("5" → 5), or null ("2 tins", "12", none). */
+export function countToPick(qty: string | null): number | null {
+  const q = qty?.trim() ?? "";
+  const n = /^\d{1,2}$/.test(q) ? Number(q) : 0;
+  return n >= 1 && n <= PICK_MAX ? n : null;
+}
+
+/** K10: how many to pick, from a picking job's title ("Pick 5 chives" → 5; web lib/data/list.ts giveToChild writes it). */
+export function pickCount(title: string): number | null {
+  return countToPick(/^Pick (\d{1,2}) /.exec(title)?.[1] ?? null);
+}
+
+/**
+ * K10: a child under five, by the age the family gave ("Noor's view would show the drawing only"):
+ * their picking jobs are the drawing alone. No age given: we don't guess, and the words stay.
+ */
+export const tooYoungToRead = (m: Pick<Member, "kind" | "age">) => m.kind === "child" && m.age !== null && m.age < 5;

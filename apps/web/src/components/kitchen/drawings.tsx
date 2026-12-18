@@ -89,10 +89,12 @@ export function InkLine() {
 }
 
 /** chives-bunch.svg, as a count: one stem per thing to pick, so a child can count them (K10). Up to 10. */
-export function CountStems({ n, className }: { n: number; className?: string }) {
+export function CountStems({ n, scale = 1, className }: { n: number; scale?: number; className?: string }) {
   const stems = Array.from({ length: Math.min(n, 10) }, (_, i) => i);
+  const w = stems.length * 16 + 8;
+  // Larger for a child who counts rather than reads; never wider than its row (no sideways scroll).
   return (
-    <svg aria-hidden viewBox={`0 0 ${stems.length * 16 + 8} 64`} style={{ width: stems.length * 16 + 8, height: 64 }} className={className} {...line}>
+    <svg aria-hidden viewBox={`0 0 ${w} 64`} style={{ width: w * scale, maxWidth: "100%", height: "auto" }} className={className} {...line}>
       {stems.map((i) => {
         const x = 10 + i * 16;
         const lean = i % 2 ? 3 : -2;
@@ -103,6 +105,20 @@ export function CountStems({ n, className }: { n: number; className?: string }) 
           </g>
         );
       })}
+    </svg>
+  );
+}
+
+/** A count drawn as ink rings, for crops picked as fruit or heads rather than stems (K10). Up to 10. */
+export function CountDots({ n, scale = 1, className }: { n: number; scale?: number; className?: string }) {
+  const dots = Array.from({ length: Math.min(n, 10) }, (_, i) => i);
+  const w = dots.length * 20 + 6;
+  return (
+    <svg aria-hidden viewBox={`0 0 ${w} 30`} style={{ width: w * scale, maxWidth: "100%", height: "auto" }} className={className} {...line}>
+      {dots.map((i) => (
+        // Slightly uneven, as a brush draws them.
+        <circle key={i} cx={13 + i * 20} cy={15 + (i % 2 ? 1 : -1)} r={i % 3 ? 7 : 7.6} strokeWidth={i % 2 ? 1.6 : 2.1} />
+      ))}
     </svg>
   );
 }

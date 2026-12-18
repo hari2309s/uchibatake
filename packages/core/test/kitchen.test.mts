@@ -1,5 +1,5 @@
 import { assert, test } from "./t.mts";
-import { fromRecipeLine, growCard, listView, matchCrop, newRows, parseItem, parseList, plentyNow, sameItem } from "../src/kitchen.ts";
+import { fromRecipeLine, growCard, listView, matchCrop, newRows, parseItem, parseList, pickCount, plentyNow, sameItem, tooYoungToRead } from "../src/kitchen.ts";
 import type { ListItem } from "../src/types.ts";
 import { planting, space } from "./make.mts";
 
@@ -119,4 +119,15 @@ test("kitchen: lots of one thing this week takes it off the shop list, on the fa
   assert.equal(view.shop.length, 0);
   // Not growing any more: their word has nothing to stand on, so it stays a shop thing.
   assert.equal(listView([shop, mark("p2", "2026-08-10")], [{ ...courgettes, status: "ended" }], [balcony], "2026-08-10", null).shop.length, 1);
+});
+
+test("kitchen: a picking job's count, and who sees the drawing alone (K10)", () => {
+  assert.equal(pickCount("Pick 5 chives"), 5);
+  assert.equal(pickCount("Pick some chives"), null);
+  assert.equal(pickCount("Pick 12 chives"), null, "more than ten stems can't be drawn to count");
+  assert.equal(pickCount("Pick 0 chives"), null);
+  assert.equal(tooYoungToRead({ kind: "child", age: 3 }), true);
+  assert.equal(tooYoungToRead({ kind: "child", age: 6 }), false);
+  assert.equal(tooYoungToRead({ kind: "child", age: null }), false, "no age given: we don't guess");
+  assert.equal(tooYoungToRead({ kind: "adult", age: 3 }), false);
 });
