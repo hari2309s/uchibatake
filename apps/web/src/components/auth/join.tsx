@@ -13,6 +13,7 @@ import { previewInvite, type InvitePreview } from "@/lib/data/remote";
 import { live } from "@/lib/data/repo";
 import { adoptMyField, joinFamily, keyFromHash, rememberJoin } from "@/lib/data/sharing";
 import { SHARING_KEY, type Sharing } from "@/lib/data/share";
+import { adoptKey, currentPairing } from "@/lib/family/pairing";
 import type { MemberMark } from "@uchibatake/core/types";
 import { supabase } from "@/lib/supabase";
 import { listWords } from "@uchibatake/core/words";
@@ -70,6 +71,17 @@ export function JoinRoute({ params }: { params: Promise<{ code: string }> }) {
       gone = true;
     };
   }, [session, code, valid]);
+
+  // Already in this field (a member of the invite's own household), from a link that carries the
+  // family's key: a phone that joined without it keeps it now, and can read the kitchen list.
+  const alreadyHere = !!here && typeof preview === "object" && !!preview?.already;
+  useEffect(() => {
+    if (session?.kind !== "account" || !key || !alreadyHere || !here) return;
+    const db = openFieldDB(session.id);
+    currentPairing(db)
+      .then((p) => (p ? undefined : adoptKey(db, here, key)))
+      .catch(() => undefined);
+  }, [session, key, alreadyHere, here]);
 
   if (session === undefined) return null;
   if (!valid) return <Calm title="That link isn't quite right" body="Ask for the link again, and open it just as it came." />;
@@ -130,7 +142,7 @@ export function JoinRoute({ params }: { params: Promise<{ code: string }> }) {
             setBusy(true);
             setNote(null);
             try {
-              await adoptMyField(openFieldDB(session.id));
+              await adoptMyField(openFieldDB(session.id), key);
               location.replace("/");
             } catch {
               setNote("We couldn't bring it here just now. Check you're online and try again.");

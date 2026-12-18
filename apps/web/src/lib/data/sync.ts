@@ -29,6 +29,8 @@ const CURSOR_KEY = "shareCursor";
 const WAITING_KEY = "shareWaiting";
 /** The household key ("" for none) that couldn't open some sealed rows; with another key, everything is read again. */
 const SEALED_WAITING_KEY = "shareSealedWaiting";
+/** Set while the share is being read from the start, until a run reads it through (waitingForFamilyKey). */
+const READING_KEY = "shareReadingFromStart";
 
 /** How much one run moves: rows per push and per pull, and rounds of each before the run ends. */
 interface SyncLimits {
@@ -151,6 +153,9 @@ export class SyncEngine {
       // Sealed rows were left out for want of the family's key: with a different key now, read again.
       const sealedWaiting = await getMeta<string>(this.db, SEALED_WAITING_KEY);
       if (sealedWaiting !== undefined && sealedWaiting !== (this.runKey ?? "")) await this.db.meta.bulkDelete([CURSOR_KEY, SEALED_WAITING_KEY]);
+      // Reading the share from the start (joining, or again with a new key): until a run reads it
+      // through, this phone can't know whether the family has a key, so it mustn't make one.
+      if ((await getMeta(this.db, CURSOR_KEY)) === undefined) await setMeta(this.db, READING_KEY, 1);
       // A phone joining an existing share takes what's there first.
       if ((await getMeta<number>(this.db, LAST_SHARED_KEY)) === undefined) await this.pull(sharing.household);
       await this.push(sharing);
@@ -159,6 +164,7 @@ export class SyncEngine {
       if (this.moved) this.lastMovedAt = Date.now();
       if (this.unreadable) await setMeta(this.db, WAITING_KEY, this.build);
       if (this.held) await setMeta(this.db, SEALED_WAITING_KEY, this.runKey ?? "");
+      if (!this.more) await this.db.meta.delete(READING_KEY);
       this.set({ state: "idle", note: this.clockAhead ? CLOCK_AHEAD : this.fieldFull ? FIELD_FULL : (await getMeta<string>(this.db, WAITING_KEY)) === this.build ? NEEDS_UPDATE : null });
     } catch (err) {
       this.more = false; // a failed run waits for the next look, never chains
@@ -365,12 +371,15 @@ export class SyncEngine {
  */
 const sealedAs = (household: string, r: Pick<RemoteRow, "tbl" | "id" | "updated_at" | "deleted">) => `${household}:${r.tbl}:${r.id}:${r.updated_at}:${r.deleted ? 1 : 0}`;
 
-/** Whether the shared list holds rows sealed with a key this phone doesn't have (so it mustn't make one of its own). */
+/**
+ * Whether the shared list holds rows sealed with a key this phone doesn't have, or the share
+ * hasn't been read through yet (so it might): either way it mustn't make a key of its own.
+ */
 export async function waitingForFamilyKey(db: FieldDB): Promise<boolean> {
-  return (await getMeta<string>(db, SEALED_WAITING_KEY)) !== undefined;
+  return (await getMeta<string>(db, SEALED_WAITING_KEY)) !== undefined || (await getMeta(db, READING_KEY)) !== undefined;
 }
 
 /** Forgets this phone's share bookkeeping (sharing off, or a different field). */
 export async function forgetSharing(db: FieldDB): Promise<void> {
-  await db.meta.bulkDelete([SHARING_KEY, LAST_SHARED_KEY, CURSOR_KEY, WAITING_KEY, SEALED_WAITING_KEY]);
+  await db.meta.bulkDelete([SHARING_KEY, LAST_SHARED_KEY, CURSOR_KEY, WAITING_KEY, SEALED_WAITING_KEY, READING_KEY]);
 }

@@ -373,6 +373,23 @@ test("kitchen list: without the key a phone holds it, keeps its own here, and re
   assert.deepEqual((await live(a.db.list_items)).map((i) => i.name).sort(), ["Eggs", "Rice"]);
 });
 
+test("kitchen list: a phone that hasn't read the whole share yet doesn't know there's no key, so it waits", async () => {
+  const server = new FakeServer();
+  const a = await keyed(server, undefined);
+  for (const id of ["s1", "s2", "s3", "s4", "s5"]) await create(a.db.spaces, space(id) as unknown as New<Space>, "h");
+  await a.engine.sync();
+  const db = new FieldDB(`sync-${++n}`);
+  const sharing: Sharing = { household: "h", role: "editor" };
+  await setMeta(db, "sharing", sharing);
+  // A big field arriving: one sync() stops at its limits before the end.
+  await new SyncEngine(db, server, async () => sharing, undefined, { limits: { pullPage: 3, maxRounds: 1, maxRuns: 1 } }).sync();
+  assert.equal((await live(db.spaces)).length, 3, "stopped part way");
+  assert.equal(await waitingForFamilyKey(db), true, "so it mustn't make a key yet");
+  await new SyncEngine(db, server, async () => sharing).sync();
+  assert.equal((await live(db.spaces)).length, 5);
+  assert.equal(await waitingForFamilyKey(db), false, "read through, and no family key anywhere");
+});
+
 test("kitchen list: a sealed row opens only as the row and version it was sealed for, with its key", async () => {
   const key = newHouseholdKey();
   const sealed = await sealRow(key, "h:list_items:li1:5:0", { name: "Leeks" });
