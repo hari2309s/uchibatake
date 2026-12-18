@@ -4,7 +4,7 @@ import { datesFrom, isMaritime, microseasonFor, regionOf, SEASON_TABLES, seasonF
 import { seasonTableFor, type Place } from "@uchibatake/core/place";
 import { firstSeason, type FirstSeason } from "@uchibatake/core/plan";
 import { useEffect, useRef, useState } from "react";
-import { BrushLines } from "@/components/ui/enso";
+import { InkDropLoader } from "@/components/ui/enso";
 import { Field } from "@/components/ui/field";
 import { cn } from "@/components/ui/cn";
 import { climateFor } from "@/lib/climate";
@@ -127,9 +127,9 @@ export function YourTown() {
 
       <div aria-live="polite" className="min-h-[320px] border-l border-rule pl-[clamp(20px,3vw,40px)]">
         {state === "reading" ? (
-          <div className="flex flex-col gap-3 pt-2">
+          <div className="flex flex-col items-start gap-3 pt-2">
             <span className="text-[16px] text-ink-soft">Reading thirty years of weather…</span>
-            <BrushLines widths={[80, 60, 70]} />
+            <InkDropLoader label="Reading thirty years of weather" className="fade-in" />
           </div>
         ) : state === "failed" ? (
           <p className="pt-2 text-[17px] text-ink-soft">We couldn&apos;t read that town&apos;s weather just now. Try again in a moment.</p>
