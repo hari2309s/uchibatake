@@ -4,6 +4,7 @@ import { track } from "../analytics";
 import { DEFAULT_SETTINGS, type Harvest, type JournalEntry, type New, type Notice, type Planting, type Reading, type Row, type Seed, type Sensor, type Settings, type Space, type Task } from "@uchibatake/core/types";
 import { SETTINGS_KEY } from "@/sw/shared";
 import { isoDate } from "@uchibatake/core/dates";
+import { carryJobId } from "@uchibatake/core/kitchen";
 
 /**
  * Every local write goes through here, so each change is stamped
@@ -82,6 +83,9 @@ export async function householdId(db: FieldDB): Promise<string> {
 export async function completeTask(db: FieldDB, id: string, by: string | null) {
   const t = await update(db.tasks, id, { done_at: Date.now(), done_by: by, skipped_at: null });
   if (t) track("job_done", { source: t.source });
+  // A skipped picking done after all (K10): there's carrying to do again.
+  const c = t && (await carryOf(db, id));
+  if (c && c.skipped_at && !c.done_at) await update(db.tasks, c.id, { skipped_at: null });
   if (t?.rule_key?.startsWith("start:")) {
     const p = await db.plantings.get(t.rule_key.slice("start:".length));
     if (p && !p.deleted_at && p.status === "planned") {
@@ -91,18 +95,39 @@ export async function completeTask(db: FieldDB, id: string, by: string | null) {
   return t;
 }
 
+/**
+ * K10: a child's picking job and its carrying job (core/kitchen carryJobId) go together: skipped,
+ * put off, brought back or removed with it. Never one already stamped 済, except when the picking's
+ * own 済 is taken back (nothing was picked, so nothing was carried).
+ */
+async function carryOf(db: FieldDB, id: string): Promise<Task | undefined> {
+  const c = await db.tasks.get(carryJobId(id));
+  return c && !c.deleted_at ? c : undefined;
+}
+
 /** Undo a done or a skip. */
-export function reopenTask(db: FieldDB, id: string) {
-  return update(db.tasks, id, { done_at: null, done_by: null, skipped_at: null });
+export async function reopenTask(db: FieldDB, id: string) {
+  const wasDone = !!(await db.tasks.get(id))?.done_at;
+  const t = await update(db.tasks, id, { done_at: null, done_by: null, skipped_at: null });
+  const c = t && (await carryOf(db, id));
+  if (c && wasDone && c.done_at) await update(db.tasks, c.id, { done_at: null, done_by: null, skipped_at: null });
+  else if (c && c.skipped_at && !c.done_at) await update(db.tasks, c.id, { skipped_at: null });
+  return t;
 }
 
 /** "Tomorrow": moves the job to another day without a fuss. */
-export function snoozeTask(db: FieldDB, id: string, until: string) {
-  return update(db.tasks, id, { snoozed_until: until });
+export async function snoozeTask(db: FieldDB, id: string, until: string) {
+  const t = await update(db.tasks, id, { snoozed_until: until });
+  const c = t && (await carryOf(db, id));
+  if (c && !c.done_at && !c.skipped_at) await update(db.tasks, c.id, { snoozed_until: until });
+  return t;
 }
 
-export function skipTask(db: FieldDB, id: string) {
-  return update(db.tasks, id, { skipped_at: Date.now() });
+export async function skipTask(db: FieldDB, id: string) {
+  const t = await update(db.tasks, id, { skipped_at: Date.now() });
+  const c = t && (await carryOf(db, id));
+  if (c && !c.done_at && !c.skipped_at) await update(db.tasks, c.id, { skipped_at: Date.now() });
+  return t;
 }
 
 /**
@@ -142,8 +167,12 @@ async function clearOpenJobs(db: FieldDB, id: string): Promise<void> {
   // Open jobs only, by index: done ones keep their story, and the list of every job ever made isn't read.
   for (const t of await db.tasks.orderBy("open_due").toArray()) {
     if (!t.planting_ids.includes(id)) continue;
-    if (t.planting_ids.length === 1) await remove(db.tasks, t.id);
-    else await update(db.tasks, t.id, { planting_ids: t.planting_ids.filter((x) => x !== id) });
+    if (t.planting_ids.length === 1) {
+      await remove(db.tasks, t.id);
+      // A child's picking job: its carrying goes too, unless already stamped (it names no plant itself).
+      const c = await carryOf(db, t.id);
+      if (c && !c.done_at) await remove(db.tasks, c.id);
+    } else await update(db.tasks, t.id, { planting_ids: t.planting_ids.filter((x) => x !== id) });
   }
 }
 

@@ -332,3 +332,11 @@ export function pickJob(t: Pick<Task, "title" | "source" | "planting_ids">): { c
  * their picking jobs are the drawing alone. No age given: we don't guess, and the words stay.
  */
 export const tooYoungToRead = (m: Pick<Member, "kind" | "age">) => m.kind === "child" && m.age !== null && m.age < 5;
+
+/**
+ * K10: the second job that goes with a picking job, "Carry the colander to Ida": its id is the picking
+ * job's own, plus ":carry", so the two stay together on every phone without anything else to keep.
+ */
+export const carryJobId = (pickId: string) => `${pickId}:carry`;
+/** The picking job a carry job goes with, or null when it isn't one. */
+export const pickJobIdOf = (carryId: string) => (carryId.endsWith(":carry") ? carryId.slice(0, -":carry".length) : null);
