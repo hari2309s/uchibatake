@@ -176,6 +176,7 @@ export async function giveToChild(db: FieldDB, item: ListItem, match: FieldMatch
     skipped_at: null,
     source: "user",
     rule_key: null,
+    for_id: grownUp?.id ?? null,
   });
   await update(db.list_items, item.id, { task_id: task.id });
   return task;

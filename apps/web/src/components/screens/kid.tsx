@@ -59,10 +59,14 @@ export function KidJobs({ memberId }: { memberId: string }) {
           {jobs.map((t, i) => {
             // A picking job from the kitchen list (K10): the number drawn to count. Stems for herbs, rings for the rest.
             const job = pickJob(t);
-            const herb = job ? cropById(job.cropId)?.kind === "herb" : false;
+            const crop = job ? cropById(job.cropId) : undefined;
             const scale = pictureOnly ? 1.6 : 1;
-            const drawing = job?.count ? herb ? <CountStems n={job.count} scale={scale} className="my-1 text-ink" /> : <CountDots n={job.count} scale={scale} className="my-1 text-ink" /> : null;
-            const detail = t.detail ? inUnits(t.detail, units, t.temp_c) : null;
+            const drawing = job?.count ? crop?.kind === "herb" ? <CountStems n={job.count} scale={scale} className="my-1 text-ink" /> : <CountDots n={job.count} scale={scale} className="my-1 text-ink" /> : null;
+            // Stamped, and it was for someone (K10): the instructions give way to "Done. Ida has the chives."
+            // The job asked them to bring it, so the stamp means it's with them.
+            const forWhom = t.done_at && t.for_id && crop ? members.find((m) => m.id === t.for_id) : undefined;
+            const handed = forWhom && crop ? `Done. ${forWhom.name} has the ${crop.name.toLowerCase()}.` : null;
+            const detail = handed ?? (t.detail ? inUnits(t.detail, units, t.temp_c) : null);
             return (
               <li key={t.id} className="rise flex items-center gap-5 border-t border-rule py-[22px]" style={{ "--i": i + 1 } as React.CSSProperties}>
                 <div className="flex min-w-0 flex-1 flex-col gap-1.5">
