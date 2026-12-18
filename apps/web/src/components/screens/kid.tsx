@@ -66,7 +66,10 @@ export function KidJobs({ memberId }: { memberId: string }) {
             const crop = cropOf(t.planting_ids[0]);
             // A picking job from the kitchen list (K10): the number drawn to count. Stems for herbs, rings for the rest.
             const drawing = count ? crop?.kind === "herb" ? <CountStems n={count} scale={pictureOnly ? 1.6 : 1} className="my-1 text-ink" /> : <CountDots n={count} scale={pictureOnly ? 1.6 : 1} className="my-1 text-ink" /> : null;
-            const detail = t.detail ? inUnits(t.detail, units, t.temp_c) : null;
+            // Stamped, and it was for someone (K10): the instructions give way to "Done. Ida has the chives."
+            const forWhom = t.done_at && t.for_id ? members.find((m) => m.id === t.for_id) : undefined;
+            const handed = forWhom ? `Done. ${forWhom.name} has the ${crop?.name.toLowerCase() ?? "picking"}.` : null;
+            const detail = handed ?? (t.detail ? inUnits(t.detail, units, t.temp_c) : null);
             return (
               <li key={t.id} className="rise flex items-center gap-5 border-t border-rule py-[22px]" style={{ "--i": i + 1 } as React.CSSProperties}>
                 <div className="flex min-w-0 flex-1 flex-col gap-1.5">

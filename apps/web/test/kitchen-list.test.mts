@@ -100,7 +100,7 @@ test("kitchen list: a field item becomes a child's job, and their 済 picks it o
   const jules = { id: "m-jules", name: "Jules", kind: "child" } as Member;
   const ida = { id: "m-ida", name: "Ida", kind: "adult" } as Member;
   const task = (await giveToChild(db, chives, match, jules, ida, TODAY))!;
-  assert.deepEqual([task.title, task.detail, task.assignee_id, task.due_on, task.planting_ids], ["Pick 5 chives", "On the kitchen windowsill. Then bring the chives to Ida.", "m-jules", TODAY, ["p-chives"]]);
+  assert.deepEqual([task.title, task.detail, task.assignee_id, task.due_on, task.planting_ids, task.for_id], ["Pick 5 chives", "On the kitchen windowsill. Then bring the chives to Ida.", "m-jules", TODAY, ["p-chives"], "m-ida"]);
   assert.equal((await db.list_items.get(chives.id))?.task_id, task.id);
   assert.equal(await giveToChild(db, chives, match, jules, ida, TODAY), null, "a second tap gives no second job");
   await settleChildJobs(db, TODAY);
