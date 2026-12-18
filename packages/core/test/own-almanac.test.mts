@@ -45,6 +45,14 @@ test("own almanac: losses are told plainly; bought plants and planned ones don't
   assert.equal(a.compare, null);
 });
 
+test("own almanac: a picking dated before the sowing counts no days", () => {
+  const p = planting("p", { crop_id: "spinach", start_method: "seed", started_on: "2026-05-01" });
+  const a = ownAlmanac("spinach", [p], [pick("1", "p", "2026-04-28")], [balcony], "2026-12-18");
+  assert.equal(a.past[0].daysToPick, null);
+  assert.equal(a.past[0].line, "Sown 1 May, Balcony. First picked 28 April.");
+  assert.equal(a.compare, null);
+});
+
 test("own almanac: nothing grown yet is nothing to say", () => {
   const a = ownAlmanac("spinach", [], [], [], "2026-12-18");
   assert.equal(a.past.length, 0);

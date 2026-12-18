@@ -55,7 +55,8 @@ export function ownAlmanac(cropId: string, plantings: Planting[], harvests: Harv
   const past = mine.map((p): PastPlanting => {
     const picks = harvests.filter((h) => h.planting_id === p.id && !h.deleted_at).map((h) => h.picked_on).sort();
     const firstPick = picks[0] ?? null;
-    const daysToPick = p.start_method === "seed" && firstPick ? days(p.started_on, firstPick) : null;
+    // A picking dated before the sowing (a start date edited later) has no days to count.
+    const daysToPick = p.start_method === "seed" && firstPick && firstPick >= p.started_on ? days(p.started_on, firstPick) : null;
     const space = spaces.find((s) => s.id === p.space_id) ?? null;
     const parts = [`${START[p.start_method]} ${on(p.started_on, today)}${space ? `, ${space.name}` : ""}.`];
     if (firstPick) parts.push(daysToPick !== null ? `First picked ${daysToPick} days later.` : `First picked ${on(firstPick, today)}.`);
@@ -65,7 +66,7 @@ export function ownAlmanac(cropId: string, plantings: Planting[], harvests: Harv
   });
 
   const guideDays = cropById(cropId)?.daysToFirstPick ?? null;
-  const own = past.map((x) => x.daysToPick).filter((d): d is number => d !== null && d >= 0).sort((a, b) => a - b);
+  const own = past.map((x) => x.daysToPick).filter((d): d is number => d !== null).sort((a, b) => a - b);
   const ownDays = own.length ? own[Math.floor((own.length - 1) / 2)] : null;
   let compare: string | null = null;
   if (ownDays !== null && guideDays !== null) {
