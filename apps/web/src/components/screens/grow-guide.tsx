@@ -10,7 +10,8 @@ import { ButtonLink } from "@/components/ui/button";
 import { MonthStrip } from "@/components/ui/month-strip";
 import { Hitokoto } from "@/components/ui/notes";
 import { StepView } from "@/components/ui/step-view";
-import { useHousehold, usePlantings, usePlantSpaces } from "@/lib/data/hooks";
+import { useHarvests, useHousehold, usePlantings, usePlantSpaces } from "@/lib/data/hooks";
+import { ownAlmanac } from "@uchibatake/core/own-almanac";
 import { companionNote } from "@uchibatake/core/companions";
 import { DIFFICULTY_WORDS, potWords, spacingWords, SUN_NEED_WORDS } from "@uchibatake/core/fit";
 import { useToday } from "@/lib/use-today";
@@ -24,6 +25,7 @@ export function GrowGuide({ id }: { id: string }) {
   const household = useHousehold();
   const spaces = usePlantSpaces();
   const plantings = usePlantings();
+  const harvests = useHarvests();
   const today = useToday();
   const backHref = spaceParam ? `/add?space=${encodeURIComponent(spaceParam)}` : "/add";
   if (!crop) return <BackBar href={backHref} label="Add a plant" />;
@@ -53,6 +55,8 @@ export function GrowGuide({ id }: { id: string }) {
   const n = neighbours(crop);
   const clash = (spaces ?? []).map((s) => companionNote(crop.id, s, plantings ?? [])).find(Boolean);
   const howTo = crop.howTo?.[0];
+  // What happened in this field before: the family's own record beside the guide.
+  const mine = ownAlmanac(crop.id, plantings ?? [], harvests ?? [], spaces ?? [], today);
 
   return (
     <div className="pb-9">
@@ -96,6 +100,19 @@ export function GrowGuide({ id }: { id: string }) {
         </div>
       ) : null}
       {clash ? <Hitokoto className="rise mx-8 mt-5">{clash}</Hitokoto> : null}
+      {mine.past.length ? (
+        <section aria-label="In your field" className="rise mx-8 mt-7 flex flex-col border-t border-rule pt-[18px]" style={{ "--i": 4 } as React.CSSProperties}>
+          <h2 className="font-mincho text-[20px] font-normal">In your field</h2>
+          {mine.compare ? <p className="pt-1.5 body-copy">{mine.compare}</p> : null}
+          <ul className="m-0 flex list-none flex-col p-0 pt-2">
+            {mine.past.map((x) => (
+              <li key={x.planting.id} className="border-b border-rule py-3 text-[16px] leading-normal text-ink-soft last:border-b-0">
+                {x.line}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       {crop.kidTip ? (
         <div className="rise mx-8 mt-6 flex flex-col gap-1.5 border-t border-rule pt-[18px]" style={{ "--i": 4 } as React.CSSProperties}>
           <span className="font-mincho text-[20px]">For the kids</span>
