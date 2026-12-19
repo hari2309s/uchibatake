@@ -9,7 +9,7 @@ import "./globals.css";
 export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   // As app/error.tsx: only after a yes, the error's type alone.
   useEffect(() => {
-    import("@/lib/analytics").then((a) => a.reportError(error, true)).catch(() => undefined);
+    import("@/lib/analytics").then((a) => a.reportError(error, "whole_app")).catch(() => undefined);
   }, [error]);
   return (
     <html lang="en" className={fontClasses} suppressHydrationWarning>

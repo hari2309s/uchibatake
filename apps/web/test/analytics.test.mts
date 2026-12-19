@@ -1,16 +1,32 @@
 import { assert, test } from "./t.mts";
-import { cleanUrl, errorKind, prepareEvent } from "../src/lib/analytics.ts";
+import { cleanUrl, errorKind, fromThisApp, isOwnError, prepareEvent } from "../src/lib/analytics.ts";
 
 test("app_error: the error's type and the server's id, never its message", () => {
   const e = Object.assign(new TypeError("Cannot read 'Rosie's tomato notes'"), { digest: "2915487365" });
-  assert.deepEqual(errorKind(e, false), { error: "TypeError", digest: "2915487365", whole_app: false });
-  assert.equal(JSON.stringify(errorKind(e, true)).includes("tomato"), false);
+  assert.deepEqual(errorKind(e, "screen"), { error: "TypeError", digest: "2915487365", where: "screen" });
+  assert.equal(JSON.stringify(errorKind(e, "whole_app")).includes("tomato"), false);
   // A made-up name or id that could carry words is replaced.
-  assert.deepEqual(errorKind({ name: "Error: Ida's balcony at Ferdinand Bolstraat", digest: "a b" }, true), { error: "Error", digest: null, whole_app: true });
-  assert.deepEqual(errorKind({ name: "Rosie" }, false).error, "Error", "a one-word name that isn't a known type");
-  assert.deepEqual(errorKind({}, false), { error: "Error", digest: null, whole_app: false });
+  assert.deepEqual(errorKind({ name: "Error: Ida's balcony at Ferdinand Bolstraat", digest: "a b" }, "whole_app"), { error: "Error", digest: null, where: "whole_app" });
+  assert.deepEqual(errorKind({ name: "Rosie" }, "screen").error, "Error", "a one-word name that isn't a known type");
+  assert.deepEqual(errorKind({}, "background"), { error: "Error", digest: null, where: "background" });
   // Anything may be thrown.
-  for (const thrown of [null, undefined, "a string", 42]) assert.deepEqual(errorKind(thrown, false), { error: "Error", digest: null, whole_app: false });
+  for (const thrown of [null, undefined, "a string", 42]) assert.deepEqual(errorKind(thrown, "screen"), { error: "Error", digest: null, where: "screen" });
+});
+
+test("app_error in the background: faults in the app only, not aborts, failed connections or scripts from elsewhere", () => {
+  assert.equal(isOwnError(new TypeError("Cannot read properties of undefined (reading 'area')")), true);
+  assert.equal(isOwnError(Object.assign(new Error("x"), { name: "DatabaseClosedError" })), true);
+  assert.equal(isOwnError(new DOMException("stopped", "AbortError")), false, "a fetch stopped on purpose");
+  assert.equal(isOwnError(new DOMException("timed out", "TimeoutError")), false, "AbortSignal.timeout");
+  // Offline or a bad network, as each browser says it.
+  for (const m of ["Failed to fetch", "Load failed", "NetworkError when attempting to fetch resource.", "Network request failed", "The network connection was lost."]) assert.equal(isOwnError(new TypeError(m)), false, m);
+  // An ErrorEvent from another site's script ("Script error.") or ResizeObserver has no error; a rejection may carry anything.
+  for (const other of [null, undefined, "a string", { name: "TypeError" }]) assert.equal(isOwnError(other), false);
+  const origin = "https://uchibatake.app";
+  assert.equal(fromThisApp("https://uchibatake.app/_next/static/chunks/app.js", origin), true);
+  assert.equal(fromThisApp("", origin), true, "the page's own inline script");
+  assert.equal(fromThisApp("chrome-extension://abc/content.js", origin), false);
+  assert.equal(fromThisApp("https://uchibatake.app.evil.example/x.js", origin), false);
 });
 
 test("analytics: addresses lose their query and fragment", () => {

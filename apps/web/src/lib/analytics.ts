@@ -11,8 +11,9 @@ import { offlineMode } from "./offline-mode";
  *   random id that isn't kept.
  * - After yes: page views and the short list of named events in this app
  *   (EVENTS), with kinds and counts only: never names, notes, photos, places,
- *   readings or account details. A screen that couldn't be shown is one of
- *   them (app_error: the error's type, never its message or stack).
+ *   readings or account details. Something going wrong is one of them
+ *   (app_error: a screen, the whole app, or something in the background; the
+ *   error's type, never its message or stack).
  *   No autocapture, no session replay, no
  *   surveys, no heatmaps, no place worked out from the address ($geoip_disable).
  *   The family is never identified.
@@ -49,9 +50,12 @@ interface Events {
   landing_cta: { cta: string };
   pricing_changed: { region: string; billing: string };
   faq_opened: { question: number };
-  /** A screen couldn't be shown: the kind of error only (never its message or where in the code), and the server's id for it. */
-  app_error: { error: string; digest: string | null; whole_app: boolean };
+  /** Something went wrong: the kind of error only (never its message or where in the code), the server's id for it, and whether a screen, the whole app or something in the background failed. */
+  app_error: { error: string; digest: string | null; where: ErrorWhere };
 }
+
+/** A screen couldn't be shown (app/error.tsx), nor the whole app (global-error.tsx), or something failed with no screen to catch it (a sync run, a promise nobody waited for). */
+export type ErrorWhere = "screen" | "whole_app" | "background";
 
 /** Error types worth telling apart; any other name (a library may set one from anything) is sent as "Error". */
 const KNOWN_ERRORS = new Set([
@@ -62,22 +66,60 @@ const KNOWN_ERRORS = new Set([
 ]);
 
 /** What an app_error says: the error's type ("TypeError", "ChunkLoadError"), never its message, which can hold the family's own words. Anything may be thrown, null included. */
-export function errorKind(e: unknown, wholeApp: boolean): Events["app_error"] {
+export function errorKind(e: unknown, where: ErrorWhere): Events["app_error"] {
   const o = e && typeof e === "object" ? (e as { name?: unknown; digest?: unknown }) : {};
   const name = typeof o.name === "string" && KNOWN_ERRORS.has(o.name) ? o.name : "Error";
   // The server's id for an error on its side: an opaque number, to find it in the server's own log.
   const digest = typeof o.digest === "string" && /^[A-Za-z0-9]{1,32}$/.test(o.digest) ? o.digest : null;
-  return { error: name, digest, whole_app: wholeApp };
+  return { error: name, digest, where };
 }
 
 const reported = new Set<string>();
-/** From the error screens: each kind of error once per visit (a retry that fails again isn't counted again); only after a yes (track). */
-export function reportError(e: unknown, wholeApp: boolean): void {
-  const kind = errorKind(e, wholeApp);
-  const key = `${kind.error}:${kind.digest}:${wholeApp}`;
+/**
+ * Each kind of error once per visit, wherever it shows (a retry that fails again, or one error reaching
+ * both a screen and the window, is counted once); only after a yes, and an error from before the yes
+ * doesn't hold its kind back.
+ */
+export function reportError(e: unknown, where: ErrorWhere): void {
+  if (!on() || readConsent() !== "yes") return;
+  const kind = errorKind(e, where);
+  const key = `${kind.error}:${kind.digest}`;
   if (reported.has(key)) return;
   reported.add(key);
   track("app_error", kind);
+}
+
+/** A connection that failed (offline, a slow network): normal for an app that works offline, not a fault in it. */
+const NO_CONNECTION = /failed to fetch|load failed|networkerror|network request failed|network connection was lost/i;
+
+/**
+ * Whether an error no screen caught is a fault in the app: a real Error, and not an abort (a fetch the
+ * app stopped on purpose), a timeout or a failed connection. An ErrorEvent with no error ("Script
+ * error." from another site's script, the browser's ResizeObserver note) isn't one.
+ */
+export function isOwnError(e: unknown): boolean {
+  if (!(e instanceof Error)) return false;
+  if (e.name === "AbortError" || e.name === "TimeoutError" || e.name === "NetworkError") return false;
+  return !(e.name === "TypeError" && NO_CONNECTION.test(e.message));
+}
+
+/** A script error from the app's own files (or the page itself), not from an extension's (chrome-extension://…) or another site's. */
+export const fromThisApp = (filename: string | undefined, origin: string): boolean => !filename || filename.startsWith(origin + "/");
+
+/** From instrumentation-client: errors that reach the window with no screen to catch them, while online. Off again with the returned function. */
+export function watchBackgroundErrors(): () => void {
+  const onError = (ev: ErrorEvent) => {
+    if (navigator.onLine && fromThisApp(ev.filename, location.origin) && isOwnError(ev.error)) reportError(ev.error, "background");
+  };
+  const onRejection = (ev: PromiseRejectionEvent) => {
+    if (navigator.onLine && isOwnError(ev.reason)) reportError(ev.reason, "background");
+  };
+  window.addEventListener("error", onError);
+  window.addEventListener("unhandledrejection", onRejection);
+  return () => {
+    window.removeEventListener("error", onError);
+    window.removeEventListener("unhandledrejection", onRejection);
+  };
 }
 
 const listeners = new Set<() => void>();
