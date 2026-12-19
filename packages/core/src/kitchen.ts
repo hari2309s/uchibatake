@@ -1,10 +1,11 @@
 import { cropById, CROPS, inWindows, windowsFor, type Crop, type Place } from "@uchibatake/content";
-import { addDays } from "./dates.ts";
+import { addDays, daysBetween } from "./dates.ts";
 import { lightSuits, rankSpaces, SUN_NEED_WORDS } from "./fit.ts";
 import { growthStatus } from "./growth.ts";
 import { startsNow } from "./plan.ts";
 import { isIndoors, SUN_WORDS } from "./space-words.ts";
-import type { ListItem, Member, Planting, Space, Task } from "./types.ts";
+import type { Harvest, ListItem, Member, Planting, Space, Task } from "./types.ts";
+
 
 /*
  * The kitchen list's rules (K01–K03, K06), as plain functions: tidying what's typed or pasted,
@@ -242,6 +243,65 @@ export function plentyNow(items: ListItem[], today: string): ListItem[] {
     if (!had || had.created_at < i.created_at) byCrop.set(i.crop_id!, i);
   }
   return [...byCrop.values()].sort((a, b) => a.created_at - b.created_at);
+}
+
+/** K05 from the harvest log: weeks of picking looked back over, the fewest that make a "usual", and how far over it counts. */
+const LOTS_WEEKS = 8;
+const LOTS_MIN_WEEKS = 3;
+const LOTS_TIMES = 2;
+/** And at least this much more than usual, so a tiny usual never makes "lots" of a few. */
+const LOTS_MORE_BY: Record<Harvest["unit"], number> = { count: 4, g: 500 };
+
+export interface PickedLots {
+  cropId: string;
+  unit: Harvest["unit"];
+  /** What they picked in the last seven days, and in a usual week of picking it (the median). */
+  week: number;
+  usual: number;
+}
+
+/**
+ * K05, from the harvest log: a crop picked this week at least twice as much as in a usual week of
+ * picking it, so the list can ask "Lots of these?" (never marks it: a plenty mark is the family's
+ * word). Only in the unit they pick it in; "usual" is the median of the weeks they picked it in the
+ * eight before, and needs three of them. Not for a crop marked this week (or marked and taken back:
+ * "Not so many now" is their answer too), or not growing now. The most over its usual first.
+ */
+export function pickedLots(harvests: Harvest[], plantings: Planting[], items: ListItem[], today: string): PickedLots[] {
+  const since = addDays(today, -6);
+  const answered = new Set(items.filter((i) => i.kind === "plenty" && !i.deleted_at && i.added_on >= since && i.added_on <= today).map((i) => i.crop_id));
+  const live = plantings.filter((p) => !p.deleted_at);
+  const growing = new Set(live.filter((p) => p.status === "growing").map((p) => p.crop_id));
+  // A deleted planting's pickings don't count (added by mistake, most likely).
+  const cropOf = new Map(live.map((p) => [p.id, p.crop_id]));
+  const oldest = addDays(today, -7 * (LOTS_WEEKS + 1) + 1);
+  // Totals by crop, unit and week back (0 = the last seven days).
+  const totals = new Map<string, Map<number, number>>();
+  for (const h of harvests) {
+    if (h.deleted_at || h.picked_on > today || h.picked_on < oldest || !(h.amount > 0)) continue;
+    // Picked from a planting (every picking logged from one names its crop too): only while that planting stands.
+    if (h.planting_id && !cropOf.has(h.planting_id)) continue;
+    const cropId = (h.planting_id ? cropOf.get(h.planting_id) : null) ?? h.crop_id;
+    if (!cropId || answered.has(cropId) || !growing.has(cropId)) continue;
+    const back = Math.floor(daysBetween(h.picked_on, today) / 7);
+    const key = `${cropId}|${h.unit}`;
+    const weeks = totals.get(key) ?? new Map<number, number>();
+    weeks.set(back, (weeks.get(back) ?? 0) + h.amount);
+    totals.set(key, weeks);
+  }
+  const lots: PickedLots[] = [];
+  for (const [key, weeks] of totals) {
+    const week = weeks.get(0);
+    const before = [...weeks].filter(([back]) => back > 0).map(([, total]) => total).sort((a, b) => a - b);
+    if (!week || before.length < LOTS_MIN_WEEKS) continue;
+    const mid = before.length >> 1;
+    const usual = before.length % 2 ? before[mid] : (before[mid - 1] + before[mid]) / 2;
+    // Twice the usual, and a real heap more: not two tomatoes against one.
+    if (week < usual * LOTS_TIMES || week - usual < LOTS_MORE_BY[key.endsWith("|g") ? "g" : "count"]) continue;
+    const [cropId, unit] = key.split("|") as [string, Harvest["unit"]];
+    lots.push({ cropId, unit, week, usual });
+  }
+  return lots.sort((a, b) => b.week / b.usual - a.week / a.usual || a.cropId.localeCompare(b.cropId));
 }
 
 /**

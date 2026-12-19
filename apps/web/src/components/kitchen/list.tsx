@@ -2,14 +2,14 @@
 
 import { cropById, keepingTip, regionOf, sourceBy, SEASON_TABLES, seasonFor } from "@uchibatake/content";
 import { addDays, formatDay } from "@uchibatake/core/dates";
-import { COUNTED_CROPS, fieldFor, fromRecipeLine, growCard, growsWell, isOpen, listView, matchCrop, moreComing, newRows, parseList, plentyCount, plentyMatch, plentyNow, type FieldMatch, type GrowCard, type ListView } from "@uchibatake/core/kitchen";
+import { COUNTED_CROPS, fieldFor, fromRecipeLine, growCard, growsWell, isOpen, listView, matchCrop, moreComing, newRows, parseList, pickedLots, plentyCount, plentyMatch, plentyNow, type FieldMatch, type GrowCard, type ListView } from "@uchibatake/core/kitchen";
 import { onSpaceWords } from "@uchibatake/core/space-words";
 import type { Household, ListItem, Member, Task } from "@uchibatake/core/types";
 import { useLiveQuery } from "dexie-react-hooks";
 import { capitalise, listWords, numberWord } from "@uchibatake/core/words";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { HarvestSheet } from "@/components/screens/harvest-sheet";
 import { Avatar } from "@/components/ui/avatar";
 import { BackBar } from "@/components/ui/bars";
@@ -111,7 +111,7 @@ export function useList() {
   // K09: with "Move field items automatically" off, a ready item stays with the shop things (with a soft line).
   const view: ListView = listView(items, plantings, spaces, today, place, settings.kitchenMove, picked);
   const field = (cropId: string | null) => fieldFor(cropId, plantings, spaces, today, place, picked);
-  return { items, view, field, plantings, spaces, household, place, settings, members, today, locked, who: (id: string | null) => members.find((m) => m.id === id) };
+  return { items, view, field, plantings, spaces, harvests, household, place, settings, members, today, locked, who: (id: string | null) => members.find((m) => m.id === id) };
 }
 
 type ListData = NonNullable<ReturnType<typeof useList>>;
@@ -298,6 +298,63 @@ function Plenty({ l, mark }: { l: ListData; mark: ListItem }) {
   );
 }
 
+/** This phone's "Not this week" answers to K05's ask: the day, by crop (each asked again a week on). */
+const LOTS_ASKED_KEY = "kitchen-lots-asked";
+type LotsAsked = Record<string, string>;
+/** The answers still in their week: older ones are dropped as a new one is kept, so the row stays small. */
+const stillSnoozed = (asked: LotsAsked | null, today: string): LotsAsked => Object.fromEntries(Object.entries(asked ?? {}).filter(([, on]) => addDays(on, 7) > today));
+
+/**
+ * K05 from the harvest log: a crop picked far more this week than in a usual week of picking it
+ * (core/kitchen.ts pickedLots) gets a quiet "Lots of these?". Yes is the family's own plenty mark, as
+ * from the plant's page; the log never marks it by itself. Not while the list waits for its key.
+ */
+function LotsAsk({ l, by }: { l: ListData; by: string | null }) {
+  const { db, householdId } = useData();
+  const asked = useMetaOrNull<LotsAsked>(LOTS_ASKED_KEY);
+  const busy = useRef(false);
+  // Answered here: gone at once, before the list's rows catch up (a second tap would mark it twice).
+  const [answered, setAnswered] = useState<string[]>([]);
+  const [failed, setFailed] = useState(false);
+  // The whole log is read: only when what it reads from changes, not on every keystroke in the add box.
+  const lots = useMemo(() => pickedLots(l.harvests, l.plantings, l.items, l.today), [l.harvests, l.plantings, l.items, l.today]);
+  if (l.locked || asked === undefined) return null;
+  // The first a card can show: a catalogue crop still growing here, not put off on this phone this week.
+  const snoozed = (cropId: string) => !!asked?.[cropId] && addDays(asked[cropId], 7) > l.today;
+  const ask = lots.find((x) => !answered.includes(x.cropId) && !snoozed(x.cropId) && cropById(x.cropId) && plentyMatch(x.cropId, l.plantings, l.spaces));
+  const crop = ask ? cropById(ask.cropId) : undefined;
+  if (!crop) return null;
+  const name = crop.name.toLowerCase();
+  const answer = async (f: () => Promise<unknown>) => {
+    if (busy.current) return;
+    busy.current = true;
+    setFailed(false);
+    try {
+      await f();
+      setAnswered((a) => [...a, crop.id]);
+    } catch {
+      setFailed(true);
+    } finally {
+      busy.current = false;
+    }
+  };
+
+  return (
+    <section aria-label={`Lots of ${name}?`} className="k-ink-rise px-8 pt-6">
+      <p className="body-copy">You&apos;ve picked more {name} this week than in most weeks. Lots of these?</p>
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-3">
+        <Button variant="outline" onClick={() => answer(() => markPlenty(db, householdId, crop.id, crop.name, by, l.today))}>
+          Yes, lots this week
+        </Button>
+        <button type="button" onClick={() => answer(() => setMeta(db, LOTS_ASKED_KEY, { ...stillSnoozed(asked, l.today), [crop.id]: l.today } satisfies LotsAsked))} className="tap inline-flex min-h-11 items-center px-1.5 text-[16px] underline underline-offset-4">
+          Not this week
+        </button>
+      </div>
+      <StatusNote>{failed ? "That didn't go through. Try again." : null}</StatusNote>
+    </section>
+  );
+}
+
 /** This phone's last K04 card: which crop, the day it first showed, and whether they answered it. */
 const CARD_KEY = "kitchen-card";
 type CardSeen = { crop: string; on: string; done: boolean };
@@ -464,6 +521,8 @@ export function KitchenList() {
         <p className="rise max-w-[300px] px-8 pt-10 font-mincho text-[22px] leading-normal" style={{ "--i": 2 } as React.CSSProperties}>
           {readyNow ? `Nothing to buy. ${readyNow}` : "Nothing to buy."}
         </p>
+        {/* Nothing to buy, but a big week of picking: still asked (K05). */}
+        <LotsAsk l={l} by={me?.id ?? null} />
         <div className="rise mt-auto px-8 pt-10" style={{ "--i": 3 } as React.CSSProperties}>
           <ButtonLink href="/list/add" variant="outline" className="w-full">
             Add to the list
@@ -486,6 +545,7 @@ export function KitchenList() {
       {plenty.map((mark) => (
         <Plenty key={mark.id} l={l} mark={mark} />
       ))}
+      <LotsAsk l={l} by={me?.id ?? null} />
 
       {view.shop.length ? (
         <section aria-label="From the shop" className="rise px-8 pt-6" style={{ "--i": 1 } as React.CSSProperties}>
