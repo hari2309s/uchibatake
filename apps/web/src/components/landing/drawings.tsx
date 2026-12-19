@@ -3,14 +3,14 @@
 import { InkDrawing as Ink, type Stroke } from "@/components/ui/ink-drawing";
 
 /*
- * The welcome page's ink drawings (the drawing itself is ui/ink-drawing.tsx). On this page they're drawn as
- * they scroll by, unless asked to draw on load (the hero).
+ * The welcome page's ink drawings (the drawing itself is ui/ink-drawing.tsx). On this page each draws itself
+ * once, smoothly, when it comes into view (the hero as the page opens, since it's in view then).
  */
 
 export type { Stroke };
 
-export function InkDrawing(props: { label: string; viewBox: string; strokes: readonly Stroke[]; mode?: "scroll" | "load"; className?: string }) {
-  return <Ink mode="scroll" {...props} />;
+export function InkDrawing(props: { label: string; viewBox: string; strokes: readonly Stroke[]; className?: string }) {
+  return <Ink mode="view" {...props} />;
 }
 
 /** The hero: a planter hung on a balcony rail, with kale, chives and basil, a watering can, the sun. */

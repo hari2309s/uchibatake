@@ -86,7 +86,7 @@ export function Landing() {
           </div>
           {/* Drawn stroke by stroke as the page opens: the rail, the planter, kale, chives, basil, the can, the sun. */}
           <div className="mx-auto w-full max-w-[520px] flex-[1_1_360px]">
-            <InkDrawing mode="load" label="a planter on a balcony rail, with kale, chives and basil, a watering can on the floor and the sun" viewBox="0 0 400 320" strokes={BALCONY} />
+            <InkDrawing label="a planter on a balcony rail, with kale, chives and basil, a watering can on the floor and the sun" viewBox="0 0 400 320" strokes={BALCONY} />
           </div>
         </section>
 
