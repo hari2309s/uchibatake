@@ -3,8 +3,8 @@ import { assert, test } from "./t.mts";
 import { FieldDB } from "../src/lib/data/db.ts";
 import { completeTask, endPlanting, live, reopenTask, skipTask, snoozeTask } from "../src/lib/data/repo.ts";
 import { planting } from "./make.mts";
-import { addToList, completeJob, doneShopping, endPlenty, ensureListKey, giveToChild, keepBuying, markPlenty, notForUs, pickedInstead, remindToGrow, removeItem, reopenJob, setBought, setPlentyCount, settleChildJobs, undoAdd } from "../src/lib/data/list.ts";
-import { carryJobId, growCard, listView, parseList, pickJob, pickJobIdOf, plentyCount, plentyNow } from "@uchibatake/core/kitchen";
+import { addToList, completeJob, doneShopping, endPlenty, ensureListKey, giveToChild, keepBuying, markPlenty, noteAsked, notForUs, pickedInstead, remindToGrow, removeItem, reopenJob, setBought, setPlentyCount, settleChildJobs, undoAdd } from "../src/lib/data/list.ts";
+import { cardSeen, carryJobId, growCard, listView, lotsSnoozed, parseList, pickJob, pickJobIdOf, plentyCount, plentyNow } from "@uchibatake/core/kitchen";
 import { tasksForDay } from "@uchibatake/core/queries";
 import type { Member, Space } from "@uchibatake/core/types";
 
@@ -71,6 +71,22 @@ test("kitchen list: Not for us stops basil's card on every phone, and Bring back
   assert.equal(growCard(items, [], [sill], TODAY, place), null);
   await removeItem(db, mark.id);
   assert.equal(growCard(await live(db.list_items), [], [sill], TODAY, place)?.cropId, "basil");
+});
+
+test("kitchen list: what the list asked goes to every family phone, and only the latest answer is kept (K04, K05)", async () => {
+  const db = field();
+  await noteAsked(db, "h", "lots", "courgette", "Courgette", "m-sam", "2026-08-01");
+  await noteAsked(db, "h", "lots", "runner-beans", "Runner beans", "m-sam", "2026-08-02");
+  await noteAsked(db, "h", "lots", "courgette", "Courgette", "m-rosie", "2026-08-20");
+  await noteAsked(db, "h", "grow", "basil", "Basil", null, "2026-08-20");
+  await noteAsked(db, "h", "grow-done", "basil", "Basil", "m-sam", "2026-08-21");
+  const items = await live(db.list_items);
+  // The beans' answer is past its week: gone as the courgette's newer one was kept.
+  assert.deepEqual(items.map((i) => [i.qty, i.crop_id, i.added_on]).sort(), [["grow-done", "basil", "2026-08-21"], ["lots", "courgette", "2026-08-20"]]);
+  assert.ok(items.every((i) => i.kind === "asked" && i.dirty === 1), "sealed and shared like the list");
+  assert.equal(lotsSnoozed(items, "courgette", "2026-08-21"), true);
+  assert.deepEqual(cardSeen(items), { crop: "basil", on: "2026-08-21", done: true });
+  assert.deepEqual(listView(items, [], [], "2026-08-21", null), { shop: [], field: [], bag: [] });
 });
 
 test("kitchen list: Remind us in March is an ordinary reminder on its first day (K04)", async () => {

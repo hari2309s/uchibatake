@@ -84,6 +84,22 @@ export async function notForUs(db: FieldDB, householdId: string, cropId: string,
   void ensureListKey(db).catch(() => null);
 }
 
+/**
+ * K04 / K05: a question the list asked about a crop, kept like the list (sealed) so every family phone
+ * waits the same. Earlier answers to the same question go as this one is kept ("lots": that crop's,
+ * and any past its week; the K04 card: all of them, one card at a time), so the rows stay few.
+ */
+export async function noteAsked(db: FieldDB, householdId: string, question: "lots" | "grow" | "grow-done", cropId: string, name: string, by: string | null, today: string): Promise<void> {
+  await db.transaction("rw", db.list_items, async () => {
+    const grow = question !== "lots";
+    const old = (i: ListItem) => (grow ? i.qty !== "lots" : i.qty === "lots" && (i.crop_id === cropId || addDays(i.added_on, 7) <= today));
+    for (const i of await live(db.list_items)) if (i.kind === "asked" && old(i)) await remove(db.list_items, i.id);
+    const row: New<ListItem> = { kind: "asked", name, qty: question, crop_id: cropId, added_by: by, added_on: today, bought_at: null, picked_on: null, cleared_at: null, buy_until: null, recipe_id: null, task_id: null };
+    await create(db.list_items, row, householdId);
+  });
+  void ensureListKey(db).catch(() => null);
+}
+
 /** K05 "Lots of these": the crop leaves the shop list for this week, on every family phone. */
 export async function markPlenty(db: FieldDB, householdId: string, cropId: string, name: string, by: string | null, today: string): Promise<void> {
   const row: New<ListItem> = { kind: "plenty", name, qty: null, crop_id: cropId, added_by: by, added_on: today, bought_at: null, picked_on: null, cleared_at: null, buy_until: null, recipe_id: null, task_id: null };

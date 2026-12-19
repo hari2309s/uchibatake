@@ -298,10 +298,14 @@ export interface FishStock extends Row {
  *   list can count what a family buys often, K04).
  * - "plenty": the family has more of a crop than it can eat this week (K05).
  * - "not-for-us": a crop the family doesn't want suggested again (K04).
+ * - "asked": a question the list asked about a crop, on the day (qty says which: "lots", K05's
+ *   "Not this week"; "grow" / "grow-done", K04's card shown / answered), so every family phone
+ *   waits the same. Older builds don't know the kind: they hold these rows until they update, and
+ *   Settings there says some changes need a newer Uchibatake (true, and calm), even for a card only shown.
  */
 export interface ListItem extends Row {
-  kind: "item" | "plenty" | "not-for-us";
-  /** "Tomatoes"; for plenty and not-for-us, the crop's name. */
+  kind: "item" | "plenty" | "not-for-us" | "asked";
+  /** "Tomatoes"; for plenty, not-for-us and asked, the crop's name. */
   name: string;
   /** A quiet suffix ("2 tins"), or null. */
   qty: string | null;

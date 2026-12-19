@@ -1,5 +1,5 @@
 import { assert, test } from "./t.mts";
-import { carryJobId, fromRecipeLine, growCard, growsWell, listView, matchCrop, moreComing, newRows, parseItem, parseList, pickCount, pickJob, pickJobIdOf, pickedLots, plentyCount, plentyNow, sameItem, tooYoungToRead } from "../src/kitchen.ts";
+import { cardSeen, carryJobId, fromRecipeLine, growCard, growsWell, listView, lotsSnoozed, matchCrop, moreComing, newRows, parseItem, parseList, pickCount, pickJob, pickJobIdOf, pickedLots, plentyCount, plentyNow, sameItem, tooYoungToRead } from "../src/kitchen.ts";
 import type { Harvest, ListItem } from "../src/types.ts";
 import { addDays } from "../src/dates.ts";
 import { planting, space } from "./make.mts";
@@ -294,4 +294,23 @@ test("kitchen: a carry job is the picking job's id and ':carry' (K10)", () => {
   assert.equal(carryJobId("t1"), "t1:carry");
   assert.equal(pickJobIdOf("t1:carry"), "t1");
   assert.equal(pickJobIdOf("t1"), null);
+});
+
+test("kitchen: what the list asked is the family's, read the same on every phone (K04, K05)", () => {
+  const asked = (id: string, qty: string, crop: string, added_on: string, over: Partial<ListItem> = {}) => item(id, { kind: "asked", name: crop, qty, crop_id: crop, added_on, ...over });
+  const T = "2026-08-20";
+  // "Not this week": that crop, for 7 days from the answer.
+  assert.equal(lotsSnoozed([asked("a", "lots", "courgette", "2026-08-14")], "courgette", T), true);
+  assert.equal(lotsSnoozed([asked("a", "lots", "courgette", "2026-08-13")], "courgette", T), false, "a week on: asked again");
+  assert.equal(lotsSnoozed([asked("a", "lots", "courgette", T)], "runner-beans", T), false);
+  assert.equal(lotsSnoozed([asked("a", "lots", "courgette", T, { deleted_at: 5 })], "courgette", T), false);
+  assert.equal(lotsSnoozed([asked("a", "grow", "courgette", T)], "courgette", T), false);
+  // The K04 card: the last shown or answered, by day then stamp.
+  assert.equal(cardSeen([]), null);
+  assert.deepEqual(cardSeen([asked("a", "grow-done", "basil", "2026-08-01"), asked("b", "grow", "chives", "2026-08-10"), asked("c", "lots", "courgette", T)]), { crop: "chives", on: "2026-08-10", done: false });
+  assert.deepEqual(cardSeen([asked("a", "grow", "basil", T, { updated_at: 1 }), asked("b", "grow-done", "basil", T, { updated_at: 2 })]), { crop: "basil", on: T, done: true });
+  // The same day, another phone's clock ahead: answered still beats shown.
+  assert.deepEqual(cardSeen([asked("a", "grow-done", "basil", T, { updated_at: 1 }), asked("b", "grow", "basil", T, { updated_at: 90_000 })]), { crop: "basil", on: T, done: true });
+  // Never on the list, never counted as bought.
+  assert.deepEqual(listView([asked("a", "lots", "courgette", T)], [], [], T, null).shop, []);
 });

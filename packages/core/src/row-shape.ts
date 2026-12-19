@@ -231,7 +231,7 @@ const water_checks: Shape<WaterCheck> = {
 };
 
 const list_items: Shape<ListItem> = {
-  kind: ["item", "plenty", "not-for-us"],
+  kind: ["item", "plenty", "not-for-us", "asked"],
   name: "string",
   qty: "string?",
   crop_id: "string?",
