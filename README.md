@@ -251,6 +251,7 @@ Vercel: set the root directory to `apps/web`, add the two `NEXT_PUBLIC_SUPABASE_
 | `pnpm check` | Lint, typecheck and build in one go |
 | `pnpm test` | Unit tests (every package and web) |
 | `pnpm test:db` | Every migration on a fresh Postgres, then the server's rules (`supabase/tests/rules.sql`); set `DATABASE_URL` to a Postgres 15+ it may create a database in |
+| `pnpm --filter @uchibatake/web welcome:shots` | Retake the welcome page's app screenshots (`public/welcome/`) from the demo field, light and dark; needs `pnpm start --port 3125` running on a fresh build |
 | `pnpm --filter @uchibatake/web sw` | Build the service worker alone (`src/sw/sw.ts` → `public/sw.js`; `dev` and `build` do it first) |
 | `pnpm licence:keygen licence\|activation` · `pnpm licence:issue` · `pnpm licence:seats` | One of the Offline licence's two signing pairs · issue one licence · list or free a licence's phones |
 | `pnpm e2e:install` · `pnpm test:e2e` | Install Playwright's browser · browser tests (phone and desktop, light and dark; build first: they refuse a build older than the code) |

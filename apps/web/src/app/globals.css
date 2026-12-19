@@ -335,19 +335,61 @@ html.theme-vt::view-transition-new(root) {
 
 /* ── Landing (/welcome) ────────────────────────────────────────────────── */
 /*
- * The marketing page's motion (Uchibatake-Landing, L22): text rises 700 ms
- * with an 80 ms stagger, ensō strokes draw 1200 ms, the frost kanji spreads,
- * each once, when 20% in view. Hidden only once the page's script has said
- * it can play them (.lp-js), so without it everything simply shows.
- * Seals, the growing-year ring and the month band use the app's own motion.
+ * The marketing page's motion is its drawings: the ink drawings are drawn as
+ * they scroll by ([data-scrub], below) and the hero's as the page opens; ensō
+ * strokes ([data-draw]) draw 1200 ms and the frost kanji spreads, once, when 20%
+ * in view; seals, the growing-year ring and the month band use the app's own
+ * motion. Text doesn't move. Hidden only once the page's script has said it can
+ * play them (.lp-js), so without it everything simply shows.
  */
-.lp-js [data-rise]:not(.in),
 .lp-js [data-spread]:not(.in) {
   opacity: 0;
 }
-[data-rise].in {
-  animation: rise 700ms cubic-bezier(0.16, 0.84, 0.3, 1) both;
-  animation-delay: calc(var(--d, 0) * 80ms);
+/*
+ * The page's ink drawings (landing/drawings.tsx, [data-scrub]) are drawn as they scroll through the screen:
+ * each stroke in turn (--k, 0 to 1), from when the drawing comes in until it's a little past the middle.
+ * Without scroll-driven animation, each draws once, stroke by stroke, when it comes into view (.in). With
+ * reduced motion, none of this: the drawings are simply there.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .lp-js svg[data-scrub] path {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+  @supports (animation-timeline: view()) {
+    .lp-js svg[data-scrub] {
+      view-timeline-name: --ink;
+    }
+    .lp-js svg[data-scrub] path {
+      animation: strokedraw linear both;
+      animation-timeline: --ink;
+      animation-range: cover calc(4% + var(--k, 0) * 34%) cover calc(16% + var(--k, 0) * 34%);
+    }
+  }
+  @supports not (animation-timeline: view()) {
+    .lp-js svg[data-scrub].in path {
+      animation: strokedraw 900ms cubic-bezier(0.3, 0.7, 0.2, 1) both;
+      animation-delay: calc(var(--k, 0) * 1500ms);
+    }
+  }
+}
+/* The app's screenshots (landing/shared.tsx Shot): the one for the page's light or dark. */
+.shot-dark {
+  display: none;
+}
+.dark .shot-light {
+  display: none;
+}
+.dark .shot-dark {
+  display: block;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .shot-light {
+    display: none;
+  }
+  :root:not(.light) .shot-dark {
+    display: block;
+  }
 }
 .lp-js [data-draw]:not(.in) {
   stroke-dasharray: 1;
@@ -377,7 +419,6 @@ html.theme-vt::view-transition-new(root) {
   animation: lp-answer 480ms cubic-bezier(0.16, 0.84, 0.3, 1) both;
 }
 @media (prefers-reduced-motion: reduce) {
-  [data-rise].in,
   [data-spread].in {
     animation: fade-in 300ms ease-out both;
     animation-delay: 0ms;

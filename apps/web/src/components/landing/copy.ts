@@ -33,7 +33,7 @@ export const OUT = [0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0].map(Boolean);
 
 export const WITH_FRAME = [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1].map(Boolean);
 
-// The page's day: 2 January, "Wheat sprouts under snow" (the Home preview shows the same).
-export const DEMO_DAY = "01-02";
-
+// The page's day: 23 November, the tests' design day, late autumn and first frosts in Amsterdam. The app's
+// screenshots (public/welcome, `pnpm welcome:shots`) are taken on it, so the page and its pictures agree.
+export const DEMO_DAY = "11-23";
 export const DEMO_CROPS = ["garlic", "broad-beans", "kale", "leeks", "lambs-lettuce", "spinach", "strawberries", "rhubarb", "basil", "parsley"];

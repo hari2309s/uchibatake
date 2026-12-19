@@ -12,7 +12,8 @@ import { growOf } from "@/lib/onboarding";
 import { searchPlaces } from "@/lib/place";
 import { useToday } from "@/lib/use-today";
 import { NUMERALS } from "@/components/onboarding/flow";
-import { h2, lead, rise, section } from "./shared";
+import { h2, lead, section } from "./shared";
+import { InkDrawing, VANE } from "./drawings";
 
 /*
  * "Your town, today": the app's own season and first-season logic, run on the
@@ -109,13 +110,11 @@ export function YourTown() {
   return (
     <section id="your-town" className={cn(section, "grid gap-x-20 gap-y-10 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]")}>
       <div className="flex flex-col gap-5">
-        <h2 {...rise(0)} className={h2}>
-          Try your own town
-        </h2>
-        <p {...rise(1)} className={cn(lead, "max-w-[28em]")}>
-          This isn&apos;t a picture of the app. Type a town and it reads 30 years of that town&apos;s temperatures, works out its season today, and picks what could start this week on a balcony or a windowsill.
+        <h2 className={h2}>Try your own town</h2>
+        <p className={cn(lead, "max-w-[28em]")}>
+          Type a town. It reads 30 years of its weather, works out the season there today, and picks what could start this week on a balcony or a windowsill. This part is the real app, not a picture of it.
         </p>
-        <div {...rise(2)} className="relative max-w-[26em]">
+        <div className="relative max-w-[26em]">
           <Field label="Your town" placeholder="Leeds, Lyon, Sapporo…" value={q} autoComplete="off" onChange={(e) => setQ(e.target.value)} />
           {results.length && q.trim().length >= 2 ? (
             <ul className="m-0 flex list-none flex-col border-b border-rule p-0">
@@ -151,7 +150,7 @@ export function YourTown() {
         ) : reading ? (
           <div className="flex flex-col gap-6">
             <div className="rise flex flex-col gap-1.5">
-              <span className="text-[15px] tracking-[.06em] text-ink-soft">
+              <span className="text-[15px] text-ink-soft">
                 {reading.town.name}
                 {reading.town.detail ? `, ${reading.town.detail}` : ""} · today
               </span>
@@ -194,22 +193,13 @@ export function YourTown() {
   );
 }
 
-/** Before a town: an ink drawing of a weather vane over a roof, and one line. */
+/** Before a town: an ink drawing of a weather vane over a roof (drawn as it scrolls by), and one line. */
 function TownEmpty() {
   return (
     <div className="flex flex-col items-start gap-4 pt-2">
-      <svg width="132" height="110" viewBox="0 0 132 110" role="img" aria-label="Ink drawing of a weather vane on a roof" className="ink">
-        <g fill="none" stroke="var(--ink)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M8 104 L66 62 L124 104" />
-          <path d="M66 62 L66 18" />
-          <path d="M48 30 L66 30 L84 30" />
-          <path d="M84 30 L76 24 M84 30 L76 36" />
-          <path d="M48 30 C44 26 42 24 40 22 M48 30 C44 34 42 36 40 38" />
-          <path d="M58 44 L74 44 M66 38 L66 50" strokeWidth="1.2" />
-          <path d="M92 16 C98 14 104 16 110 14" strokeDasharray="1 5" />
-          <path d="M18 22 C24 20 28 24 34 22" strokeDasharray="1 5" />
-        </g>
-      </svg>
+      <div className="w-[132px]">
+        <InkDrawing label="a weather vane on a roof" viewBox="0 0 132 110" strokes={VANE} />
+      </div>
       <p className="max-w-[24em] text-[17px] text-ink-soft">Your town&apos;s season will appear here, with what could start this week.</p>
     </div>
   );

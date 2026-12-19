@@ -10,7 +10,8 @@
     "typecheck": "next typegen && tsc --noEmit && tsc --noEmit -p tsconfig.sw.json",
     "test": "tsx test/run.mts",
     "test:e2e": "playwright test",
-    "sw": "node scripts/build-sw.mjs"
+    "sw": "node scripts/build-sw.mjs",
+    "welcome:shots": "node scripts/welcome-shots.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",

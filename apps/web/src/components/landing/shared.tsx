@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { cn } from "@/components/ui/cn";
@@ -11,13 +12,15 @@ export const E = "cubic-bezier(.16,.84,.3,1)";
 
 export const h2 = "font-mincho text-[clamp(30px,3.4vw,44px)] font-medium leading-[1.2] text-balance";
 
-export const section = "mx-auto max-w-[1280px] border-t border-rule px-[clamp(20px,4vw,48px)] py-[clamp(56px,7vw,104px)]";
+// Sections are set apart by space (ma), not a rule over each one.
+export const section = "mx-auto max-w-[1280px] px-[clamp(20px,4vw,48px)] py-[clamp(56px,7vw,104px)]";
 
 export const lead = "text-[18px] text-ink-soft text-pretty";
 
-const reduced = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-/** Plays the page's motion: [data-rise], [data-draw] and [data-spread] get "in" when 20% in view, once. */
+/**
+ * Plays the page's drawings: [data-draw] (an ensō stroke, the hero's strokes), [data-spread] (the frost kanji)
+ * and ink drawings (svg[data-scrub]) get "in" when 20% in view, once. Text doesn't move: it's simply there.
+ */
 export function useReveal(root: React.RefObject<HTMLElement | null>) {
   // Coming here within the app (no page load, so the page's script didn't run): hide before the first paint too.
   useLayoutEffect(() => {
@@ -37,33 +40,9 @@ export function useReveal(root: React.RefObject<HTMLElement | null>) {
         }),
       { threshold: 0.2 }
     );
-    el.querySelectorAll("[data-rise],[data-draw],[data-spread]").forEach((x) => io.observe(x));
-    // Phones drift gently against the scroll (24px at most); not with reduced motion.
-    const phones = [...el.querySelectorAll<HTMLElement>("[data-parallax]")];
-    let raf = 0;
-    const onScroll = () => {
-      if (raf) return;
-      raf = requestAnimationFrame(() => {
-        raf = 0;
-        const vh = window.innerHeight;
-        for (const p of phones) {
-          const r = p.getBoundingClientRect();
-          const t = (r.top + r.height / 2 - vh / 2) / vh;
-          p.style.transform = `translateY(${Math.max(-24, Math.min(24, -t * 24)).toFixed(1)}px)`;
-        }
-      });
-    };
-    if (!reduced()) {
-      onScroll();
-      window.addEventListener("scroll", onScroll, { passive: true });
-      window.addEventListener("resize", onScroll, { passive: true });
-    }
-    return () => {
-      io.disconnect();
-      cancelAnimationFrame(raf);
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-    };
+    // Ink drawings drawn on scroll need "in" only where scroll-driven animation isn't supported (globals.css).
+    el.querySelectorAll("[data-draw],[data-spread],svg[data-scrub]").forEach((x) => io.observe(x));
+    return () => io.disconnect();
   }, [root]);
 }
 
@@ -81,9 +60,6 @@ export function useSeen<T extends HTMLElement>(): [React.RefObject<T | null>, bo
   }, []);
   return [ref, seen];
 }
-
-/** Rise with a stagger (n × 80 ms). */
-export const rise = (n = 0) => ({ "data-rise": "", style: { "--d": n } as React.CSSProperties });
 
 /** Is the page showing night washi right now (chosen, or the system's)? */
 export function useDark(): boolean {
@@ -152,18 +128,20 @@ export function Logo({ size = 40 }: { size?: number }) {
   );
 }
 
-export function Phone({ children, label, className, group }: { children: React.ReactNode; label: string; className?: string; group?: boolean }) {
+/**
+ * A real screen of the app: Sam & Rosie's demo field, taken by `pnpm welcome:shots` (public/welcome). The
+ * page's light or dark decides which one shows (globals.css .shot-light / .shot-dark); the hidden one is
+ * lazy, so it isn't loaded. Served as the files themselves (unoptimized), so the service worker can keep
+ * them for offline.
+ */
+export function Shot({ name, alt, children }: { name: string; alt: string; children?: React.ReactNode }) {
+  const img = "block h-auto w-full rounded-[24px] border border-rule";
   return (
-    <div data-parallax="" className="mx-auto flex-none">
-      <div
-        {...rise(2)}
-        role={group ? "group" : "img"}
-        aria-label={label}
-        className={cn("relative flex w-[320px] max-w-full flex-col rounded-[38px] border border-rule bg-washi px-5 pb-[22px] pt-[18px]", className)}
-      >
-        {children}
-      </div>
-    </div>
+    <figure className="relative m-0 mx-auto w-[300px] max-w-full flex-none">
+      <Image unoptimized src={`/welcome/${name}-light.jpg`} alt={alt} width={390} height={844} className={cn("shot-light", img)} />
+      <Image unoptimized src={`/welcome/${name}-dark.jpg`} alt={alt} width={390} height={844} className={cn("shot-dark", img)} />
+      {children}
+    </figure>
   );
 }
 
