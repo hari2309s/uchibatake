@@ -1,6 +1,7 @@
 import { assert, test } from "./t.mts";
-import { carryJobId, fromRecipeLine, growCard, growsWell, listView, matchCrop, newRows, parseItem, parseList, pickCount, pickJob, pickJobIdOf, plentyNow, sameItem, tooYoungToRead } from "../src/kitchen.ts";
-import type { ListItem } from "../src/types.ts";
+import { carryJobId, fromRecipeLine, growCard, growsWell, listView, matchCrop, newRows, parseItem, parseList, pickCount, pickJob, pickJobIdOf, pickedLots, plentyNow, sameItem, tooYoungToRead } from "../src/kitchen.ts";
+import type { Harvest, ListItem } from "../src/types.ts";
+import { addDays } from "../src/dates.ts";
 import { planting, space } from "./make.mts";
 import { lightSuits } from "../src/fit.ts";
 import { cropById } from "@uchibatake/content";
@@ -150,6 +151,42 @@ test("kitchen: where it grows well, said only from what's known (K04)", () => {
   assert.equal(lightSuits({ sun: undefined }, { sun: "full" }), null);
   // Under a grow light: nothing said about the window.
   assert.equal(growsWell(chives, space("r", { type: "rack", sun: "part", rack: { light: "yes", medium: "soil" } as never })), "A pot 20 cm deep is big enough.");
+});
+
+test("kitchen: picked far more than a usual week, from the harvest log, so the list can ask (K05)", () => {
+  const T = "2026-08-20";
+  const growing = [planting("c", { crop_id: "courgette" }), planting("b", { crop_id: "runner-beans" })];
+  let n = 0;
+  // As the harvest sheet logs it: the planting, and its crop.
+  const picked = (on: string, amount: number, over: Partial<Harvest> = {}): Harvest => ({ ...row(`h${++n}`), planting_id: "c", crop_id: "courgette", amount, unit: "count", measure: null, picked_by: [], picked_on: on, note: null, photo_ids: [], ...over });
+  // Three earlier weeks of 2, 3 and 2 courgettes (usual: 2); this week 6.
+  const usual = [picked("2026-07-25", 2), picked("2026-08-01", 3), picked("2026-08-08", 2)];
+  const [lots] = pickedLots([...usual, picked("2026-08-15", 2), picked("2026-08-18", 4)], growing, [], T);
+  assert.deepEqual([lots.cropId, lots.unit, lots.week, lots.usual], ["courgette", "count", 6, 2]);
+  // Not twice the usual: nothing. Twice a tiny usual isn't lots either (2 against 1).
+  assert.deepEqual(pickedLots([...usual, picked("2026-08-18", 3)], growing, [], T), []);
+  assert.deepEqual(pickedLots([picked("2026-07-25", 1), picked("2026-08-01", 1), picked("2026-08-08", 1), picked("2026-08-18", 2)], growing, [], T), []);
+  // Two earlier weeks aren't a usual yet.
+  assert.deepEqual(pickedLots([...usual.slice(1), picked("2026-08-18", 9)], growing, [], T), []);
+  // Weighed one week, counted another: never compared.
+  assert.deepEqual(pickedLots([...usual, picked("2026-08-18", 900, { unit: "g" })], growing, [], T), []);
+  // Marked this week, or marked and taken back ("Not so many now"), or no longer growing: not asked.
+  const big = [...usual, picked("2026-08-18", 9)];
+  assert.deepEqual(pickedLots(big, growing, [item("m", { kind: "plenty", crop_id: "courgette", added_on: "2026-08-17" })], T), []);
+  assert.deepEqual(pickedLots(big, growing, [item("m", { kind: "plenty", crop_id: "courgette", added_on: "2026-08-17", cleared_at: 5 })], T), []);
+  assert.equal(pickedLots(big, growing, [item("m", { kind: "plenty", crop_id: "courgette", added_on: "2026-08-10" })], T).length, 1, "last week's mark: asked again");
+  assert.deepEqual(pickedLots(big, [planting("c", { crop_id: "courgette", status: "ended" })], [], T), []);
+  // Deleted pickings, or a deleted planting's, don't count.
+  assert.deepEqual(pickedLots([...usual, picked("2026-08-18", 9, { deleted_at: 3 })], growing, [], T), []);
+  assert.deepEqual(pickedLots([...usual, picked("2026-08-18", 9, { planting_id: "gone" })], [...growing, planting("gone", { crop_id: "courgette", deleted_at: 4 })], [], T), []);
+  // Eight weeks back is the edge: day 62 counts toward the usual, day 63 doesn't; day 7 is last week, not this.
+  const edge = (day: number) => picked(addDays(T, -day), 2);
+  assert.equal(pickedLots([edge(62), edge(20), edge(13), picked("2026-08-18", 9)], growing, [], T).length, 1);
+  assert.deepEqual(pickedLots([edge(63), edge(20), edge(13), picked("2026-08-18", 9)], growing, [], T), []);
+  assert.deepEqual(pickedLots([edge(27), edge(20), edge(13), picked(addDays(T, -7), 9)], growing, [], T), [], "a big week just gone isn't this week");
+  // A crop named on the picking itself; every crop over its usual, the most over first.
+  const beans = [1, 1, 1].map((a, w) => picked(addDays("2026-07-30", w * 7), a, { planting_id: null, crop_id: "runner-beans" }));
+  assert.deepEqual(pickedLots([...big, ...beans, picked("2026-08-19", 20, { planting_id: null, crop_id: "runner-beans" })], growing, [], T).map((x) => x.cropId), ["runner-beans", "courgette"]);
 });
 
 test("kitchen: lots of one thing this week takes it off the shop list, on the family's word (K05)", () => {

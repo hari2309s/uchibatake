@@ -1,5 +1,5 @@
 import { almanacDay, cropById, inWindows, windowsFor, type Place } from "@uchibatake/content";
-import { parseIsoDate } from "./dates.ts";
+import { daysBetween } from "./dates.ts";
 import type { Planting } from "./types.ts";
 import { dateWords } from "./words.ts";
 
@@ -23,7 +23,6 @@ export interface GrowthStatus {
   inSeason?: boolean;
 }
 
-const daysBetween = (a: string, b: string) => Math.round((parseIsoDate(b).getTime() - parseIsoDate(a).getTime()) / 86_400_000);
 
 const JUST: Record<Planting["start_method"], string> = { seed: "Just sown", plant: "Just planted", scraps: "Just started", existing: "Growing" };
 

@@ -9,6 +9,9 @@ export function parseIsoDate(s: string): Date {
   return new Date(y, m - 1, d, 12);
 }
 
+/** Whole days from one "YYYY-MM-DD" to another (negative when b is earlier). */
+export const daysBetween = (a: string, b: string) => Math.round((parseIsoDate(b).getTime() - parseIsoDate(a).getTime()) / 86_400_000);
+
 export function addDays(iso: string, days: number): string {
   const d = parseIsoDate(iso);
   d.setDate(d.getDate() + days);
