@@ -284,6 +284,28 @@ body {
   stroke-dasharray: 1;
   animation: strokedraw 1100ms 150ms cubic-bezier(0.3, 0.7, 0.2, 1) both;
 }
+/*
+ * A picture that takes only the room a screen has left (a flex-1 box): as tall as that room, up to its own
+ * size (--fit-max), so the screen never has to scroll for it; with less room than a small drawing needs, it
+ * steps aside. (The kitchen list's empty picture.)
+ */
+.fit-room {
+  container-type: size;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.fit-room > * {
+  height: min(var(--fit-max, 150px), 100cqh);
+}
+/* Hidden, not display: none: Chrome re-checks the query as it lays out, and display: none would restart the
+   drawing's strokes each time, so they'd never draw. */
+@container (max-height: 56px) {
+  .fit-room > * {
+    visibility: hidden;
+  }
+}
 
 @keyframes scrimfade {
   from { opacity: 0; }

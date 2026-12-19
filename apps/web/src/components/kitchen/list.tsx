@@ -538,18 +538,21 @@ export function KitchenList() {
 
   if (empty)
     return (
-      <div className="relative flex min-h-[calc(100dvh-140px)] flex-col pb-8">
+      // Exactly the room the frame leaves (main is flex-1), not a guess at it, so it never scrolls: the heading,
+      // the line and the button keep their size, and the drawing takes what's left (globals.css .fit-room).
+      <div className="relative flex flex-1 flex-col">
         <BackBar href="/" label="Home" />
         <div className="rise px-8 pt-3">
           <p className="text-[16px] text-ink-soft">{dayLine(household, today)}</p>
           <h1 className="pt-1.5 font-mincho text-[32px] font-normal leading-[1.2]">Kitchen list</h1>
         </div>
-        {/* Centred, as every empty view is (ui/empty-state EmptyScene). */}
-        <div className="px-8 pt-20">
+        {/* Centred, as every empty view is (ui/empty-state EmptyScene); drawn in as the screen appears. */}
+        <div className="flex min-h-0 flex-1 flex-col px-8 py-5">
           <EmptyScene
+            fill
             picture={
-              <div className="rise text-ink" style={{ "--i": 1 } as React.CSSProperties}>
-                {coldSeason(household, today) ? <Colander /> : <ClothBag width={130} />}
+              <div className="fit-room w-full flex-1 text-ink" style={{ "--fit-max": coldSeason(household, today) ? "171px" : "152px" } as React.CSSProperties}>
+                <div>{coldSeason(household, today) ? <Colander height="100%" draw /> : <ClothBag height="100%" draw />}</div>
               </div>
             }
             line={readyNow ? `Nothing to buy. ${readyNow}` : "Nothing to buy."}
@@ -558,7 +561,7 @@ export function KitchenList() {
         </div>
         {/* Nothing to buy, but a big week of picking: still asked (K05). */}
         <LotsAsk l={l} by={me?.id ?? null} />
-        <div className="rise mt-auto px-8 pt-10" style={{ "--i": 3 } as React.CSSProperties}>
+        <div className="rise px-8 pt-4" style={{ "--i": 3 } as React.CSSProperties}>
           <ButtonLink href="/list/add" variant="outline" className="w-full">
             Add to the list
           </ButtonLink>

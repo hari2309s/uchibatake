@@ -5,42 +5,60 @@
 
 const line = { fill: "none", stroke: "currentColor", strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
-/** cloth-bag.svg: spring and summer's empty list, and the shop (K03, K07). */
-export function ClothBag({ width = 64, className }: { width?: number; className?: string }) {
+/** Sized by width (height follows), or by height (width follows), e.g. to fit the room left on a screen. */
+type Size = { width?: number | string; height?: string; className?: string; draw?: boolean };
+const sized = (width: number | string, height?: string) => (height ? { height, width: "auto" } : { width, height: "auto" });
+
+/** A drawing's strokes, drawn one after another as the screen appears (the app's .draw), when asked. */
+function Strokes({ draw, strokes }: { draw?: boolean; strokes: readonly (readonly [d: string, w: string])[] }) {
+  return strokes.map(([d, w], i) => <path key={i} d={d} strokeWidth={w} {...(draw ? { pathLength: 1, className: "draw", style: { animationDelay: `${150 + i * 110}ms` } } : {})} />);
+}
+
+const BAG = [
+  ["M22 52 C 20 80, 18 108, 20 129", "2.6"],
+  ["M20 130 C 48 133, 76 131, 100 128", "1.8"],
+  ["M98 52 C 101 84, 102 108, 100 127", "2.0"],
+  ["M21 51 C 48 48, 75 49, 99 50", "1.3"],
+  ["M36 52 C 33 25, 55 21, 54 51", "1.5"],
+  ["M65 52 C 62 22, 89 25, 85 51", "2.1"],
+  ["M29 63 C 44 67, 59 65, 71 60", "1.0"],
+  ["M27 118 C 31 121, 36 121, 40 119", "0.9"],
+  ["M72 51 C 76 37, 82 24, 93 9", "1.7"],
+  ["M79 51 C 83 39, 89 27, 101 15", "1.2"],
+  ["M93 9 C 97 6, 102 9, 101 15", "1.1"],
+  ["M84 30 C 88 28, 92 30, 94 26", "0.9"],
+] as const;
+
+/** cloth-bag.svg: spring and summer's empty list, and the shop (K03, K07). `draw`: drawn in, stroke by stroke. */
+export function ClothBag({ width = 64, height, className, draw }: Size) {
   return (
-    <svg aria-hidden viewBox="0 0 120 140" style={{ width, height: "auto" }} className={className} {...line}>
-      <path d="M72 51 C 76 37, 82 24, 93 9" strokeWidth="1.7" />
-      <path d="M79 51 C 83 39, 89 27, 101 15" strokeWidth="1.2" />
-      <path d="M93 9 C 97 6, 102 9, 101 15" strokeWidth="1.1" />
-      <path d="M84 30 C 88 28, 92 30, 94 26" strokeWidth="0.9" />
-      <path d="M36 52 C 33 25, 55 21, 54 51" strokeWidth="1.5" />
-      <path d="M65 52 C 62 22, 89 25, 85 51" strokeWidth="2.1" />
-      <path d="M21 51 C 48 48, 75 49, 99 50" strokeWidth="1.3" />
-      <path d="M22 52 C 20 80, 18 108, 20 129" strokeWidth="2.6" />
-      <path d="M20 130 C 48 133, 76 131, 100 128" strokeWidth="1.8" />
-      <path d="M98 52 C 101 84, 102 108, 100 127" strokeWidth="2.0" />
-      <path d="M29 63 C 44 67, 59 65, 71 60" strokeWidth="1.0" />
-      <path d="M27 118 C 31 121, 36 121, 40 119" strokeWidth="0.9" />
+    <svg aria-hidden viewBox="0 0 120 140" style={sized(width, height)} className={className} {...line}>
+      <Strokes draw={draw} strokes={BAG} />
     </svg>
   );
 }
 
-/** colander-on-hook.svg: late autumn and winter's empty list (K07). */
-export function Colander({ width = 150, className }: { width?: number; className?: string }) {
+const COLANDER = [
+  ["M70 13 C 70 22, 71 28, 67 32 C 63 36, 58 33, 60 28", "2.2"],
+  ["M57 63 C 54 46, 60 35, 66 33", "1.6"],
+  ["M68 33 C 76 36, 84 47, 82 63", "2.1"],
+  ["M26 66 C 32 58, 108 58, 114 66", "1.1"],
+  ["M25 67 C 34 77, 106 78, 115 67", "2.3"],
+  ["M28 70 C 31 104, 50 123, 70 124", "2.6"],
+  ["M70 124 C 91 123, 109 104, 112 70", "1.6"],
+  ["M53 123 L 51 136", "1.8"],
+  ["M88 123 L 90 136", "1.4"],
+  ["M47 137 C 60 140, 80 140, 94 137", "1.5"],
+] as const;
+
+/** colander-on-hook.svg: late autumn and winter's empty list (K07). `draw`: drawn in, then its holes. */
+export function Colander({ width = 150, height, className, draw }: Size) {
   return (
-    <svg aria-hidden viewBox="0 0 140 160" style={{ width, height: "auto" }} className={className} {...line}>
-      <circle cx="70" cy="10" r="3.2" fill="currentColor" stroke="none" />
-      <path d="M70 13 C 70 22, 71 28, 67 32 C 63 36, 58 33, 60 28" strokeWidth="2.2" />
-      <path d="M57 63 C 54 46, 60 35, 66 33" strokeWidth="1.6" />
-      <path d="M68 33 C 76 36, 84 47, 82 63" strokeWidth="2.1" />
-      <path d="M26 66 C 32 58, 108 58, 114 66" strokeWidth="1.1" />
-      <path d="M25 67 C 34 77, 106 78, 115 67" strokeWidth="2.3" />
-      <path d="M28 70 C 31 104, 50 123, 70 124" strokeWidth="2.6" />
-      <path d="M70 124 C 91 123, 109 104, 112 70" strokeWidth="1.6" />
-      <path d="M53 123 L 51 136" strokeWidth="1.8" />
-      <path d="M88 123 L 90 136" strokeWidth="1.4" />
-      <path d="M47 137 C 60 140, 80 140, 94 137" strokeWidth="1.5" />
-      <g fill="currentColor" stroke="none">
+    <svg aria-hidden viewBox="0 0 140 160" style={sized(width, height)} className={className} {...line}>
+      <circle cx="70" cy="10" r="3.2" fill="currentColor" stroke="none" className={draw ? "fade-in" : undefined} />
+      <Strokes draw={draw} strokes={COLANDER} />
+      {/* The holes, once the bowl is drawn. */}
+      <g fill="currentColor" stroke="none" className={draw ? "fade-in" : undefined} style={draw ? { animationDelay: `${150 + COLANDER.length * 110}ms` } : undefined}>
         {[
           [44, 88, 1.5], [56, 90, 1.7], [70, 91, 1.5], [84, 90, 1.8], [96, 88, 1.4],
           [50, 102, 1.6], [63, 104, 1.4], [77, 104, 1.7], [90, 102, 1.5],
