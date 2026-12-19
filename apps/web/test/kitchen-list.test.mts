@@ -3,8 +3,8 @@ import { assert, test } from "./t.mts";
 import { FieldDB } from "../src/lib/data/db.ts";
 import { completeTask, endPlanting, live, reopenTask, skipTask, snoozeTask } from "../src/lib/data/repo.ts";
 import { planting } from "./make.mts";
-import { addToList, doneShopping, endPlenty, ensureListKey, giveToChild, keepBuying, markPlenty, notForUs, pickedInstead, remindToGrow, removeItem, setBought, settleChildJobs, undoAdd, unsettleChildJob } from "../src/lib/data/list.ts";
-import { carryJobId, growCard, listView, parseList, pickJob, pickJobIdOf, plentyNow } from "@uchibatake/core/kitchen";
+import { addToList, doneShopping, endPlenty, ensureListKey, giveToChild, keepBuying, markPlenty, notForUs, pickedInstead, remindToGrow, removeItem, setBought, setPlentyCount, settleChildJobs, undoAdd, unsettleChildJob } from "../src/lib/data/list.ts";
+import { carryJobId, growCard, listView, parseList, pickJob, pickJobIdOf, plentyCount, plentyNow } from "@uchibatake/core/kitchen";
 import { tasksForDay } from "@uchibatake/core/queries";
 import type { Member, Space } from "@uchibatake/core/types";
 
@@ -87,6 +87,14 @@ test("kitchen list: Lots of these marks the crop for the week, and Not so many n
   await markPlenty(db, "h", "courgette", "Courgette", "m-sam", TODAY);
   const marks = plentyNow(await live(db.list_items), TODAY);
   assert.deepEqual(marks.map((m) => [m.kind, m.crop_id, m.dirty]), [["plenty", "courgette", 1]], "one per crop");
+  // "About how many?": their own word, on the mark the list shows (a list row: sealed on the way).
+  assert.equal(plentyCount(await live(db.list_items), "courgette", TODAY), null);
+  await setPlentyCount(db, await live(db.list_items), "courgette", TODAY, 6);
+  assert.equal(plentyCount(await live(db.list_items), "courgette", TODAY), 6);
+  // Changed: on both phones' marks, so they agree whatever their clocks.
+  await setPlentyCount(db, await live(db.list_items), "courgette", TODAY, 9);
+  assert.deepEqual((await live(db.list_items)).filter((i) => i.kind === "plenty").map((i) => i.qty), ["9", "9"]);
+  assert.equal(plentyCount(await live(db.list_items), "courgette", TODAY), 9);
   await endPlenty(db, await live(db.list_items), "courgette", TODAY);
   assert.equal(plentyNow(await live(db.list_items), TODAY).length, 0, "both taken back, so neither comes back");
 });

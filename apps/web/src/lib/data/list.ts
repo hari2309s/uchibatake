@@ -91,6 +91,14 @@ export async function markPlenty(db: FieldDB, householdId: string, cropId: strin
   void ensureListKey(db).catch(() => null);
 }
 
+/**
+ * K05 "About how many are ready?": the family's own count, on every mark for that crop this week (two
+ * phones may each have made one), so they all agree whatever each phone's clock. Sealed, like every list row.
+ */
+export async function setPlentyCount(db: FieldDB, items: ListItem[], cropId: string, today: string, count: number): Promise<void> {
+  for (const i of items) if (i.crop_id === cropId && isPlentyNow(i, today)) await update(db.list_items, i.id, { qty: String(count) });
+}
+
 /** K05 "Not so many now": every mark on that crop this week is taken back (two phones may each have made one). */
 export async function endPlenty(db: FieldDB, items: ListItem[], cropId: string, today: string): Promise<void> {
   const now = Date.now();
