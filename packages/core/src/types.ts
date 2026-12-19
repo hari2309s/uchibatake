@@ -246,6 +246,8 @@ export interface Settings {
   kitchenSuggest: boolean;
   /** K09: a list item the field has ready moves to From your field (off: it stays, with a soft line). */
   kitchenMove: boolean;
+  /** The 収 stamp's soft thunk when a harvest is logged (silent anyway with the iPhone's ringer off). */
+  stampSound: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -257,6 +259,7 @@ export const DEFAULT_SETTINGS: Settings = {
   frostWarnings: true,
   kitchenSuggest: true,
   kitchenMove: true,
+  stampSound: true,
 };
 
 /**

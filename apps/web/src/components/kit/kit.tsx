@@ -230,7 +230,7 @@ function Pane({ theme }: { theme: "light" | "dark" }) {
 
         <Section title="Hanko seals">
           <div className="flex items-center gap-6">
-            <Seal key={stampKey} kind="収" size={88} press label="Harvest logged" />
+            <Seal key={stampKey} kind="収" size={88} press heavy label="Harvest logged" />
             <Button variant="quiet" className="w-auto" onClick={() => setStampKey((k) => k + 1)}>
               Replay the stamp
             </Button>

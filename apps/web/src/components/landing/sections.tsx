@@ -63,7 +63,7 @@ export function Today() {
     <section className={cn(section, "flex flex-wrap-reverse items-center gap-x-20 gap-y-14")}>
       <Shot name="kale" alt="A plant's page in the app, the kale by the door: a brush ensō around 'Growing', in the back balcony since September, in its picking season, and when to pick: the outer leaves, from the bottom up.">
         {/* In its picking season: the 収 harvest seal presses in beside it. */}
-        <span ref={pickRef} className="absolute -right-[18px] top-[150px]">{pickSeen ? <Seal kind="収" size={52} press delayMs={600} /> : <span className="block h-[52px] w-[52px]" />}</span>
+        <span ref={pickRef} className="absolute -right-[18px] top-[150px]">{pickSeen ? <Seal kind="収" size={52} press heavy delayMs={600} /> : <span className="block h-[52px] w-[52px]" />}</span>
       </Shot>
       <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-6">
         <h2 className={h2}>It tells you what to do today</h2>
