@@ -1,12 +1,12 @@
 import { cropById } from "@uchibatake/content";
-import { addDays } from "@uchibatake/core/dates";
+import { addDays, isoDate } from "@uchibatake/core/dates";
 import { carryJobId, countToPick, inBag, isOpen, isPlentyNow, matchCrop, type FieldMatch, type Parsed } from "@uchibatake/core/kitchen";
 import { onSpaceWords } from "@uchibatake/core/space-words";
 import { capitalise } from "@uchibatake/core/words";
 import type { ListItem, Member, New, Task } from "@uchibatake/core/types";
 import { currentPairing, familyKey } from "../family/pairing";
 import { getMeta, type FieldDB } from "./db";
-import { addTask, create, live, remove, update } from "./repo";
+import { addTask, completeTask, create, live, remove, reopenTask, update } from "./repo";
 import { SHARING_KEY } from "./share";
 import { engineFor } from "./sharing";
 import type { SyncEngine } from "./sync";
@@ -109,21 +109,31 @@ export async function endPlenty(db: FieldDB, items: ListItem[], cropId: string, 
 export const remindToGrow = (db: FieldDB, householdId: string, title: string, on: string) =>
   create(db.reminders, { title, on, time: null, repeat: "none", task_id: null, planting_id: null, done_at: null }, householdId);
 
-/** K10: the item was dealt with another way (bought, kept with the shop things, picked, taken off): its child's open job goes. */
-async function endJobFor(db: FieldDB, id: string): Promise<void> {
+/**
+ * K10: the item was dealt with another way (bought, kept with the shop things, picked, taken off): its
+ * child's open job goes, and the item no longer follows the job, so a 済 given or taken back later (on
+ * a phone that hadn't heard yet) never undoes what was done with it here. `keepIfStamped`: ticked into
+ * the bag after the child's 済 but before it settled here; kept linked (a bagged item is never moved),
+ * so ticked back out, the 済 still picks it.
+ */
+async function endJobFor(db: FieldDB, id: string, keepIfStamped = false): Promise<void> {
   const taskId = (await db.list_items.get(id))?.task_id;
   if (!taskId) return;
   // The picking job if open, and the carrying that goes with it. Once picked (stamped on the child's
   // phone, maybe not yet settled here), the carrying stays: the colander's full.
   const [pick, carry] = await db.tasks.bulkGet([taskId, carryJobId(taskId)]);
-  if (!pick || pick.done_at || pick.deleted_at) return;
+  const stamped = !!pick?.done_at && !pick.deleted_at;
+  // Not here yet (sync can bring the list before the job): it may be stamped already, so a bagged item keeps it.
+  if (keepIfStamped && (stamped || !pick)) return;
+  await update(db.list_items, id, { task_id: null });
+  if (!pick || pick.deleted_at || stamped) return;
   await remove(db.tasks, pick.id);
   if (carry && !carry.done_at && !carry.deleted_at) await remove(db.tasks, carry.id);
 }
 
 /** K03: ticked into the bag, or back out of it. */
 export async function setBought(db: FieldDB, id: string, bought: boolean): Promise<void> {
-  if (bought) await endJobFor(db, id);
+  if (bought) await endJobFor(db, id, true);
   await update(db.list_items, id, { bought_at: bought ? Date.now() : null });
 }
 
@@ -208,23 +218,84 @@ async function makeChildJobs(db: FieldDB, item: ListItem, match: FieldMatch, chi
 }
 
 let settling: Promise<void> | null = null;
+let again: string | null = null;
 
-/** K10: list items whose child's job is done are picked (on any phone that can read the list). One run at a time. */
+/** The list items made into this job (a short list: never indexed). */
+const itemsFor = (db: FieldDB, taskId: string) => db.list_items.filter((i) => i.task_id === taskId && !i.deleted_at).toArray();
+
+/** K10: how long a picked item can still be put back by its job's 済 being taken back. */
+const FOLLOW_BACK_DAYS = 7;
+
+/**
+ * K10: one list item against its child's job, read and written in one transaction (so a 済 or an undo
+ * written meanwhile is never missed). It follows only a change to the job newer than the one it last
+ * followed (ListItem.job_seen): done, the item is picked; taken back, it returns to the list. Only the
+ * job's own stamps are compared (they only go up), so neither an older copy of the job on this phone
+ * (sync can bring the list before the job) nor two phones' clocks can move it the wrong way.
+ */
+async function followJob(db: FieldDB, itemId: string, today: string): Promise<void> {
+  await db.transaction("rw", db.tasks, db.list_items, async () => {
+    const i = await db.list_items.get(itemId);
+    if (!i || i.deleted_at || !i.task_id || i.bought_at) return;
+    const t = await db.tasks.get(i.task_id);
+    if (!t || t.deleted_at || t.updated_at <= (i.job_seen ?? 0)) return;
+    if (isOpen(i) && t.done_at) await update(db.list_items, i.id, { picked_on: today, cleared_at: Date.now(), job_seen: t.updated_at });
+    // Back only if this job picked it, lately: never an item picked another way, or by a build before job_seen.
+    else if (!isOpen(i) && !t.done_at && i.job_seen != null && i.picked_on && i.picked_on >= addDays(today, -FOLLOW_BACK_DAYS)) await update(db.list_items, i.id, { picked_on: null, cleared_at: null, job_seen: t.updated_at });
+  });
+}
+
+/**
+ * K10: list items follow their child's jobs, both ways, on any phone that can read the list. So a 済
+ * given or taken back on any screen, on any family phone (even one without the list's key), reaches
+ * the list. One run at a time.
+ */
 export function settleChildJobs(db: FieldDB, today: string): Promise<void> {
-  settling ??= (async () => {
+  // Asked again mid-run (a job arrived meanwhile): one more run after this one.
+  if (settling) {
+    again = today;
+    return settling;
+  }
+  settling = (async () => {
     try {
-      const waiting = (await live(db.list_items)).filter((i) => isOpen(i) && i.task_id);
-      if (!waiting.length) return;
-      const tasks = await db.tasks.bulkGet(waiting.map((i) => i.task_id!));
-      for (const [n, i] of waiting.entries()) if (tasks[n]?.done_at && !tasks[n]?.deleted_at) await update(db.list_items, i.id, { picked_on: today, cleared_at: Date.now() });
+      for (let day: string | null = today; day; ) {
+        again = null;
+        for (const i of (await live(db.list_items)).filter((i) => followsJob(i, day!))) await followJob(db, i.id, day);
+        day = again;
+      }
     } finally {
       settling = null;
+      again = null;
     }
   })();
   return settling;
 }
 
-/** K10: a child took their 済 back (pressed the box again): the item picked for that job returns to the list. */
-export async function unsettleChildJob(db: FieldDB, taskId: string): Promise<void> {
-  for (const i of await live(db.list_items)) if (i.task_id === taskId && i.picked_on && !i.bought_at) await update(db.list_items, i.id, { picked_on: null, cleared_at: null });
+/** A list item that can still follow its child's job (K10): open, or picked by it lately. */
+export const followsJob = (i: ListItem, today: string): boolean =>
+  !!i.task_id && !i.bought_at && (isOpen(i) || (i.job_seen != null && !!i.picked_on && i.picked_on >= addDays(today, -FOLLOW_BACK_DAYS)));
+
+/**
+ * Undo a done or a skip, from any screen (the child's own, Today, Family, the job's page). A child's
+ * picking job taken back puts its item back on the kitchen list: here at once, and on a phone without
+ * the list's key, by the next family phone that settles (K10).
+ */
+export async function reopenJob(db: FieldDB, id: string, today = isoDate()): Promise<void> {
+  await reopenTask(db, id);
+  await followItems(db, id, today);
+}
+
+/** Done, from any screen: a child's picking job picks its item off the kitchen list at once (K10). */
+export async function completeJob(db: FieldDB, id: string, by: string | null, today = isoDate()): Promise<void> {
+  await completeTask(db, id, by);
+  await followItems(db, id, today);
+}
+
+/** The kitchen list follows the job; the job's change is saved whatever happens there (the next settle catches up). */
+async function followItems(db: FieldDB, taskId: string, today: string): Promise<void> {
+  try {
+    for (const i of await itemsFor(db, taskId)) await followJob(db, i.id, today);
+  } catch {
+    /* settled later */
+  }
 }

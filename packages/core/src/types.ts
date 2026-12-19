@@ -323,6 +323,13 @@ export interface ListItem extends Row {
   recipe_id: string | null;
   /** A child's picking job made from it (K10). */
   task_id: string | null;
+  /**
+   * K10: that job's updated_at when the item last followed it (picked for its 済, or put back when the
+   * 済 was taken back). The item follows only a newer change to the job, so a phone holding an older
+   * copy never moves it. Only the job's own stamps are compared, never two phones' clocks. Absent on
+   * rows from before (they're never moved back).
+   */
+  job_seen?: number | null;
 }
 
 /** A water check from a test kit (FI08). Values in mg/L; temperature in °C. Null: not measured. */
