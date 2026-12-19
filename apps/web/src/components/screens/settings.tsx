@@ -170,6 +170,9 @@ export function SettingsView() {
         <Row label="Language" i={3}>
           <span className="text-[16px] text-ink-soft">English</span>
         </Row>
+        <Row label="Sound when stamping a harvest" i={3}>
+          <Switch label="Sound when stamping a harvest" checked={settings.stampSound} onChange={(stampSound) => set({ stampSound })} />
+        </Row>
         {LICENCE_ON ? (
           <Link href="/licence" className="rise tap flex min-h-14 items-center justify-between border-b border-rule text-[17px]" style={{ "--i": 3 } as React.CSSProperties}>
             Plan <span className="text-[16px] text-ink-soft">{plan === "offline" ? "Offline ›" : "I have a licence ›"}</span>

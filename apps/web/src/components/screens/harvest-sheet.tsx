@@ -2,7 +2,8 @@
 
 import { savePhotos } from "@/lib/photos";
 import { PhotoPicker, type PickedPhoto } from "@/components/ui/photo-picker";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { readyStampSound, STAMP_LANDS_MS, stampLanded } from "@/lib/stamp";
 import { AvatarPicker } from "@/components/ui/avatar";
 import { ActionDock, Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/choice";
@@ -10,7 +11,7 @@ import { Field } from "@/components/ui/field";
 import { Seal } from "@/components/ui/seal";
 import { Sheet } from "@/components/ui/sheet";
 import { Stepper } from "@/components/ui/stepper";
-import { useMembers } from "@/lib/data/hooks";
+import { useMembers, useSettings } from "@/lib/data/hooks";
 import { useData } from "@/lib/data/provider";
 import { logHarvest, update } from "@/lib/data/repo";
 import type { Planting } from "@uchibatake/core/types";
@@ -27,7 +28,7 @@ function measureFor(grams: number): string {
   return "a basket";
 }
 
-/** 06a Log a harvest, then 06b: the 収 seal presses in. */
+/** 06a Log a harvest, then 06b: the 収 stamp comes down (heavy, with its thunk: lib/stamp.ts). */
 export function HarvestSheet({ planting, spaceName, open, onClose, onLogged }: { planting: Planting; spaceName: string; open: boolean; onClose: () => void; onLogged?: () => unknown }) {
   const { db, householdId } = useData();
   const today = useToday();
@@ -43,6 +44,15 @@ export function HarvestSheet({ planting, spaceName, open, onClose, onLogged }: {
   const [photos, setPhotos] = useState<PickedPhoto[]>([]);
   const [photoNote, setPhotoNote] = useState<string | null>(null);
   const name = plantName(planting);
+  const stampSound = useSettings()?.stampSound ?? true;
+  // Each time the stamp comes down (logged, or replayed): the thunk and the buzz as it meets the paper.
+  useEffect(() => {
+    if (!stamped) return;
+    const t = setTimeout(() => stampLanded(stampSound), STAMP_LANDS_MS);
+    return () => clearTimeout(t);
+    // Once per stamp: not again if the setting changes while it shows.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stamped, stampKey]);
   const close = () => {
     setStamped(null);
     setPhotos([]);
@@ -55,7 +65,7 @@ export function HarvestSheet({ planting, spaceName, open, onClose, onLogged }: {
       {stamped ? (
         <div className="flex flex-col items-center px-8 pb-[34px] text-center">
           <div className="mt-8">
-            <Seal key={stampKey} kind="収" size={88} press label="Harvest logged" />
+            <Seal key={stampKey} kind="収" size={88} press heavy label="Harvest logged" />
           </div>
           <p className="mt-7 px-2 text-[17px] leading-[1.55] text-ink-body">{stamped}</p>
           {photoNote ? (
@@ -63,7 +73,14 @@ export function HarvestSheet({ planting, spaceName, open, onClose, onLogged }: {
               {photoNote}
             </p>
           ) : null}
-          <button type="button" className="mt-2.5 min-h-11 text-[16px] text-ink-soft underline underline-offset-4" onClick={() => setStampKey((k) => k + 1)}>
+          <button
+            type="button"
+            className="mt-2.5 min-h-11 text-[16px] text-ink-soft underline underline-offset-4"
+            onClick={() => {
+              readyStampSound();
+              setStampKey((k) => k + 1);
+            }}
+          >
             Replay the stamp
           </button>
           <div className="mt-6 w-full">
@@ -75,6 +92,8 @@ export function HarvestSheet({ planting, spaceName, open, onClose, onLogged }: {
           onSubmit={async (e) => {
             e.preventDefault();
             if (!today || saving) return;
+            // In the tap itself: the stamp's thunk may play when it lands, after the save.
+            readyStampSound();
             setSaving(true);
             try {
             const amount = unit === "g" ? grams : count;
