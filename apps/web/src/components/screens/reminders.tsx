@@ -9,7 +9,7 @@ import { BackBar } from "@/components/ui/bars";
 import { Switch } from "@/components/ui/choice";
 import { NoticeRow } from "@/components/ui/notice";
 import { Seal } from "@/components/ui/seal";
-import { useNoticeOn, useReminders, useSettings } from "@/lib/data/hooks";
+import { useReminders, useSettings } from "@/lib/data/hooks";
 import { useData } from "@/lib/data/provider";
 import { remove, setSettings, update } from "@/lib/data/repo";
 import type { Reminder } from "@uchibatake/core/types";
@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
 import { addDays, formatDay, isoDate } from "@uchibatake/core/dates";
 import { useToday } from "@/lib/use-today";
+import { useStandingNotice } from "@/lib/forecast-context";
 import { capitalise, numberWord, WEEKDAYS } from "@uchibatake/core/words";
 
 /** 13a Reminders: today's notice, today, this week, and how we remind you. */
@@ -27,7 +28,8 @@ export function Reminders() {
   const reminders = useReminders();
   const settings = useSettings();
   const today = useToday();
-  const notice = useNoticeOn(today);
+  // Only while the newest forecast still says so (useStandingNotice).
+  const notice = useStandingNotice(today);
   if (!reminders || !today) return <PageLoader />;
   const weekEnd = addDays(today, 7);
   const todays = reminders.filter((r) => r.on === today || (r.repeat === "daily" && r.on <= today));

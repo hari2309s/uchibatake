@@ -2,7 +2,10 @@ import { getMeta, setMeta, type FieldDB } from "./data/db";
 import { getSettings, live, noticeOn } from "./data/repo";
 import { addDays, isoDate } from "@uchibatake/core/dates";
 import { clockMinutes as minutes, frostWarningBody, isQuiet, jobsLine, openThisWeek, openToday, weekLine } from "@uchibatake/core/notes";
-import { NOTES_SENT_KEY } from "@/sw/shared";
+import { FORECAST_KEY, NOTES_SENT_KEY } from "@/sw/shared";
+import type { Forecast } from "@uchibatake/core/forecast";
+import { roughArea } from "@uchibatake/core/place";
+import { noticeStands } from "@uchibatake/core/weather";
 
 export { isQuiet };
 
@@ -19,6 +22,15 @@ async function show(title: string, body: string, tag: string, url: string) {
   const reg = "serviceWorker" in navigator ? await navigator.serviceWorker.getRegistration() : undefined;
   if (reg) await reg.showNotification(title, { body, tag, icon: "/icons/icon-192.png", badge: "/icons/icon-192.png", data: { url } });
   else new Notification(title, { body, tag, icon: "/icons/icon-192.png" });
+}
+
+/** The forecast kept on the phone, if it's for the family's own area (after a move, an old one isn't). */
+async function forecastHere(db: FieldDB): Promise<Forecast | undefined> {
+  const [f, households] = await Promise.all([getMeta<Forecast>(db, FORECAST_KEY), live(db.households)]);
+  const area = households[0]?.area;
+  if (!f || !area) return undefined;
+  const r = roughArea(area.lat, area.lon);
+  return f.lat === r.lat && f.lon === r.lon ? f : undefined;
 }
 
 /** Sends today's note and a frost warning if they're due and not sent yet. */
@@ -60,7 +72,9 @@ async function checkInner(db: FieldDB, now: Date): Promise<void> {
   }
 
   if (settings.frostWarnings && sent.frost !== today) {
-    const frost = await noticeOn(db, today, "frost");
+    const kept = await noticeOn(db, today, "frost");
+    // Not if the newest forecast has called the frost off (it may come back, and then so does the warning).
+    const frost = kept && noticeStands(kept, await forecastHere(db)) ? kept : undefined;
     // The warning goes out when it's useful: about an hour before sunset (the notice's time), or from 15:00.
     const due = frost ? minutes(frost.remind_at ?? "15:00") <= now.getHours() * 60 + now.getMinutes() : false;
     if (frost && due) {

@@ -2,7 +2,7 @@ import { cropById, type ProtectionId } from "@uchibatake/content";
 import { formatDay, parseIsoDate } from "./dates.ts";
 import { deg, durationWords, type Forecast } from "./forecast.ts";
 import { pondNoticeJobs } from "./fish.ts";
-import type { FishStock, Notice, Planting, Space } from "./types.ts";
+import type { FishStock, Notice, Planting, Space, Task } from "./types.ts";
 import { listWords } from "./words.ts";
 
 /*
@@ -55,6 +55,33 @@ export function read(f: Forecast): Reading {
     rainDueToday: !!today && today.rainMm >= RAINED_MM,
     low: f.days[1]?.lo ?? today?.lo ?? 0,
   };
+}
+
+/**
+ * Does the newest forecast still say what this notice warns of? Notices the rules make (ids "weather:…")
+ * are made once a day and kept, so the family's ticks stay; a later forecast can call the frost (heat, heavy
+ * rain) off. Shown only while it still says so, they never sit beside "No frost this week", and they come
+ * back, ticks and all, if it says so again. Nothing is written, so family phones with older forecasts can't
+ * disagree about it. Other notices (the demo's story), or no forecast for that day: shown.
+ */
+export function noticeStands(n: Pick<Notice, "id" | "kind" | "for_date">, f: Forecast | null | undefined): boolean {
+  if (!f || !n.id.startsWith("weather:")) return true;
+  // A kept forecast from an earlier day: read from the notice's own day. One that doesn't reach it (or, for
+  // frost, the morning after: tonight's low is that day's) can't say, so the notice stands.
+  const days = f.days.filter((d) => d.date >= n.for_date);
+  if (days[0]?.date !== n.for_date || (n.kind === "frost" && !days[1])) return true;
+  const r = read({ ...f, days });
+  return n.kind === "frost" ? r.frostTonight : n.kind === "heat" ? r.heatToday : r.heavyRainToday;
+}
+
+/**
+ * The same for a job the frost made ("Put the fleece by the door", rule "weather:fleece:<day>"): shown only
+ * while the newest forecast still has that frost. Once done, it's the family's 済 and always shows.
+ */
+export function taskStands(t: Pick<Task, "rule_key" | "done_at">, f: Forecast | null | undefined): boolean {
+  const day = t.rule_key?.match(/^weather:fleece:(\d{4}-\d{2}-\d{2})$/)?.[1];
+  if (!day || t.done_at) return true;
+  return noticeStands({ id: `weather:frost:${day}`, kind: "frost", for_date: day }, f);
 }
 
 /** The jobs for a notice, only the ones that apply to what's growing (empty: no notice). */

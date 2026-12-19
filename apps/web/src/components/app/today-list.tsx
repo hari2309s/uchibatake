@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Seal } from "@/components/ui/seal";
-import { useMembers, useSettings, useTasksForDay } from "@/lib/data/hooks";
+import { useMembers, useSettings } from "@/lib/data/hooks";
+import { useStandingTasks } from "@/lib/forecast-context";
 import { inUnits } from "@uchibatake/core/forecast";
 import { meOf } from "@/lib/data/me";
 import { useData } from "@/lib/data/provider";
@@ -33,7 +34,8 @@ function Row({ t, me, i }: { t: Task; me: string | null; i: number }) {
  * Morning round / Before dark (S06), and done jobs fold into one 済 row.
  */
 export function TodayList({ day }: { day: string }) {
-  const tasks = useTasksForDay(day);
+  // Without a fleece job for a frost the newest forecast has called off.
+  const tasks = useStandingTasks(day);
   const [showDone, setShowDone] = useState(false);
   const members = useMembers();
   const { session } = useData();

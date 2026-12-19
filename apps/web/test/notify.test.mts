@@ -3,7 +3,9 @@ import { assert, test } from "./t.mts";
 import { FieldDB, setMeta } from "../src/lib/data/db.ts";
 import { create } from "../src/lib/data/repo.ts";
 import { sendDueNotes } from "../src/lib/notify.ts";
-import type { New, Notice, Task } from "@uchibatake/core/types";
+import type { Household, New, Notice, Task } from "@uchibatake/core/types";
+import { roughArea } from "@uchibatake/core/place";
+import { day, forecast } from "./make.mts";
 
 /** Notes shown, as the browser would get them. */
 const shown: { title: string; body: string }[] = [];
@@ -63,4 +65,25 @@ test("notes: quiet hours stay quiet; a frost warning comes from its time, once",
   shown.length = 0;
   await sendDueNotes(db, at("22:00", "2026-12-08"));
   assert.equal(shown.length, 0, "quiet hours (21:00 to 07:00)");
+});
+
+test("notes: no frost warning once the newest forecast has called the frost off; it comes if the frost comes back", async () => {
+  const db = await field();
+  await setMeta(db, "settings", { dailyRound: null });
+  await create(db.notices, { id: "weather:frost:2026-12-07", kind: "frost", for_date: "2026-12-07", low: -2, high: null, remind_at: "16:00", checklist: [{ id: "0", text: "Fleece", done_at: null, done_by: null }] } as New<Notice>, "h");
+  await create(db.households, { id: "h", name: "Our field", place: "De Pijp", area: roughArea(52.3547, 4.8936) } as unknown as New<Household>, "h");
+  const kept = (lows: number[], where = roughArea(52.3547, 4.8936)) => ({ ...forecast(lows.map((lo, i) => day(`2026-12-0${7 + i}`, { lo }))), ...where });
+  // A mild forecast for somewhere else (before a move) says nothing about here.
+  await setMeta(db, "forecast", kept([4, 3], roughArea(35.68, 139.69)));
+  shown.length = 0;
+  await sendDueNotes(db, at("16:05"));
+  assert.deepEqual(shown.map((s) => s.title), ["Frost tonight"], "another place's forecast: the notice stands");
+  await setMeta(db, "notesSent", {});
+  await setMeta(db, "forecast", kept([4, 3]));
+  shown.length = 0;
+  await sendDueNotes(db, at("16:10"));
+  assert.equal(shown.length, 0, "the frost is off here: no warning");
+  await setMeta(db, "forecast", kept([4, -1]));
+  await sendDueNotes(db, at("16:30"));
+  assert.deepEqual(shown.map((s) => s.title), ["Frost tonight"]);
 });

@@ -1,5 +1,5 @@
 import { assert, test } from "./t.mts";
-import { adviceLine, meanings, noticeJobs, read } from "../src/weather.ts";
+import { adviceLine, meanings, noticeJobs, noticeStands, read, taskStands } from "../src/weather.ts";
 import { durationWords } from "../src/forecast.ts";
 import { day, forecast, planting, space } from "./make.mts";
 
@@ -70,4 +70,29 @@ test("sun up: from the day's sunrise and sunset, so a forecast kept overnight st
   assert.equal(sunUp(d, new Date(2026, 10, 24, 7, 59)), false);
   assert.equal(sunUp(d, new Date(2026, 10, 24, 16, 35)), false);
   assert.equal(sunUp({ sunrise: "", sunset: "" }, new Date(), false), false, "no times: what the forecast said");
+});
+
+test("weather: a rule-made notice stands only while the newest forecast says so", () => {
+  const frost = { id: "weather:frost:2026-12-05", kind: "frost" as const, for_date: "2026-12-05" };
+  assert.equal(noticeStands(frost, week([5, -2])), true);
+  assert.equal(noticeStands(frost, week([5, 3])), false, "the frost is off: no 'Frost tonight' beside 'No frost this week'");
+  assert.equal(adviceLine(week([5, 3]), read(week([5, 3])), true).startsWith("No frost this week"), true);
+  // Heat and heavy rain, today.
+  assert.equal(noticeStands({ id: "weather:heat:2026-12-05", kind: "heat", for_date: "2026-12-05" }, week([18, 18], { hi: 24 })), false);
+  assert.equal(noticeStands({ id: "weather:rain:2026-12-05", kind: "rain", for_date: "2026-12-05" }, week([8, 8], { rainMm: 20 })), true);
+  // A forecast kept from the day before is read from the notice's day; one that doesn't reach it can't say.
+  assert.equal(noticeStands({ ...frost, id: "weather:frost:2026-12-06", for_date: "2026-12-06" }, week([5, 3, -1])), true);
+  assert.equal(noticeStands({ ...frost, id: "weather:frost:2026-12-20", for_date: "2026-12-20" }, week([5, 3])), true);
+  // No forecast, or a notice the rules didn't make (the demo's story): shown.
+  assert.equal(noticeStands(frost, null), true);
+  assert.equal(noticeStands({ ...frost, id: "demo-notice-frost" }, week([5, 3])), true);
+  // A kept forecast that reaches only today can't say what tonight brings (tonight's low is tomorrow's).
+  assert.equal(noticeStands(frost, week([5])), true);
+  // The frost's fleece job follows it; once done it's the family's 済 and stays; other jobs always show.
+  const fleece = { rule_key: "weather:fleece:2026-12-05", done_at: null };
+  assert.equal(taskStands(fleece, week([5, -2])), true);
+  assert.equal(taskStands(fleece, week([5, 3])), false);
+  assert.equal(taskStands({ ...fleece, done_at: 1 }, week([5, 3])), true);
+  assert.equal(taskStands({ rule_key: "shelter:close:s:2026-12-05", done_at: null }, week([5, 3])), true);
+  assert.equal(taskStands({ rule_key: null, done_at: null }, week([5, 3])), true);
 });

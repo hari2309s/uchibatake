@@ -13,11 +13,12 @@ import { recipeForThisWeek } from "./recipe";
 import { ButtonLink } from "@/components/ui/button";
 import { Enso } from "@/components/ui/enso";
 import { NoticeRow } from "@/components/ui/notice";
-import { useFish, useHousehold, useNoticeOn, usePlantings, useSettings, useSpaces, useTasksForDay } from "@/lib/data/hooks";
+import { useFish, useHousehold, usePlantings, useSettings, useSpaces } from "@/lib/data/hooks";
 import { useList } from "@/components/kitchen/list";
 import { growthStatus, readyWords } from "@uchibatake/core/growth";
 import { isIndoors, spaceLine } from "@uchibatake/core/space-words";
 import { useToday } from "@/lib/use-today";
+import { useStandingNotice, useStandingTasks } from "@/lib/forecast-context";
 import { capitalise, listWords, numberWord } from "@uchibatake/core/words";
 import { plantName, PlantCell, Section, SeasonHeader } from "./parts";
 
@@ -35,8 +36,9 @@ export function Home() {
   const spaces = useSpaces();
   const fish = useFish();
   const plantings = usePlantings();
-  const tasks = useTasksForDay(today ?? "");
-  const notice = useNoticeOn(today);
+  // Notices and their fleece job only while the newest forecast still says so: never "Frost tonight" beside "No frost this week".
+  const tasks = useStandingTasks(today ?? "");
+  const notice = useStandingNotice(today);
   const kitchen = useList();
   if (!today || !household || !plantings) return <PageLoader />;
   // What the list shows under From the shop (not what the field has ready, nor what's in the bag).

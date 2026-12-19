@@ -66,15 +66,21 @@ export interface Note {
 
 /**
  * The note woken by the daily push (the app is closed). A push must always show something,
- * so with no jobs it says the field is resting. Frost leads: today's frost notice, or the
- * forecast's low tonight (lowTonight), when frost warnings are on.
+ * so with no jobs it says the field is resting. Frost leads, when frost warnings are on: the
+ * forecast's low tonight as read just now (lowTonight), which can call off a frost notice made
+ * from an earlier forecast; without one (offline), today's frost notice.
  */
 export function closedAppNote(input: { tasks: Task[]; notices: Notice[]; today: string; units: "C" | "F"; frostWarnings: boolean; lowTonight: number | null; weekly?: boolean }): Note {
+  // The frost called off: its fleece job isn't one of today's things either (core/weather taskStands).
+  const frostOff = input.lowTonight !== null && input.lowTonight > 0;
+  const tasks = frostOff ? input.tasks.filter((t) => t.done_at || t.rule_key !== `weather:fleece:${input.today}`) : input.tasks;
   const jobs = input.weekly
-    ? (weekLine(openThisWeek(input.tasks, input.today)) ?? "Nothing to do this week. The field is resting.")
-    : (jobsLine(openToday(input.tasks, input.today)) ?? "Nothing to do today. The field is resting.");
+    ? (weekLine(openThisWeek(tasks, input.today)) ?? "Nothing to do this week. The field is resting.")
+    : (jobsLine(openToday(tasks, input.today)) ?? "Nothing to do today. The field is resting.");
   const notice = input.notices.find((n) => !n.deleted_at && n.kind === "frost" && n.for_date === input.today);
-  const low = !input.frostWarnings ? null : notice && notice.low !== null ? notice.low : input.lowTonight;
+  // A notice the rules made follows the forecast read now; any other (the demo's story) keeps its own low.
+  const own = notice && !notice.id.startsWith("weather:") && notice.low !== null ? notice.low : null;
+  const low = !input.frostWarnings ? null : (own ?? input.lowTonight ?? notice?.low ?? null);
   if (low !== null && low <= 0) return { title: "Frost tonight", body: `Down to ${deg(low, input.units)}. ${jobs}`, url: notice ? `/notice/${notice.id}` : "/" };
   return input.weekly ? { title: "This week in the field", body: jobs, url: "/week" } : { title: "Today in the field", body: jobs, url: "/" };
 }

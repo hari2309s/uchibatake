@@ -138,6 +138,12 @@ export function useNoticeOn(day: string | null | undefined): Notice | null | und
   return useCached(db, `notice:${day ?? ""}`, async () => (day ? ((await noticeOn(db, day)) ?? null) : null), [db, day]);
 }
 
+/** Every live notice for a day, by index (at most one a day of each kind). */
+export function useNoticesOn(day: string | null | undefined): Notice[] | undefined {
+  const { db } = useData();
+  return useCached(db, `notices:${day ?? ""}`, async () => (day ? (await db.notices.where("for_date").equals(day).toArray()).filter((n) => !n.deleted_at) : []), [db, day]);
+}
+
 export function useSeeds(): Seed[] | undefined {
   const { db } = useData();
   return useCached(db, "seeds", async () => (await live(db.seeds)).sort((a, b) => a.name.localeCompare(b.name)), [db]);
