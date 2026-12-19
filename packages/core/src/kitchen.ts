@@ -339,6 +339,28 @@ export function newRows(parsed: Parsed[], items: ListItem[]): { add: Parsed[]; a
   return { add, already };
 }
 
+// ── What the list asked (K04, K05), shared by the family ─────────────────────
+
+const isAsked = (i: ListItem) => i.kind === "asked" && !i.deleted_at && !!i.crop_id;
+
+/** K05: the family said "Not this week" to "Lots of these?" for this crop in the last 7 days (on any phone). */
+export const lotsSnoozed = (items: ListItem[], cropId: string, today: string): boolean =>
+  items.some((i) => isAsked(i) && i.qty === "lots" && i.crop_id === cropId && i.added_on <= today && addDays(i.added_on, 7) > today);
+
+/** K04: the last growing card a family phone showed: which crop, the day it first showed, and whether it was answered. */
+export interface CardSeen {
+  crop: string;
+  on: string;
+  done: boolean;
+}
+
+export function cardSeen(items: ListItem[]): CardSeen | null {
+  // By day; on one day, the same crop answered beats shown (two phones' clocks never decide that), then the later stamp.
+  const answered = (i: ListItem, j: ListItem) => (i.crop_id === j.crop_id ? Number(i.qty === "grow-done") - Number(j.qty === "grow-done") : 0);
+  const last = items.filter((i) => isAsked(i) && (i.qty === "grow" || i.qty === "grow-done")).sort((a, b) => a.added_on.localeCompare(b.added_on) || answered(a, b) || a.updated_at - b.updated_at).at(-1);
+  return last ? { crop: last.crop_id!, on: last.added_on, done: last.qty === "grow-done" } : null;
+}
+
 // ── K04 Something you could grow ─────────────────────────────────────────────
 
 /** The family's kitchen list and field, for a growing suggestion. */

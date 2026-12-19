@@ -33,6 +33,10 @@ test("row shape: optional fields (added later) may be absent; nullable ones may 
   assert.equal(misfit("tasks", job), null);
   assert.equal(misfit("tasks", { ...job, for_id: "m-ida" }), null);
   assert.equal(misfit("tasks", { ...job, for_id: 7 }), "for_id doesn't fit");
+  // K04/K05: what the list asked, shared like the list.
+  const asked = { ...env, kind: "asked", name: "Courgette", qty: "lots", crop_id: "courgette", added_by: null, added_on: "2026-08-20", bought_at: null, picked_on: null, cleared_at: null, buy_until: null, recipe_id: null, task_id: null };
+  assert.equal(misfit("list_items", asked), null);
+  assert.equal(misfit("list_items", { ...asked, kind: "wondered" }), "kind doesn't fit");
 });
 
 test("row shape: a deleted row only needs its envelope (it's never shown)", () => {

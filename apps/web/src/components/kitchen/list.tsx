@@ -2,7 +2,7 @@
 
 import { cropById, keepingTip, regionOf, sourceBy, SEASON_TABLES, seasonFor } from "@uchibatake/content";
 import { addDays, formatDay } from "@uchibatake/core/dates";
-import { COUNTED_CROPS, fieldFor, fromRecipeLine, growCard, growsWell, isOpen, listView, matchCrop, moreComing, newRows, parseList, pickedLots, plentyCount, plentyMatch, plentyNow, type FieldMatch, type GrowCard, type ListView } from "@uchibatake/core/kitchen";
+import { cardSeen, COUNTED_CROPS, fieldFor, fromRecipeLine, growCard, growsWell, isOpen, listView, lotsSnoozed, matchCrop, moreComing, newRows, parseList, pickedLots, plentyCount, plentyMatch, plentyNow, type CardSeen, type FieldMatch, type GrowCard, type ListView } from "@uchibatake/core/kitchen";
 import { onSpaceWords } from "@uchibatake/core/space-words";
 import type { Household, ListItem, Member, Task } from "@uchibatake/core/types";
 import { useLiveQuery } from "dexie-react-hooks";
@@ -19,9 +19,8 @@ import { recipesWith } from "@/components/screens/recipe";
 import { Hitokoto, Mottainai } from "@/components/ui/notes";
 import { Sheet } from "@/components/ui/sheet";
 import { StatusNote } from "@/components/ui/status-note";
-import { setMeta } from "@/lib/data/db";
 import { useHarvests, useHousehold, useListItems, useListLocked, useMembers, useMeta, useMetaOrNull, usePlantings, useSettings, useSpaces } from "@/lib/data/hooks";
-import { addToList, doneShopping, endPlenty, giveToChild, keepBuying, markPlenty, notForUs, pickedInstead, remindToGrow, removeItem, setBought, setPlentyCount, settleChildJobs } from "@/lib/data/list";
+import { addToList, doneShopping, endPlenty, giveToChild, keepBuying, markPlenty, noteAsked, notForUs, pickedInstead, remindToGrow, removeItem, setBought, setPlentyCount, settleChildJobs } from "@/lib/data/list";
 import { meOf } from "@/lib/data/me";
 import { live } from "@/lib/data/repo";
 import { useData } from "@/lib/data/provider";
@@ -298,11 +297,9 @@ function Plenty({ l, mark }: { l: ListData; mark: ListItem }) {
   );
 }
 
-/** This phone's "Not this week" answers to K05's ask: the day, by crop (each asked again a week on). */
+/** Before "Not this week" was shared (lotsSnoozed): this phone's own answers, the day by crop; read, never written. */
 const LOTS_ASKED_KEY = "kitchen-lots-asked";
 type LotsAsked = Record<string, string>;
-/** The answers still in their week: older ones are dropped as a new one is kept, so the row stays small. */
-const stillSnoozed = (asked: LotsAsked | null, today: string): LotsAsked => Object.fromEntries(Object.entries(asked ?? {}).filter(([, on]) => addDays(on, 7) > today));
 
 /**
  * K05 from the harvest log: a crop picked far more this week than in a usual week of picking it
@@ -319,8 +316,8 @@ function LotsAsk({ l, by }: { l: ListData; by: string | null }) {
   // The whole log is read: only when what it reads from changes, not on every keystroke in the add box.
   const lots = useMemo(() => pickedLots(l.harvests, l.plantings, l.items, l.today), [l.harvests, l.plantings, l.items, l.today]);
   if (l.locked || asked === undefined) return null;
-  // The first a card can show: a catalogue crop still growing here, not put off on this phone this week.
-  const snoozed = (cropId: string) => !!asked?.[cropId] && addDays(asked[cropId], 7) > l.today;
+  // The first a card can show: a catalogue crop still growing here, not put off this week (on any family phone).
+  const snoozed = (cropId: string) => lotsSnoozed(l.items, cropId, l.today) || (!!asked?.[cropId] && addDays(asked[cropId], 7) > l.today);
   const ask = lots.find((x) => !answered.includes(x.cropId) && !snoozed(x.cropId) && cropById(x.cropId) && plentyMatch(x.cropId, l.plantings, l.spaces));
   const crop = ask ? cropById(ask.cropId) : undefined;
   if (!crop) return null;
@@ -346,7 +343,7 @@ function LotsAsk({ l, by }: { l: ListData; by: string | null }) {
         <Button variant="outline" onClick={() => answer(() => markPlenty(db, householdId, crop.id, crop.name, by, l.today))}>
           Yes, lots this week
         </Button>
-        <button type="button" onClick={() => answer(() => setMeta(db, LOTS_ASKED_KEY, { ...stillSnoozed(asked, l.today), [crop.id]: l.today } satisfies LotsAsked))} className="tap inline-flex min-h-11 items-center px-1.5 text-[16px] underline underline-offset-4">
+        <button type="button" onClick={() => answer(() => noteAsked(db, householdId, "lots", crop.id, crop.name, by, l.today))} className="tap inline-flex min-h-11 items-center px-1.5 text-[16px] underline underline-offset-4">
           Not this week
         </button>
       </div>
@@ -355,9 +352,8 @@ function LotsAsk({ l, by }: { l: ListData; by: string | null }) {
   );
 }
 
-/** This phone's last K04 card: which crop, the day it first showed, and whether they answered it. */
+/** Before the K04 card's showing was shared (cardSeen): this phone's last card; read when the family has none, never written. */
 const CARD_KEY = "kitchen-card";
-type CardSeen = { crop: string; on: string; done: boolean };
 
 const START_NOW: Record<GrowCard["how"], string> = {
   sowIndoors: "Now is a good time to sow seeds indoors.",
@@ -369,15 +365,22 @@ const START_NOW: Record<GrowCard["how"], string> = {
 /**
  * K04 Something you could grow: one card at most, for a crop the family keeps buying that fits one
  * of their spaces (core/kitchen.ts growCard). It rises once the list has been still for two seconds,
- * never while they're typing; a new crop's card comes at most once a week on this phone. Every line
+ * never while they're typing; a new crop's card comes at most once a week, on any family phone. Every line
  * is worked out from the list, the spaces and the crop notes: nothing is written by a model.
  */
 function GrowSuggestion({ l, by }: { l: ListData; by: string | null }) {
   const { db, householdId } = useData();
-  const seen = useMetaOrNull<CardSeen>(CARD_KEY);
+  const own = useMetaOrNull<CardSeen>(CARD_KEY);
+  const family = cardSeen(l.items);
+  // The newer of the family's and this phone's own (from before it was shared).
+  const seen = own === undefined ? undefined : !own || (family && family.on >= own.on) ? family : own;
   const [still, setStill] = useState<string | null>(null);
+  // The crop whose showing was just noted: a render before the row arrives never notes it twice.
+  const noted = useRef<string | null>(null);
+  const [retry, setRetry] = useState(0);
   const [busy, setBusy] = useState(false);
-  const sig = l.items.map((i) => `${i.id}:${i.updated_at}`).join();
+  // The list as typed and ticked: what it asked (its own rows) never restarts the wait.
+  const sig = l.items.filter((i) => i.kind !== "asked").map((i) => `${i.id}:${i.updated_at}`).join();
   useEffect(() => {
     const t = setTimeout(() => setStill(sig), 2000);
     return () => clearTimeout(t);
@@ -386,10 +389,21 @@ function GrowSuggestion({ l, by }: { l: ListData; by: string | null }) {
   // The same crop's card stays until it's answered (then rests 60 days); another crop's waits a week.
   const allowed = !!card && seen !== undefined && (!seen || (seen.crop === card.cropId ? !seen.done || addDays(seen.on, 60) <= l.today : addDays(seen.on, 7) <= l.today));
   const show = allowed && still === sig ? card : null;
-  const freshCrop = show && (!seen || seen.crop !== show.cropId || seen.done) ? show.cropId : null;
+  // A showing the family's rows don't know yet (even one this phone's own note knew): noted for every phone.
+  const freshCrop = show && (!family || family.crop !== show.cropId || family.done) ? show.cropId : null;
   useEffect(() => {
-    if (freshCrop) void setMeta(db, CARD_KEY, { crop: freshCrop, on: l.today, done: false } satisfies CardSeen);
-  }, [freshCrop, db, l.today]);
+    if (!freshCrop) {
+      noted.current = null;
+      return;
+    }
+    if (noted.current === freshCrop) return;
+    noted.current = freshCrop;
+    void noteAsked(db, householdId, "grow", freshCrop, cropById(freshCrop)?.name ?? freshCrop, by, l.today).catch(() => {
+      // Tried again in a moment.
+      noted.current = null;
+      setTimeout(() => setRetry((n) => n + 1), 5000);
+    });
+  }, [freshCrop, db, householdId, by, l.today, retry]);
   if (!show) return null;
 
   const crop = cropById(show.cropId)!;
@@ -398,7 +412,7 @@ function GrowSuggestion({ l, by }: { l: ListData; by: string | null }) {
   const well = growsWell(crop, show.space);
   const month = (day: string) => formatDay(day, { month: "long" });
   // Answered: the rest counts from today.
-  const answered = () => setMeta(db, CARD_KEY, { crop: show.cropId, on: l.today, done: true } satisfies CardSeen);
+  const answered = () => noteAsked(db, householdId, "grow-done", show.cropId, crop.name, by, l.today);
   const act = async (f: () => Promise<unknown>) => {
     if (busy) return;
     setBusy(true);
