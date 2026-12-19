@@ -382,12 +382,10 @@ export function growCard(items: ListItem[], plantings: Planting[], spaces: Space
     const crop = cropById(cropId);
     if (!crop?.sources.length) continue;
     // Its light too (K04: "fits its light"): never a space the family said is too dark for it, and
-    // one they said suits it before one whose light we don't know.
+    // one they said suits it before one whose light we don't know (rankSpaces).
     const light = (s: Space) => lightSuits(crop, s);
     const said = (s: Space) => Number(light(s) === true);
-    const fits = rankSpaces(crop, plantSpaces, today.slice(5), place)
-      .filter((f) => f.score > 0 && light(f.space) !== false)
-      .sort((a, b) => b.score - a.score || said(b.space) - said(a.space));
+    const fits = rankSpaces(crop, plantSpaces, today.slice(5), place).filter((f) => f.score > 0 && light(f.space) !== false);
     // Not now: a space they said suits it, then the soonest start.
     let best: GrowCard | null = null;
     for (const { space } of fits) {

@@ -14,7 +14,8 @@ import { Field } from "@/components/ui/field";
 import { useHousehold, usePlantSpaces } from "@/lib/data/hooks";
 import { useData } from "@/lib/data/provider";
 import { addPlanting } from "@/lib/data/repo";
-import { DIFFICULTY_WORDS, rankSpaces } from "@uchibatake/core/fit";
+import { DIFFICULTY_WORDS, rankSpaces, tooDark } from "@uchibatake/core/fit";
+import type { Space } from "@uchibatake/core/types";
 import { firstSeason, startsNow } from "@uchibatake/core/plan";
 import { useToday } from "@/lib/use-today";
 import { dateWords } from "@uchibatake/core/words";
@@ -82,13 +83,15 @@ export function AddPlant() {
   const region = regionOf(household.country);
   // For one space, everything below is about that space only.
   const inScope = forSpace ? [forSpace] : spaces;
-  const fitsHere = (c: Crop) => !forSpace || rankSpaces(c, [forSpace], md, place)[0]?.score > 0;
-  // The space only travels with crops that can grow there (no pumpkins on a windowsill).
+  const fitsHere = (c: Crop) => !forSpace || (rankSpaces(c, [forSpace], md, place)[0]?.score > 0 && !tooDark(c, forSpace));
+  // The space only travels with crops that can grow there (no pumpkins on a windowsill, no basil in shade).
   const linkFor = (c: Crop) => (forSpace && fitsHere(c) ? `/crops/${c.id}?space=${encodeURIComponent(forSpace.id)}` : `/crops/${c.id}`);
   const bestSpace = (c: Crop) => (place ? rankSpaces(c, inScope, md, place)[0] : undefined);
+  // Starts now in a space that isn't too dark for it.
+  const startsIn = (c: Crop, sp: Space) => !tooDark(c, sp) && !!place && !!startsNow(c, { key: sp.id, type: sp.type, name: sp.name }, md, place);
   const line = (c: Crop) => {
     if (!place) return null;
-    const s = inScope.find((sp) => startsNow(c, { key: sp.id, type: sp.type, name: sp.name }, md, place));
+    const s = inScope.find((sp) => startsIn(c, sp));
     if (s) return { now: true, text: "A good time to start." };
     const w = windowsFor(c, place);
     const windows = [...(w?.sow ?? []), ...(w?.sowIndoors ?? []), ...(w?.plantOut ?? [])];
@@ -99,7 +102,7 @@ export function AddPlant() {
   };
   const query = q.trim();
   // Popular where the family lives first, in search and in "good to start now".
-  const list = query ? searchCrops(query, region) : byRegion(CROPS, region).filter((c) => c.sources.length && place && inScope.some((s) => startsNow(c, { key: s.id, type: s.type, name: s.name }, md, place))).slice(0, 8);
+  const list = query ? searchCrops(query, region) : byRegion(CROPS, region).filter((c) => c.sources.length && inScope.some((s) => startsIn(c, s))).slice(0, 8);
   const later = place ? firstSeason({ spaces: inScope.map((s) => ({ key: s.id, type: s.type, name: s.name })), today, place, likes: household.likes, region }).later : null;
 
   return (
@@ -121,7 +124,7 @@ export function AddPlant() {
           {list.map((c, i) => {
             const l = line(c);
             const best = bestSpace(c);
-            const meta = [c.difficulty ? DIFFICULTY_WORDS[c.difficulty] : null, best && best.score > 0 ? `best on the ${best.space.name.toLowerCase()}` : null].filter(Boolean).join(" · ");
+            const meta = [c.difficulty ? DIFFICULTY_WORDS[c.difficulty] : null, best && best.score > 0 && !tooDark(c, best.space) ? `best on the ${best.space.name.toLowerCase()}` : null].filter(Boolean).join(" · ");
             return (
               <li key={c.id} className="rise border-b border-rule" style={{ "--i": i + 2 } as React.CSSProperties}>
                 <Link href={linkFor(c)} className="tap flex items-center gap-4 py-4">
