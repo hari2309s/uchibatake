@@ -36,11 +36,4 @@ export const WITH_FRAME = [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1].map(Boolean);
 // The page's day: 23 November, the tests' design day, late autumn and first frosts in Amsterdam. The app's
 // screenshots (public/welcome, `pnpm welcome:shots`) are taken on it, so the page and its pictures agree.
 export const DEMO_DAY = "11-23";
-
-/**
- * What the Home screenshot shows, for screen readers. The forecast in it is the script's fixed one
- * (scripts/welcome-shots.mjs), so it reads the same at every retake: change both together.
- */
-export const HOME_ALT = "The app's Home screen for Sam and Rosie's field in De Pijp, Amsterdam: late autumn, first frosts; in Japan, rainbows hide; grey and 7°, frost tonight down to −1°, so have the fleece ready before dark.";
-
 export const DEMO_CROPS = ["garlic", "broad-beans", "kale", "leeks", "lambs-lettuce", "spinach", "strawberries", "rhubarb", "basil", "parsley"];

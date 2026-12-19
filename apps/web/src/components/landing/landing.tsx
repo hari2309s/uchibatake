@@ -8,18 +8,18 @@ import { setMode, track } from "@/lib/analytics";
 import { ConsentNote } from "@/components/app/consent-note";
 import { Faq, Pricing } from "./pricing";
 import { Family, GrowAllYear, KitchenList, NotGrowingYet, PhotoCheck, Season, Today, Where } from "./sections";
-import { HOME_ALT } from "./copy";
-import { DemoLink, Logo, Shot, h2, section, useDark, useReveal } from "./shared";
+import { BALCONY, InkDrawing, ONE_POT } from "./drawings";
+import { DemoLink, Logo, h2, section, useDark, useReveal } from "./shared";
 import { YourTown } from "./town";
 
 /*
  * The marketing page (Uchibatake-Landing, L00–L12). Its own page: the app
- * stays at "/", and every way in leads there. The phones are real screenshots
- * of the app (Shot). Motion is only the app's own: the ink-press seals, the
- * growing-year ring and the month band play when they scroll into view (each
- * mounts then, so its opening animation starts there), and the logo's ensō
- * draws; text doesn't move. Paying is not open yet: those buttons are disabled
- * until payments are.
+ * stays at "/", and every way in leads there. The pictures are ink drawings
+ * made in code (drawings.tsx), drawn stroke by stroke as they scroll by (the
+ * hero's as the page opens), and real screenshots of the app (Shot). The
+ * ink-press seals, the growing-year ring and the month band play when they
+ * scroll into view; text doesn't move. Paying is not open yet: those buttons
+ * are disabled until payments are.
  */
 
 export function Landing() {
@@ -84,7 +84,10 @@ export function Landing() {
               No card needed. The demo needs no sign-up.
             </p>
           </div>
-          <Shot name="home" alt={HOME_ALT} />
+          {/* Drawn stroke by stroke as the page opens: the rail, the planter, kale, chives, basil, the can, the sun. */}
+          <div className="mx-auto w-full max-w-[520px] flex-[1_1_360px]">
+            <InkDrawing mode="load" label="a planter on a balcony rail, with kale, chives and basil, a watering can on the floor and the sun" viewBox="0 0 400 320" strokes={BALCONY} />
+          </div>
         </section>
 
         <YourTown />
@@ -97,23 +100,11 @@ export function Landing() {
         <KitchenList />
         <PhotoCheck />
 
-        {/* L07 Fish */}
-        <section className="mx-auto max-w-[1280px] px-[clamp(20px,4vw,48px)] py-[clamp(40px,5vw,72px)]">
-          <div className="mx-auto flex max-w-[760px] flex-wrap items-center gap-x-9 gap-y-5 border border-rule bg-card p-[clamp(24px,4vw,40px)]">
-            <svg width="96" height="64" viewBox="0 0 96 64" role="img" aria-label="Ink drawing of a tub of water with a fish" className="flex-none">
-              <g fill="none" stroke="var(--ink)" strokeWidth="1.6" strokeLinecap="round">
-                <path d="M8 20 L14 58 L82 58 L88 20" />
-                <line x1="4" y1="20" x2="92" y2="20" />
-                <path d="M30 40 C38 32 52 32 58 40 C52 48 38 48 30 40 Z" />
-                <path d="M58 40 L66 34 L66 46 Z" />
-                <path d="M18 28 C24 26 28 30 34 28" strokeDasharray="2 4" />
-              </g>
-            </svg>
-            <div className="flex min-w-0 flex-[1_1_300px] flex-col gap-2">
-              <h2 className="font-mincho text-[28px] font-medium leading-[1.25]">Fish, in a pond or a tub</h2>
-              <p className="text-[17px] text-ink-soft text-pretty">Raising a few fish to eat, with plants on top if you like. It starts with whether it&apos;s allowed where you live and which fish suit it, then getting the water ready, feeding by its temperature, and winter. Honest about the amount: a tub gives a few meals a year, a pond a little more. With Field+ or Offline.</p>
-            </div>
-          </div>
+        {/* L07 For later: sensors and fish, there when a family wants them, not the pitch. */}
+        <section className="mx-auto max-w-[1280px] px-[clamp(20px,4vw,48px)] py-[clamp(24px,3vw,40px)]">
+          <p className="mx-auto max-w-[40em] text-center text-[17px] text-ink-soft text-pretty">
+            When you&apos;re ready for more: sensors through Home Assistant or Bluetooth, and a few fish in a pond or a tub. Both come with Field+ and Offline, and nothing needs them.
+          </p>
         </section>
 
         {/* L08 Your field stays yours */}
@@ -148,6 +139,9 @@ export function Landing() {
 
         {/* L11 Final CTA */}
         <section id="demo" className="mx-auto flex max-w-[1280px] flex-col items-center gap-7 px-[clamp(20px,4vw,48px)] py-[clamp(72px,9vw,136px)] text-center">
+          <div className="w-[120px]">
+            <InkDrawing label="one pot with a seedling" viewBox="0 0 120 120" strokes={ONE_POT} />
+          </div>
           <h2 className="max-w-[18em] font-mincho text-[clamp(30px,3.6vw,48px)] font-medium leading-[1.2] text-balance">
             Start with one pot this week, and see what it becomes.
           </h2>
@@ -157,6 +151,8 @@ export function Landing() {
             </Link>
             <DemoLink />
           </div>
+          {/* Said plainly: what it doesn't do yet (the FAQ says the same). */}
+          <p className="max-w-[34em] text-[15px] text-ink-soft text-pretty">This is the first version. It&apos;s in English, for Europe, the UK and Japan, and payments aren&apos;t open yet, so for now it&apos;s free.</p>
         </section>
       </main>
 

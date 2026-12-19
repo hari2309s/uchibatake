@@ -14,7 +14,6 @@ const OUT = join(dirname(fileURLToPath(import.meta.url)), "../public/welcome");
 const DAY = new Date(2026, 10, 23, 9, 0);
 /** [file name, address, a heading to wait for, what to do there first] */
 const SHOTS = [
-  ["home", "/", "Late autumn · first frosts"],
   ["kale", "/plants/demo-kale", "Kale by the door"],
   // Noor has stamped one of her jobs herself.
   ["noor", "/kid/demo-noor", "Hi, Noor", (page) => tick(page, /thermometer: done$/)],
@@ -43,8 +42,7 @@ async function tick(page, name) {
 
 /**
  * A fixed late-autumn week for De Pijp (answered here, not by Open-Meteo), so a retake always shows the
- * same weather: overcast and 7° now, frost likely tonight (−1°), milder after. landing/copy.ts HOME_ALT
- * describes it: change both together.
+ * same weather (it shows in each screen's header): overcast and 7° now, frost likely tonight (−1°), milder after.
  */
 const CODES = [3, 3, 2, 61, 3, 2, 0];
 // The app reads "tonight" from one day's low and the frost notice from another's: both −1°, so they agree.
@@ -80,7 +78,7 @@ try {
     await page.goto(`${BASE}/`);
     await page.getByRole("button", { name: "Explore without an account" }).click();
     await page.getByRole("button", { name: "Look around a family's field" }).click();
-    await page.getByRole("heading", { name: SHOTS[0][2] }).waitFor();
+    await page.getByRole("heading", { name: "Late autumn · first frosts" }).waitFor();
     for (const [name, path, heading, first] of SHOTS) {
       await page.goto(`${BASE}${path}`);
       await page.getByRole("heading", { name: heading }).first().waitFor();
