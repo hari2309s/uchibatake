@@ -335,19 +335,32 @@ html.theme-vt::view-transition-new(root) {
 
 /* ── Landing (/welcome) ────────────────────────────────────────────────── */
 /*
- * The marketing page's motion (Uchibatake-Landing, L22): text rises 700 ms
- * with an 80 ms stagger, ensō strokes draw 1200 ms, the frost kanji spreads,
- * each once, when 20% in view. Hidden only once the page's script has said
- * it can play them (.lp-js), so without it everything simply shows.
- * Seals, the growing-year ring and the month band use the app's own motion.
+ * The marketing page's motion is only what means something: ensō strokes draw
+ * 1200 ms and the frost kanji spreads, once, when 20% in view; seals, the
+ * growing-year ring and the month band use the app's own motion. Text doesn't
+ * move. Hidden only once the page's script has said it can play them (.lp-js),
+ * so without it everything simply shows.
  */
-.lp-js [data-rise]:not(.in),
 .lp-js [data-spread]:not(.in) {
   opacity: 0;
 }
-[data-rise].in {
-  animation: rise 700ms cubic-bezier(0.16, 0.84, 0.3, 1) both;
-  animation-delay: calc(var(--d, 0) * 80ms);
+/* The app's screenshots (landing/shared.tsx Shot): the one for the page's light or dark. */
+.shot-dark {
+  display: none;
+}
+.dark .shot-light {
+  display: none;
+}
+.dark .shot-dark {
+  display: block;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.light) .shot-light {
+    display: none;
+  }
+  :root:not(.light) .shot-dark {
+    display: block;
+  }
 }
 .lp-js [data-draw]:not(.in) {
   stroke-dasharray: 1;
@@ -377,7 +390,6 @@ html.theme-vt::view-transition-new(root) {
   animation: lp-answer 480ms cubic-bezier(0.16, 0.84, 0.3, 1) both;
 }
 @media (prefers-reduced-motion: reduce) {
-  [data-rise].in,
   [data-spread].in {
     animation: fade-in 300ms ease-out both;
     animation-delay: 0ms;

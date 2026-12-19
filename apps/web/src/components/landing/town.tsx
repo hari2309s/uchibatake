@@ -12,7 +12,7 @@ import { growOf } from "@/lib/onboarding";
 import { searchPlaces } from "@/lib/place";
 import { useToday } from "@/lib/use-today";
 import { NUMERALS } from "@/components/onboarding/flow";
-import { h2, lead, rise, section } from "./shared";
+import { h2, lead, section } from "./shared";
 
 /*
  * "Your town, today": the app's own season and first-season logic, run on the
@@ -109,13 +109,11 @@ export function YourTown() {
   return (
     <section id="your-town" className={cn(section, "grid gap-x-20 gap-y-10 md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]")}>
       <div className="flex flex-col gap-5">
-        <h2 {...rise(0)} className={h2}>
-          Try your own town
-        </h2>
-        <p {...rise(1)} className={cn(lead, "max-w-[28em]")}>
+        <h2 className={h2}>Try your own town</h2>
+        <p className={cn(lead, "max-w-[28em]")}>
           This isn&apos;t a picture of the app. Type a town and it reads 30 years of that town&apos;s temperatures, works out its season today, and picks what could start this week on a balcony or a windowsill.
         </p>
-        <div {...rise(2)} className="relative max-w-[26em]">
+        <div className="relative max-w-[26em]">
           <Field label="Your town" placeholder="Leeds, Lyon, Sapporo…" value={q} autoComplete="off" onChange={(e) => setQ(e.target.value)} />
           {results.length && q.trim().length >= 2 ? (
             <ul className="m-0 flex list-none flex-col border-b border-rule p-0">
@@ -151,7 +149,7 @@ export function YourTown() {
         ) : reading ? (
           <div className="flex flex-col gap-6">
             <div className="rise flex flex-col gap-1.5">
-              <span className="text-[15px] tracking-[.06em] text-ink-soft">
+              <span className="text-[15px] text-ink-soft">
                 {reading.town.name}
                 {reading.town.detail ? `, ${reading.town.detail}` : ""} · today
               </span>

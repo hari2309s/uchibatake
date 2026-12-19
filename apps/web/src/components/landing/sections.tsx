@@ -1,6 +1,6 @@
 "use client";
 
-import { cropById, MICROSEASONS, microseasonFor, SEASON_TABLES } from "@uchibatake/content";
+import { cropById, MICROSEASONS, microseasonFor, SEASON_TABLES, seasonFor } from "@uchibatake/content";
 import { useMemo, useState } from "react";
 import { track } from "@/lib/analytics";
 import { useToday } from "@/lib/use-today";
@@ -12,7 +12,7 @@ import { sowAndPick, YearRing } from "@/components/screens/year-ring";
 import { DEMO_AREA, DEMO_GROW } from "@/lib/demo/place";
 import { placeOf } from "@uchibatake/core/place-of";
 import { DEMO_CROPS, DEMO_DAY, JOBS, OUT, WITH_FRAME } from "./copy";
-import { Phone, Ring, h2, lead, rise, section, useSeen } from "./shared";
+import { Ring, Shot, h2, lead, section, useSeen } from "./shared";
 import { isoDate, parseIsoDate } from "@uchibatake/core/dates";
 
 /** L02 Wherever you live: five ink drawings. */
@@ -28,16 +28,14 @@ export function Where() {
   return (
     <section id="where" className={cn(section, "flex flex-col gap-11")}>
       <div className="flex max-w-[40em] flex-col gap-3">
-        <h2 {...rise(0)} className={h2}>
-          Wherever you live
-        </h2>
-        <p {...rise(1)} className={lead}>
+        <h2 className={h2}>Wherever you live</h2>
+        <p className={lead}>
           Tell it where you&apos;ll grow, how much sun the spot gets, and where you are. It suggests a few gentle plants that can start now.
         </p>
       </div>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-x-7 gap-y-9">
-        {places.map(([name, line, label, drawing], i) => (
-          <figure key={name} {...rise(i)} className="m-0 flex flex-col gap-3.5">
+        {places.map(([name, line, label, drawing]) => (
+          <figure key={name} className="m-0 flex flex-col gap-3.5">
             <div className="grid aspect-[4/3] place-items-center border-b border-rule">
               <svg width="120" height="90" viewBox="0 0 120 90" role="img" aria-label={label}>
                 {drawing}
@@ -60,44 +58,21 @@ export function Today() {
   // The first job's seal waits a moment only for its own first press, when the list comes into view.
   const [touched, setTouched] = useState(false);
   const [ref, seen] = useSeen<HTMLDivElement>();
+  const [pickRef, pickSeen] = useSeen<HTMLSpanElement>();
   return (
     <section className={cn(section, "flex flex-wrap-reverse items-center gap-x-20 gap-y-14")}>
-      <Phone label="A plant page for kale: a brush ensō almost closed, ready to pick, sown 10 September." className="gap-[18px]">
-        <div className="flex justify-between text-[15px] text-ink-soft">
-          <span>‹ Back garden</span>
-          <span>9:41</span>
-        </div>
-        <div className="flex flex-col gap-0.5">
-          <span className="font-mincho text-[28px]">Kale</span>
-          <span className="text-[15px] text-ink-soft">Back garden · sown 10 Sep</span>
-        </div>
-        <div className="relative grid place-items-center py-2">
-          <svg width="190" height="190" viewBox="0 0 100 100" aria-hidden>
-            <path data-draw="" pathLength={1} d="M56 8 A42 42 0 1 1 33 12" fill="none" stroke="var(--ink)" strokeWidth="5" strokeLinecap="round" />
-          </svg>
-          <span className="absolute text-center font-mincho text-[21px] leading-[1.3]">
-            Ready
-            <br />
-            to pick
-          </span>
-        </div>
-        <div className="flex flex-col gap-0.5 border-t border-rule pt-3">
-          <span className="font-mincho text-[16px]" lang="ja">
-            ひとこと
-          </span>
-          <span className="text-[15px] leading-normal">Pick the lower leaves first. The plant keeps growing from the top all winter.</span>
-        </div>
-      </Phone>
+      <Shot name="kale" alt="A plant's page in the app, the kale by the door: a brush ensō around 'Growing', in the back balcony since September, in its picking season, and when to pick: the outer leaves, from the bottom up.">
+        {/* In its picking season: the 収 harvest seal presses in beside it. */}
+        <span ref={pickRef} className="absolute -right-[18px] top-[150px]">{pickSeen ? <Seal kind="収" size={52} press delayMs={600} /> : <span className="block h-[52px] w-[52px]" />}</span>
+      </Shot>
       <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-6">
-        <h2 {...rise(0)} className={h2}>
-          It tells you what to do today
-        </h2>
-        <p {...rise(1)} className={cn(lead, "max-w-[34em]")}>
+        <h2 className={h2}>It tells you what to do today</h2>
+        <p className={cn(lead, "max-w-[34em]")}>
           A few small jobs, each with the reason it&apos;s today. Tick one and a 済 seal stamps in. Nothing piles up, and there are no streaks to keep.
         </p>
         <div ref={ref} className="flex flex-col border-t border-rule">
           {JOBS.map(([title, why], i) => (
-            <div key={title} {...rise(i)} className="flex items-start gap-[18px] border-b border-rule py-[18px]">
+            <div key={title} className="flex items-start gap-[18px] border-b border-rule py-[18px]">
               <button
                 type="button"
                 aria-pressed={!!done[i]}
@@ -118,7 +93,7 @@ export function Today() {
             </div>
           ))}
         </div>
-        <p {...rise(0)} className="text-[15px] text-ink-soft">
+        <p className="text-[15px] text-ink-soft">
           Try ticking one. Undo is a tap away.
         </p>
       </div>
@@ -133,21 +108,23 @@ export function Season() {
     const place = placeOf({ climate: "temperate", area: DEMO_AREA, grow: DEMO_GROW });
     return { now: microseasonFor(DEMO_DAY).index, ...sowAndPick(DEMO_CROPS, place) };
   }, []);
+  // Amsterdam's season on the page's day, from the same table as the app (the Home screenshot shows it too).
+  const { season } = seasonFor(SEASON_TABLES.amsterdam, DEMO_DAY);
   return (
     <section id="season" className={cn(section, "flex flex-wrap items-center gap-x-20 gap-y-14")}>
       <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-7">
-        <h2 {...rise(0)} className={h2}>
-          Your season, where you are
-        </h2>
-        <p {...rise(1)} className={cn(lead, "max-w-[34em]")}>
+        <h2 className={h2}>Your season, where you are</h2>
+        <p className={cn(lead, "max-w-[34em]")}>
           Your seasons are worked out from 30 years of temperatures where you live, so planting dates fit your weather, not a calendar from somewhere else. Japan&apos;s 72 microseasons sit underneath, as a small poem.
         </p>
-        <div {...rise(2)} className="flex flex-col gap-1.5 border-y border-rule py-[22px]">
+        <div className="flex flex-col gap-1.5 border-y border-rule py-[22px]">
           <span className="text-[15px] text-ink-soft">Amsterdam, this week</span>
-          <span className="font-mincho text-[clamp(26px,2.6vw,32px)] leading-[1.25]">Deep winter · still, cold air</span>
+          <span className="font-mincho text-[clamp(26px,2.6vw,32px)] leading-[1.25]">
+            {season.name} · {season.poem}
+          </span>
           <span className="font-mincho text-[17px] text-ink-soft">In Japan: {MICROSEASONS[ring.now].english.replace(/^./, (c) => c.toLowerCase())}</span>
         </div>
-        <div {...rise(3)} className="flex items-start gap-[22px]">
+        <div className="flex items-start gap-[22px]">
           <span data-spread="" aria-hidden className="font-mincho text-[76px] leading-none">
             霜
           </span>
@@ -158,15 +135,12 @@ export function Season() {
           </div>
         </div>
       </div>
-      <Phone group label="The growing year, as in the app: Amsterdam's seasons around the outside, Japan's 72 microseasons as fine ticks within, today marked in deep winter. Tap a microseason or use the arrows." className="gap-1 px-4">
-        <div className="flex justify-between px-1 text-[15px] text-ink-soft">
-          <span>The growing year</span>
-          <span>9:41</span>
-        </div>
+      {/* The app's own growing-year ring, live (not a picture): tap a microseason or use the arrows. */}
+      <figure role="group" aria-label={`The growing year, as in the app: Amsterdam's seasons around the outside, Japan's 72 microseasons as fine ticks within, today marked in ${season.name.toLowerCase()}. Tap a microseason or use the arrows.`} className="m-0 mx-auto flex w-[320px] max-w-full flex-none flex-col gap-1">
         <div ref={ref} className="min-h-[560px]">
           {seen ? <YearRing now={ring.now} table={SEASON_TABLES.amsterdam} sow={ring.sow} pick={ring.pick} inset="mx-1" /> : null}
         </div>
-      </Phone>
+      </figure>
     </section>
   );
 }
@@ -177,25 +151,20 @@ export function GrowAllYear() {
   return (
     <section className={cn(section, "flex flex-col gap-9")}>
       <div className="flex max-w-[42em] flex-col gap-3">
-        <span {...rise(0)} className="text-[15px] tracking-[.06em] text-ink-soft">
-          Field+
-        </span>
-        <h2 {...rise(1)} className={h2}>
-          Grow all year
-        </h2>
-        <p {...rise(2)} className={lead}>
-          A little shelter turns a short season into a long one. Tell it what you have, a cold frame, fleece, a warm wall, and it shows the months you gain.
+        <h2 className={h2}>Grow all year</h2>
+        <p className={lead}>
+          A little shelter turns a short season into a long one. Tell it what you have, a cold frame, fleece, a warm wall, and it shows the months you gain. It comes with Field+ and Offline.
         </p>
       </div>
       <div ref={ref} className="min-h-[150px] border-y border-rule py-7">
         {seen ? <MonthBand outside={OUT} sheltered={WITH_FRAME} now={10} outsideLabel="Outside, as it is" shelteredLabel="With a cold frame" /> : null}
       </div>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(260px,1fr))] gap-x-12 gap-y-5">
-        <p {...rise(0)} className="text-[17px] text-pretty">
+        <p className="text-[17px] text-pretty">
           About three more months of salads and greens.
           <span className="block pt-1 text-[15px] text-ink-soft">From: RHS: cold frames</span>
         </p>
-        <p {...rise(1)} className="text-[17px] text-pretty">
+        <p className="text-[17px] text-pretty">
           Sensors are optional. Everything works without them.
           <span className="block pt-1 text-[16px] text-ink-soft">If you have one, connect it through Home Assistant or by Bluetooth, and its readings join the notices.</span>
         </p>
@@ -204,43 +173,25 @@ export function GrowAllYear() {
   );
 }
 
-/** L06 The whole family: Noor's simple view with her big seal, and everyone's jobs. */
+/** L06 The whole family: Noor's simple view with the seal she pressed, and everyone's jobs. */
 export function Family() {
-  const [ref, seen] = useSeen<HTMLSpanElement>();
   const people = [
-    { mark: { kind: "initial" as const, letter: "I" }, name: "Ida", job: "Reads the cold-frame thermometer each morning" },
+    { mark: { kind: "initial" as const, letter: "I" }, name: "Ida", job: "Keeps the seed box, and the seeds she saves" },
     { mark: { kind: "leaf" as const }, name: "Mira, 9", job: "Snail check on the balcony" },
     { mark: { kind: "bean" as const }, name: "Jules, 6", job: "Waters the windowsill" },
-    { mark: { kind: "sprout" as const }, name: "Noor, 3", job: "Waters the basil and presses the seal" },
+    { mark: { kind: "sprout" as const }, name: "Noor, 3", job: "Reads the thermometer to a grown-up, and stamps her own seal" },
   ];
   return (
     <section id="family" className={cn(section, "flex flex-wrap-reverse items-center gap-x-20 gap-y-14")}>
-      <Phone label="Noor's simple view: her sprout mark, one job, water the basil, and a large seal to press herself." className="items-center gap-[22px] pb-[26px] text-center">
-        <div className="flex justify-between self-stretch text-[15px] text-ink-soft">
-          <span>Noor&apos;s jobs</span>
-          <span>9:41</span>
-        </div>
-        <Avatar mark={{ kind: "sprout" }} size={72} />
-        <span className="font-mincho text-[30px] leading-[1.25]">Water the basil</span>
-        <span className="text-[17px] text-ink-soft">One small can. Then press the seal.</span>
-        <span ref={ref} className="grid h-[112px] w-[112px] place-items-center">
-          {seen ? <Seal kind="済" size={112} press delayMs={300} /> : null}
-        </span>
-        <span className="text-[15px] text-ink-soft">Next: snail check with Mira</span>
-      </Phone>
+      <Shot name="noor" alt="Noor's view in the app: her sprout mark, 'Hi, Noor', her jobs for today in big words, and the 済 seal she pressed herself after reading the back balcony thermometer." />
       <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-6">
-        <span {...rise(0)} className="text-[15px] tracking-[.06em] text-ink-soft">
-          Field+
-        </span>
-        <h2 {...rise(1)} className={h2}>
-          The whole family
-        </h2>
-        <p {...rise(2)} className={cn(lead, "max-w-[34em]")}>
-          Everyone gets a mark and a few small jobs. Children have a simple view with big words and a seal they press themselves. The field is shared between your phones.
+        <h2 className={h2}>The whole family</h2>
+        <p className={cn(lead, "max-w-[34em]")}>
+          Everyone gets a mark and a few small jobs. Children have a simple view with big words and a seal they press themselves. Sharing between phones comes with Field+, or with Offline at home.
         </p>
         <div className="flex flex-col border-t border-rule">
-          {people.map((p, i) => (
-            <div key={p.name} {...rise(i)} className="flex items-center gap-4 border-b border-rule py-3.5">
+          {people.map((p) => (
+            <div key={p.name} className="flex items-center gap-4 border-b border-rule py-3.5">
               <Avatar mark={p.mark} size={44} />
               <span className="flex min-w-0 flex-col leading-[1.4]">
                 <span className="font-mincho text-[19px]">{p.name}</span>
@@ -303,14 +254,12 @@ export function NotGrowingYet() {
   return (
     <section className={cn(section, "flex flex-wrap gap-x-20 gap-y-9")}>
       <div className="flex min-w-0 flex-[1_1_360px] flex-col gap-5">
-        <h2 {...rise(0)} className={h2}>
-          Nothing growing yet?
-        </h2>
-        <p {...rise(1)} className={cn(lead, "max-w-[34em]")}>
+        <h2 className={h2}>Nothing growing yet?</h2>
+        <p className={cn(lead, "max-w-[34em]")}>
           Winter is a fine time to begin. Tell it about your windowsill, balcony or garden, and it says what can start now where you live, and when the rest can. Anything that has to wait gets a reminder in the app for the day it can start.
         </p>
       </div>
-      <div {...rise(2)} className="flex min-w-0 flex-[1_1_320px] flex-col gap-4 border-t border-rule pt-6">
+      <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-4 border-t border-rule pt-6">
         <p className="body-copy">Not ready to start? Put a day in your own calendar to look again.</p>
         <label className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[17px]">
           <span>Remind me on</span>
@@ -330,86 +279,55 @@ export function NotGrowingYet() {
   );
 }
 
-/** The kitchen list (K01–K10): one family list that knows what's ready at home. Its privacy line is K01's own. */
+/**
+ * The kitchen list (K01–K10): one family list that knows what's ready at home. Told in prose, with K01's own
+ * privacy line set large beside it (no list of bold lines here).
+ */
 export function KitchenList() {
   return (
-    <section id="kitchen" className={cn(section, "flex flex-wrap gap-x-20 gap-y-9")}>
-      <div className="flex min-w-0 flex-[1_1_360px] flex-col gap-5">
-        <span {...rise(0)} className="text-[15px] tracking-[.06em] text-ink-soft">
-          Every plan
-        </span>
-        <h2 {...rise(1)} className={h2}>
-          The kitchen list
-        </h2>
-        <p {...rise(2)} className={cn(lead, "max-w-[34em]")}>
-          One shopping list for the whole family. When something on it is ready at home, it moves to &ldquo;From your field this week&rdquo;: you pick it instead of buying it.
+    <section id="kitchen" className={cn(section, "grid items-end gap-x-20 gap-y-10 md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]")}>
+      <div className="flex flex-col gap-5">
+        <h2 className={h2}>The kitchen list</h2>
+        <p className={cn(lead, "max-w-[34em]")}>
+          One shopping list for the whole family. When something on it is ready at home, it moves to &ldquo;From your field this week&rdquo;, and you pick it instead of buying it.
+        </p>
+        <p className="max-w-[34em] body-copy">
+          Give it to a child as today&apos;s job, drawn for those too young to read; when they stamp it 済, it&apos;s off the list. Lots of courgettes this week? Say so, and they leave the shop list for the week, with recipes that use them and how to freeze them. And if basil keeps going on the list, it may suggest growing your own, and which of your spaces suits it.
         </p>
       </div>
-      <ul className="m-0 flex min-w-0 flex-[1_1_420px] list-none flex-col border-t border-rule p-0">
-        {[
-          ["A child can pick it.", "Give it to a child as today's job, drawn for those too young to read. When they stamp it 済, it's off the list."],
-          ["Lots of courgettes this week?", "Say so, and they leave the shop list for the week, with recipes that use them and how to freeze them."],
-          ["Something you could grow.", "Basil on the list again and again? It may suggest growing your own, and which of your spaces suits it."],
-          ["Shared only with your family.", "Your list stays on your phones and is shared only with your family. We don't know what you buy, and no shop does either."],
-        ].map(([t, d], i) => (
-          <li key={t} {...rise(i)} className="flex flex-col gap-0.5 border-b border-rule py-4">
-            <span className="font-mincho text-[20px]">{t}</span>
-            <span className="text-[16px] text-ink-soft">{d}</span>
-          </li>
-        ))}
-      </ul>
+      <blockquote className="m-0 font-mincho text-[clamp(24px,2.4vw,30px)] leading-[1.45] text-balance">
+        Your list stays on your phones and is shared only with your family. We don&apos;t know what you buy, and no shop does either.
+      </blockquote>
     </section>
   );
 }
 
-/** The plant photo check, with the family's own AI key: kale's real 07b answer, from the curated list. */
+/** The plant photo check, with the family's own AI key; beside it, the app's real answer for kale from the curated list. */
 export function PhotoCheck() {
-  const kale = cropById("kale")!;
-  const likely = kale.problems!.find((p) => p.id === "caterpillars")!;
+  // The screenshot's words for screen readers, from the same curated kale problem the app answers with.
+  const likely = cropById("kale")!.problems!.find((p) => p.id === "caterpillars")!;
+  const alt = `The app's answer for kale with holes in its leaves: most likely ${likely.name.toLowerCase()}. ${likely.signs} Try these in order, gentlest first: ${likely.fixes.join(" ")}`;
   return (
     <section id="photo-check" className={cn(section, "flex flex-wrap items-center gap-x-20 gap-y-14")}>
       <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-6">
-        <span {...rise(0)} className="text-[15px] tracking-[.06em] text-ink-soft">
-          Every plan · Your own AI
-        </span>
-        <h2 {...rise(1)} className={h2}>
-          Something looks wrong?
-        </h2>
-        <p {...rise(2)} className={cn(lead, "max-w-[34em]")}>
-          Take a photo of the leaf. An AI model compares it with the problems we&apos;ve checked for that plant, and you get the gentlest fixes first. You bring your own key, so we run no AI and never see your photo.
+        <h2 className={h2}>Something looks wrong?</h2>
+        <p className={cn(lead, "max-w-[34em]")}>
+          Take a photo of the leaf. An AI model compares it with the problems we&apos;ve checked for that plant, and you get the gentlest fixes first. You bring your own key, so we run no AI and never see your photo. It&apos;s in every plan.
         </p>
         <ul className="m-0 flex list-none flex-col border-t border-rule p-0">
           {[
             ["It only picks from a checked list.", "The model chooses among the problems we've sourced for that plant. The words and fixes you read are ours, never the model's."],
             ["Your AI, your choice.", "A key from OpenRouter, OpenAI, Anthropic, Google Gemini or Groq, or a model on your own computer. The photo goes straight there from your phone, and the key stays on it."],
             ["No key? It still helps.", "Tap what you see, holes, yellow leaves, spots, and the same list narrows down on your phone."],
-          ].map(([t, d], i) => (
-            <li key={t} {...rise(i)} className="flex flex-col gap-0.5 border-b border-rule py-4">
+          ].map(([t, d]) => (
+            <li key={t} className="flex flex-col gap-0.5 border-b border-rule py-4">
               <span className="font-mincho text-[20px]">{t}</span>
               <span className="text-[16px] text-ink-soft">{d}</span>
             </li>
           ))}
         </ul>
       </div>
-      <Phone label={`The photo check's answer for kale: most likely ${likely.name.toLowerCase()}, with the fixes to try in order.`} className="gap-4 pb-6">
-        <span className="text-[15px] uppercase tracking-[.16em] text-ink-soft">Kale · holes in leaves</span>
-        <span className="font-mincho text-[24px] leading-[1.25]">Here&apos;s what it might be.</span>
-        <div className="flex flex-col gap-1 border-t-[5px] border-ink pt-3">
-          <span className="text-[15px] uppercase tracking-[.16em] text-ink-soft">Most likely</span>
-          <span className="font-mincho text-[22px]">{likely.name}</span>
-          <span className="text-[16px] leading-normal text-ink-soft">{likely.signs}</span>
-        </div>
-        <ol className="m-0 list-none p-0">
-          {likely.fixes.map((f, i) => (
-            <li key={f} className="flex gap-3 border-t border-rule py-3 text-[16px] leading-normal last:border-b">
-              <span aria-hidden className="w-5 font-mincho text-[20px] leading-none">
-                {["一", "二", "三"][i]}
-              </span>
-              <span>{f}</span>
-            </li>
-          ))}
-        </ol>
-      </Phone>
+      <Shot name="check" alt={alt} />
     </section>
   );
 }

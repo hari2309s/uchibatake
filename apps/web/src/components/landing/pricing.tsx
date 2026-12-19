@@ -5,7 +5,7 @@ import { useState } from "react";
 import { cn } from "@/components/ui/cn";
 import { track } from "@/lib/analytics";
 import { FAQ, PRICES, Region } from "./copy";
-import { E, h2, lead, rise, section } from "./shared";
+import { E, h2, lead, section } from "./shared";
 
 function Row({ yes = true, children }: { yes?: boolean; children: React.ReactNode }) {
   return (
@@ -48,14 +48,12 @@ export function Pricing() {
   return (
     <section id="pricing" className={cn(section, "flex flex-col gap-8")}>
       <div className="flex max-w-[40em] flex-col gap-3">
-        <h2 {...rise(0)} className={h2}>
-          Pricing
-        </h2>
-        <p {...rise(1)} className={lead}>
+        <h2 className={h2}>Pricing</h2>
+        <p className={lead}>
           Start with 14 days of Field+. Then pick what suits your household.
         </p>
       </div>
-      <div {...rise(2)} className="flex flex-wrap items-center gap-x-8 gap-y-4">
+      <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
         <div role="radiogroup" aria-label="Region" className="flex flex-wrap rounded-[3px] border border-rule">
           {(Object.keys(PRICES) as Region[]).map((r) => (
             <button key={r} type="button" role="radio" aria-checked={region === r} onClick={() => {
@@ -81,7 +79,7 @@ export function Pricing() {
         </span>
       </div>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] items-stretch gap-6">
-        <article {...rise(0)} className="flex flex-col gap-5 border border-rule bg-card px-[26px] py-7">
+        <article className="flex flex-col gap-5 border border-rule bg-card px-[26px] py-7">
           <div className="flex flex-col gap-1">
             <h3 className="font-mincho text-[26px] font-medium">Field</h3>
             <span className="text-[16px] text-ink-soft">The whole garden, on your phone</span>
@@ -99,7 +97,7 @@ export function Pricing() {
             Start with Field
           </button>
         </article>
-        <article {...rise(1)} className="relative flex flex-col gap-5 border-[1.5px] border-ink bg-card px-[26px] py-7">
+        <article className="relative flex flex-col gap-5 border-[1.5px] border-ink bg-card px-[26px] py-7">
           <div className="flex flex-col gap-1">
             <span className="font-mincho text-[16px] text-ink-soft">For families</span>
             <h3 className="font-mincho text-[26px] font-medium">Field+</h3>
@@ -117,7 +115,7 @@ export function Pricing() {
             Try Field+ free for 14 days
           </Link>
         </article>
-        <article {...rise(2)} className="flex flex-col gap-5 border border-rule bg-card px-[26px] py-7">
+        <article className="flex flex-col gap-5 border border-rule bg-card px-[26px] py-7">
           <div className="flex flex-col gap-1">
             <h3 className="font-mincho text-[26px] font-medium">Offline</h3>
             <span className="text-[16px] text-ink-soft">Pay once, keep it</span>
@@ -140,7 +138,7 @@ export function Pricing() {
           </Link>
         </article>
       </div>
-      <div {...rise(0)} className="flex flex-col gap-1.5 border-t border-rule pt-[18px]">
+      <div className="flex flex-col gap-1.5 border-t border-rule pt-[18px]">
         <p className="text-[17px]">14 days of Field+ free, no card. After that, your field stays readable on your phone.</p>
         <p id="pay-soon" className="text-[16px] text-ink-soft">
           Payments open soon; until then, Field and Offline can&apos;t be bought yet. Prices are set for each region.
@@ -155,12 +153,12 @@ export function Faq() {
   const [open, setOpen] = useState(-1);
   return (
     <section id="faq" className={cn(section, "flex flex-wrap gap-x-20 gap-y-8")}>
-      <h2 {...rise(0)} className={cn(h2, "flex-[1_1_280px]")}>
+      <h2 className={cn(h2, "flex-[1_1_280px]")}>
         Questions
       </h2>
       <div className="flex min-w-0 flex-[2_1_520px] flex-col border-t border-rule">
         {FAQ.map(([q, a], i) => (
-          <div key={q} {...rise(i)} className="border-b border-rule">
+          <div key={q} className="border-b border-rule">
             <h3 className="text-[length:inherit] font-normal">
               <button type="button" aria-expanded={open === i} aria-controls={`faq-a-${i}`} onClick={() => {
                   if (open !== i) track("faq_opened", { question: i });

@@ -141,14 +141,15 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/auth/") || url.pathname.startsWith("/ingest/")) return;
 
-  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/")) {
+  // Code, icons and the welcome page's app screenshots (public/welcome): kept once seen, so they show offline.
+  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/") || (url.pathname.startsWith("/welcome/") && req.mode !== "navigate")) {
     event.respondWith(
       caches.open(STATIC).then(async (c) => {
         const hit = await c.match(req, { ignoreSearch: true });
         if (hit) return hit;
         // Code files are named by their content, so one an earlier build kept is the same file: this
-        // build keeps its own copy (the earlier cache goes at the next update). Icons aren't, so
-        // they always come fresh.
+        // build keeps its own copy (the earlier cache goes at the next update). Icons and screenshots
+        // aren't, so each build fetches its own.
         const earlier = url.pathname.startsWith("/_next/static/") ? await keptByEarlierBuild(caches, BUILD, req) : undefined;
         if (earlier) {
           void c.put(req, earlier.clone());
