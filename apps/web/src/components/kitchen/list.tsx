@@ -2,7 +2,7 @@
 
 import { cropById, keepingTip, regionOf, sourceBy, SEASON_TABLES, seasonFor } from "@uchibatake/content";
 import { addDays, formatDay } from "@uchibatake/core/dates";
-import { COUNTED_CROPS, fieldFor, fromRecipeLine, growCard, growsWell, isOpen, listView, matchCrop, moreComing, newRows, parseList, pickedLots, plentyCount, plentyMatch, plentyNow, type FieldMatch, type GrowCard, type ListView } from "@uchibatake/core/kitchen";
+import { fieldFor, fromRecipeLine, growCard, growsWell, isOpen, listView, matchCrop, moreComing, newRows, parseList, pickedLots, plentyCount, plentyMatch, plentyNow, type FieldMatch, type GrowCard, type ListView } from "@uchibatake/core/kitchen";
 import { onSpaceWords } from "@uchibatake/core/space-words";
 import type { Household, ListItem, Member, Task } from "@uchibatake/core/types";
 import { useLiveQuery } from "dexie-react-hooks";
@@ -203,7 +203,7 @@ function Plenty({ l, mark }: { l: ListData; mark: ListItem }) {
   const moved = l.view.field.some((x) => x.item.crop_id === crop.id);
   // "About six are ready …, with more coming." The count is the family's own word, asked only for crops
   // picked one by one; "more coming" only where the crop's sources say picking brings more, in its season.
-  const counted = COUNTED_CROPS.has(crop.id);
+  const counted = !!crop.countedOneByOne;
   const count = counted ? plentyCount(l.items, crop.id, l.today) : null;
   const more = moreComing(crop.id, l.plantings, l.spaces, l.today, l.place);
   const ready = `${count ? `About ${numberWord(count)} are ready` : "Ready"} ${onSpace(match.space)}${more ? ", with more coming" : ""}.`;

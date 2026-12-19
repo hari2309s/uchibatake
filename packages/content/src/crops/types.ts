@@ -99,6 +99,12 @@ export interface Crop {
    * months". "Pick often" alone isn't enough. Unset, we don't say "with more coming" (K05).
    */
   keepsCropping?: true;
+  /**
+   * When there's lots, a family counts it one by one ("About six are ready"): fruiting crops (courgettes,
+   * tomatoes…), cobs, and the big napa cabbage and daikon. Unset for leaves, pods, herbs, and heads and
+   * roots cut or pulled a few at a time: we don't ask how many, and say only "Ready" (K05).
+   */
+  countedOneByOne?: true;
   howTo?: HowTo[];
   problems?: Problem[];
   /** Where the facts come from. A crop with no sources carries no growing facts. */
