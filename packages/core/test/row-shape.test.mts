@@ -37,6 +37,12 @@ test("row shape: optional fields (added later) may be absent; nullable ones may 
   const asked = { ...env, kind: "asked", name: "Courgette", qty: "lots", crop_id: "courgette", added_by: null, added_on: "2026-08-20", bought_at: null, picked_on: null, cleared_at: null, buy_until: null, recipe_id: null, task_id: null };
   assert.equal(misfit("list_items", asked), null);
   assert.equal(misfit("list_items", { ...asked, kind: "wondered" }), "kind doesn't fit");
+  // K10: the job's stamp an item last followed; items from before it have none.
+  const item = { ...env, kind: "item", name: "Chives", qty: null, crop_id: "chives", added_by: null, added_on: "2026-12-18", bought_at: null, picked_on: null, cleared_at: null, buy_until: null, recipe_id: null, task_id: "t1" };
+  assert.equal(misfit("list_items", item), null);
+  assert.equal(misfit("list_items", { ...item, job_seen: null }), null);
+  assert.equal(misfit("list_items", { ...item, job_seen: 1765000000000 }), null);
+  assert.equal(misfit("list_items", { ...item, job_seen: "yes" }), "job_seen doesn't fit");
 });
 
 test("row shape: a deleted row only needs its envelope (it's never shown)", () => {

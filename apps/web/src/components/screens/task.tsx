@@ -10,7 +10,8 @@ import { useMembers, usePlantings, useSettings, useSpace, useTask } from "@/lib/
 import { inUnits } from "@uchibatake/core/forecast";
 import { meOf } from "@/lib/data/me";
 import { useData } from "@/lib/data/provider";
-import { completeTask, reopenTask, skipTask, snoozeTask } from "@/lib/data/repo";
+import { skipTask, snoozeTask } from "@/lib/data/repo";
+import { completeJob, reopenJob } from "@/lib/data/list";
 import { addDays } from "@uchibatake/core/dates";
 import { useToday } from "@/lib/use-today";
 import { listWords } from "@uchibatake/core/words";
@@ -66,14 +67,19 @@ export function TaskDetail({ id }: { id: string }) {
             </>
           ) : null}
         </div>
-        <Button onClick={() => void (task.done_at ? reopenTask(db, task.id) : completeTask(db, task.id, me))}>{task.done_at ? "Undo" : "Done"}</Button>
+        <Button onClick={() => void (task.done_at ? reopenJob(db, task.id, today) : completeJob(db, task.id, me, today))}>{task.done_at ? "Undo" : "Done"}</Button>
         {task.done_at ? null : (
           <div className="grid grid-cols-3 border-t border-rule pt-1">
             <button
               type="button"
               className="tap min-h-12 text-[15px] leading-[1.3] text-ink-soft"
               onClick={async () => {
-                await completeTask(db, task.id, me);
+                // completeJob settles the kitchen list itself; a failed save keeps the page here.
+                try {
+                  await completeJob(db, task.id, me, today);
+                } catch {
+                  return;
+                }
                 leave();
               }}
             >

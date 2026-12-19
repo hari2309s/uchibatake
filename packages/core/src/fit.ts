@@ -1,12 +1,12 @@
 import { inWindows, windowsFor, type Place, type Crop } from "@uchibatake/content";
 import type { Facing, Space } from "./types.ts";
 import { startsNow } from "./plan.ts";
-import { FACING_WORDS } from "./space-words.ts";
+import { FACING_WORDS, SUN_WORDS } from "./space-words.ts";
 
 /*
  * How well a crop fits a space, in plain words, from the crop data only:
  * indoors or out, whether the sources say it suits a container (and how
- * deep), and whether it can start there now.
+ * deep), whether it can start there now, and the spot's light (lightSuits).
  */
 
 export interface Fit {
@@ -19,6 +19,20 @@ export interface Fit {
 const INDOOR = (s: Space) => s.type === "windowsill" || s.type === "rack";
 
 export function fitFor(crop: Crop, space: Space, md: string, place: Place | null): Fit {
+  const fit = placeFit(crop, space, md, place);
+  // A spot the family said is too dark for it: possible at best, and the reason says why (in K04's words),
+  // with the pot it needs, if any.
+  if (fit.score > 0 && tooDark(crop, space) && crop.sun && space.sun) {
+    const light = `${SUN_NEED_WORDS[crop.sun]} suits ${crop.name.toLowerCase()}, and that spot gets ${SUN_WORDS[space.sun].toLowerCase()}.`;
+    return { space, score: 1, reason: space.type === "balcony" ? `${light} ${fit.reason}` : light };
+  }
+  return fit;
+}
+
+/** A spot the family said gets too little sun for this crop (lightSuits). */
+export const tooDark = (crop: Pick<Crop, "sun">, space: Pick<Space, "sun"> & { rack?: Space["rack"] }): boolean => lightSuits(crop, space) === false;
+
+function placeFit(crop: Crop, space: Space, md: string, place: Place | null): Fit {
   const name = crop.name.toLowerCase();
   const asPlanSpace = { key: space.id, type: space.type, name: space.name };
   const now = place ? startsNow(crop, asPlanSpace, md, place) : null;
@@ -54,9 +68,14 @@ export function lightSuits(crop: Pick<Crop, "sun">, space: Pick<Space, "sun"> & 
   return crop.sun === "part" ? null : true;
 }
 
-/** Spaces ranked for a crop: best first, the ones that don't suit last (shown greyed, with the reason). */
+/**
+ * Spaces ranked for a crop: best first, the ones that don't suit last (shown greyed, with the reason).
+ * Alike otherwise, one whose light the family said suits it (or a rack with a grow light) first, then
+ * one whose light isn't known, then one they said is too dark.
+ */
 export function rankSpaces(crop: Crop, spaces: Space[], md: string, place: Place | null): Fit[] {
-  return spaces.map((s) => fitFor(crop, s, md, place)).sort((a, b) => b.score - a.score || a.space.sort - b.space.sort);
+  const light = (s: Space) => (s.rack && s.rack.light !== "no" ? 2 : { true: 2, null: 1, false: 0 }[String(lightSuits(crop, s)) as "true" | "null" | "false"]);
+  return spaces.map((s) => fitFor(crop, s, md, place)).sort((a, b) => b.score - a.score || light(b.space) - light(a.space) || a.space.sort - b.space.sort);
 }
 
 /** Is this crop's starting season open now (anywhere)? */

@@ -20,7 +20,7 @@ import { Hitokoto, Mottainai } from "@/components/ui/notes";
 import { Sheet } from "@/components/ui/sheet";
 import { StatusNote } from "@/components/ui/status-note";
 import { useHarvests, useHousehold, useListItems, useListLocked, useMembers, useMeta, useMetaOrNull, usePlantings, useSettings, useSpaces } from "@/lib/data/hooks";
-import { addToList, doneShopping, endPlenty, giveToChild, keepBuying, markPlenty, noteAsked, notForUs, pickedInstead, remindToGrow, removeItem, setBought, setPlentyCount, settleChildJobs } from "@/lib/data/list";
+import { addToList, doneShopping, endPlenty, followsJob, giveToChild, keepBuying, markPlenty, noteAsked, notForUs, pickedInstead, remindToGrow, removeItem, setBought, setPlentyCount, settleChildJobs } from "@/lib/data/list";
 import { meOf } from "@/lib/data/me";
 import { live } from "@/lib/data/repo";
 import { useData } from "@/lib/data/provider";
@@ -132,6 +132,19 @@ function useChildJobs(items: ListItem[] | undefined): Map<string, Task> {
       [db, ids],
       NO_JOBS
     ) ?? NO_JOBS
+  );
+}
+
+/** When any job linked to an unbought item changes (済, or taken back on another phone): settle follows it (K10). */
+function useJobStamps(items: ListItem[] | undefined, today: string | undefined): string {
+  const { db } = useData();
+  const ids = today ? [...new Set((items ?? []).filter((i) => followsJob(i, today)).map((i) => i.task_id!))].join() : "";
+  return (
+    useLiveQuery(
+      async () => (ids ? (await db.tasks.bulkGet(ids.split(","))).map((t) => (t ? `${t.id}:${t.updated_at}` : "")).join() : ""),
+      [db, ids],
+      ""
+    ) ?? ""
   );
 }
 
@@ -464,10 +477,11 @@ export function KitchenList() {
   const [giving, setGiving] = useState<{ item: ListItem; match: FieldMatch } | null>(null);
   const adding = useRef(false);
   const jobs = useChildJobs(l?.items);
-  // A child stamped their picking job 済 (perhaps on another phone): its item is picked (K10).
+  const stamps = useJobStamps(l?.items, l?.today);
+  // A child stamped their picking job 済, or it was taken back (perhaps on another phone): its item follows (K10).
   useEffect(() => {
     if (l?.today) void settleChildJobs(db, l.today).catch(() => undefined);
-  }, [db, l?.items, l?.today, jobs]);
+  }, [db, l?.items, l?.today, jobs, stamps]);
   if (!l) return <PageLoader back={{ href: "/", label: "Home" }} />;
   const { view, household, today, members, who } = l;
   const me = meOf(members, session);
