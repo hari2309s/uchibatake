@@ -32,6 +32,13 @@ test("notes: the closed-app note: frost leads (the notice, else the forecast), e
   assert.deepEqual(closedAppNote({ ...base, lowTonight: -1 }), { title: "Frost tonight", body: "Down to −1°. One small thing: water the windowsill.", url: "/" });
   assert.equal(closedAppNote({ ...base, lowTonight: 2 }).title, "Today in the field", "above freezing: no frost line");
   assert.equal(closedAppNote({ ...base, notices: [frost()], frostWarnings: false }).title, "Today in the field", "frost warnings off");
+  // The forecast read just now calls off a frost notice made from an earlier one; it can also deepen it.
+  assert.equal(closedAppNote({ ...base, notices: [frost()], lowTonight: 3 }).title, "Today in the field", "the frost is off");
+  assert.deepEqual(closedAppNote({ ...base, notices: [frost()], lowTonight: -4 }), { title: "Frost tonight", body: "Down to −4°. One small thing: water the windowsill.", url: "/notice/weather:frost:2026-12-06" });
+  // Called off, its fleece job isn't counted; a notice the rules didn't make (the demo's) keeps its own low.
+  const fleece = task("f", { title: "Put the fleece by the door", rule_key: "weather:fleece:2026-12-06" });
+  assert.equal(closedAppNote({ ...base, tasks: [base.tasks[0], fleece], notices: [frost()], lowTonight: 3 }).body, "One small thing: water the windowsill.");
+  assert.equal(closedAppNote({ ...base, notices: [frost({ id: "demo-notice-frost" })], lowTonight: 3 }).title, "Frost tonight");
   assert.equal(closedAppNote({ ...base, tasks: [] }).body, "Nothing to do today. The field is resting.");
 });
 

@@ -5,6 +5,7 @@ import { getMeta, setMeta, type FieldDB } from "./data/db";
 import { weatherWords } from "@uchibatake/core/climate";
 import { roughArea } from "@uchibatake/core/place";
 import type { Forecast } from "@uchibatake/core/forecast";
+import { FORECAST_KEY } from "@/sw/shared";
 
 /*
  * The forecast for the household's rough area (Open-Meteo, no key): now, and
@@ -13,7 +14,7 @@ import type { Forecast } from "@uchibatake/core/forecast";
  * time ("Last forecast: this morning, 7:10").
  */
 
-const KEY = "forecast";
+const KEY = FORECAST_KEY;
 const FRESH_MS = 30 * 60_000;
 
 export async function fetchForecast(lat: number, lon: number, signal?: AbortSignal): Promise<Forecast> {

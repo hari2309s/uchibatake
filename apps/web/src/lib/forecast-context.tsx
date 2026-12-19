@@ -2,7 +2,9 @@
 
 import { createContext, useContext, useEffect, useMemo } from "react";
 import { getMeta, setMeta } from "./data/db";
-import { useHousehold } from "./data/hooks";
+import { useHousehold, useNoticesOn, useTasksForDay } from "./data/hooks";
+import type { Notice, Task } from "@uchibatake/core/types";
+import { noticeStands, taskStands } from "@uchibatake/core/weather";
 import { useData } from "./data/provider";
 import { useForecast, type ForecastState } from "./forecast";
 import { useToday } from "./use-today";
@@ -12,6 +14,23 @@ import { applyFishDay } from "./fish-day";
 const Ctx = createContext<ForecastState>({ forecast: null, offline: false, failed: false, retry: () => {} });
 
 export const useForecastState = () => useContext(Ctx);
+
+/**
+ * Today's notice worth showing: the first one the newest forecast still says (core/weather noticeStands), so
+ * a frost called off never sits beside "No frost this week", and a heavy-rain notice still standing shows.
+ */
+export function useStandingNotice(day: string | null | undefined): Notice | null | undefined {
+  const notices = useNoticesOn(day);
+  const { forecast } = useForecastState();
+  return useMemo(() => (notices ? (notices.find((n) => noticeStands(n, forecast)) ?? null) : undefined), [notices, forecast]);
+}
+
+/** A day's jobs, without a fleece job for a frost the newest forecast has called off (core/weather taskStands). */
+export function useStandingTasks(day: string): Task[] | undefined {
+  const tasks = useTasksForDay(day);
+  const { forecast } = useForecastState();
+  return useMemo(() => tasks?.filter((t) => taskStands(t, forecast)), [tasks, forecast]);
+}
 
 /** One forecast for the whole app, and the rules applied to the field once per new forecast. */
 export function ForecastProvider({ children }: { children: React.ReactNode }) {

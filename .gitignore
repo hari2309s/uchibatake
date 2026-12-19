@@ -12,6 +12,8 @@ test-results
 *_PROMPT.md
 *.zip
 design_export/
+# The owner's own list of things still to fix
+FIX_LIST.md
 
 # The service worker is built from apps/web/src/sw/sw.ts (scripts/build-sw.mjs).
 apps/web/public/sw.js

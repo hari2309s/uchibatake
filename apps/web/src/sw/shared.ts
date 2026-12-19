@@ -12,6 +12,8 @@ export const META_STORE = "meta";
 export const SETTINGS_KEY = "settings";
 /** Which notes were sent which day ({ daily: "YYYY-MM-DD", frost: …, "rem:<id>": … }). */
 export const NOTES_SENT_KEY = "notesSent";
+/** The last forecast, kept on the phone (lib/forecast.ts), for what reads it outside a screen. */
+export const FORECAST_KEY = "forecast";
 
 /** The field's stores the closed-app note reads (Dexie table names in lib/data/db.ts). */
 export const TASKS_STORE = "tasks";
