@@ -28,6 +28,7 @@ on your phone; nothing needs an account to work. We run no AI: the plant photo c
 ![BYOK](https://img.shields.io/badge/AI-bring_your_own_key-F55036)
 
 ![Curated content](https://img.shields.io/badge/Crops-RHS_·_UNH_·_Johnny's-5A544C)
+![Freezing tips](https://img.shields.io/badge/Freezing-NCHFP-5A544C)
 ![Regions](https://img.shields.io/badge/For-EU_·_UK_·_Japan-1F1C19)
 ![72 microseasons](https://img.shields.io/badge/七十二候-72_microseasons-1F1C19)
 
@@ -83,6 +84,16 @@ on your phone; nothing needs an account to work. We run no AI: the plant photo c
 - **For the table** — 30 family recipes (Dutch, British, Japanese, Korean and more), so nearly every crop
   reaches the table: what's ready now, what's ready soon, dishes from where you live first, what children can
   help with, and notes for vegetarian, vegan and gluten-free families.
+- **Kitchen list** — one shopping list for the family, typed in plain words or added from a recipe (with undo).
+  What's ready at home moves to "From your field this week", to pick instead of buy (or keep buying it this
+  week). Give an item to a child as today's picking job, drawn for those too young to read, with a second job to
+  carry the colander to whoever asked; their 済 takes it off the list, and undoing that 済 on any screen or
+  phone puts it back. "We have lots of these" (from a plant's page, or asked when the harvest log shows a big
+  week) takes a crop off the shop list for the week, with a count for crops picked one by one, "with more
+  coming" where its sources say picking brings more, recipes, and a sourced freezing tip (NCHFP). Something
+  bought again and again may come back as "Something you could grow": where in your spaces it would do well
+  (its sun and pot size against that spot's light) and when it can start. Answers like "Not this week" and
+  "Not for us" count for every family phone. The list is locked with the family's key before it's shared.
 - **Journal** — pages with photos and seals (済 収 種 芽), the seed box, and "Our year in the field" with a share
   card drawn on the phone.
 - **Photos** — on journal pages and harvests, in matted frames on the page and the plant; shrunk and kept on
@@ -250,6 +261,10 @@ Vercel: set the root directory to `apps/web`, add the two `NEXT_PUBLIC_SUPABASE_
   if you turn on sharing (or invite someone) is it copied to Supabase, readable only by your family (row level
   security); photos and the street address are never uploaded. Deleting your account removes the shared copy
   when no one else is in it.
+- The kitchen list goes further: each row is locked on the phone with the family's key before it's shared, and
+  the server refuses any row that isn't, so we can't read it. The key travels after the `#` of an invite link
+  (never sent to a server) or from one family phone's screen to another's camera. A child's picking job names
+  only the catalogue crop, a count and where it grows, never what the family typed.
 - Your location is rounded to about a kilometre before it's used: to name your neighbourhood (OpenStreetMap),
   fetch the weather and your climate history (Open-Meteo). It isn't stored on any server unless you share your
   field (then the rough area goes with it, for the family's weather).
@@ -269,17 +284,19 @@ apps/web/              Next.js app (App Router)
   src/app/             routes: (app)/ screens, sign-in, start/ onboarding, auth/callback, api/ (licence, push
                        tick), dev/kit and dev/data
   src/components/ui/   Washi & Sumi primitives (ensō, seals, notices, sheet, step view…)
-  src/components/      screens, onboarding, auth; grow/ (microclimates), sensors/, fish/, family/ (phone to
-                       phone), landing/ (copy.ts: prices, FAQ)
+  src/components/      screens, onboarding, auth; grow/ (microclimates), sensors/, fish/, kitchen/ (the
+                       kitchen list), family/ (phone to phone), landing/ (copy.ts: prices, FAQ)
   src/sw/              the service worker (TypeScript; built into public/sw.js) and what it shares with the app
   src/security-headers.ts  the content security policy and other headers (next.config.ts)
   src/routes.ts        the address table: which page serves /plants/<id>, for next.config and the worker
   src/lib/             the app's side: data layer (Dexie repo, hooks, provider, sync), fetching (weather,
                        climate, places), sensors' connections, licence, analytics
 packages/content/      curated, sourced content: crops (RHS, UNH, Johnny's, Sakata) and their timing engine,
-                       shelter (RHS), fish (FAO, RHS, RSPCA), recipes, the 72 microseasons, local seasons
+                       shelter (RHS), fish (FAO, RHS, RSPCA), recipes, freezing tips (NCHFP), the 72
+                       microseasons, local seasons
 packages/core/        the rules as plain functions (no React, database, network or browser): planting
-                       windows, growth, microclimates, weather rules, sensors in words, fish care, today's jobs, dates
+                       windows, growth, microclimates, weather rules, sensors in words, fish care, the kitchen
+                       list, today's jobs, dates
 packages/licence/      the Offline licence: signed keys and phone activations (Ed25519), checked with no server
 packages/plans/        what each plan (trial, Field, Field+, Offline) includes, and what it may reach online
 supabase/migrations/   sharing between phones (tables, row level security, invites, family roles, account
