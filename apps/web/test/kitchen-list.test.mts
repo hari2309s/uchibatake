@@ -3,7 +3,7 @@ import { assert, test } from "./t.mts";
 import { FieldDB } from "../src/lib/data/db.ts";
 import { completeTask, endPlanting, live, reopenTask, skipTask, snoozeTask } from "../src/lib/data/repo.ts";
 import { planting } from "./make.mts";
-import { addToList, doneShopping, endPlenty, ensureListKey, giveToChild, keepBuying, markPlenty, notForUs, pickedInstead, remindToGrow, removeItem, setBought, setPlentyCount, settleChildJobs, undoAdd, unsettleChildJob } from "../src/lib/data/list.ts";
+import { addToList, completeJob, doneShopping, endPlenty, ensureListKey, giveToChild, keepBuying, markPlenty, notForUs, pickedInstead, remindToGrow, removeItem, reopenJob, setBought, setPlentyCount, settleChildJobs, undoAdd } from "../src/lib/data/list.ts";
 import { carryJobId, growCard, listView, parseList, pickJob, pickJobIdOf, plentyCount, plentyNow } from "@uchibatake/core/kitchen";
 import { tasksForDay } from "@uchibatake/core/queries";
 import type { Member, Space } from "@uchibatake/core/types";
@@ -126,11 +126,11 @@ test("kitchen list: a field item becomes a child's job, and their 済 picks it o
   const after = await db.list_items.get(chives.id);
   assert.equal(after?.picked_on, TODAY);
   assert.ok(after?.cleared_at, "off the list");
-  // Carried, then the picking pressed again by mistake: back on the list, and nothing carried.
+  // Carried, then the picking taken back (by the child, or a grown-up on Today, Family or the job's
+  // page: every screen undoes with reopenJob): back on the list, and nothing carried.
   await completeTask(db, carryJobId(task.id), "m-jules");
-  await reopenTask(db, task.id);
-  await unsettleChildJob(db, task.id);
-  assert.equal((await db.list_items.get(chives.id))?.cleared_at, null);
+  await reopenJob(db, task.id);
+  assert.deepEqual([(await db.list_items.get(chives.id))?.cleared_at, (await db.list_items.get(chives.id))?.picked_on], [null, null]);
   assert.equal((await db.tasks.get(carryJobId(task.id)))?.done_at, null, "the carrying's 済 goes with the picking's");
   // Taken off the list another way: the child's jobs go too.
   await removeItem(db, chives.id);
@@ -202,6 +202,100 @@ test("kitchen list: a stamped carrying is only taken back with the picking's own
   assert.ok((await db.tasks.get(carry))?.skipped_at);
   await completeTask(db, task.id, "m-sam");
   assert.equal((await db.tasks.get(carry))?.skipped_at, null);
+});
+
+test("kitchen list: items follow their child's job both ways, from any screen or phone (K10)", async () => {
+  const db = field();
+  await db.households.put({ id: "h", household_id: "h", created_at: 0, updated_at: 0, deleted_at: null, dirty: 0 } as never);
+  const match = { planting: planting("p-chives", { crop_id: "chives", space_id: undefined }), space: null, readyInDays: 0 };
+  const jules = { id: "m-jules", name: "Jules", kind: "child" } as Member;
+  const ida = { id: "m-ida", name: "Ida", kind: "adult" } as Member;
+  const [chives] = await addToList(db, "h", parseList("chives"), "m-sam", TODAY);
+  const task = (await giveToChild(db, chives, match, jules, ida, TODAY))!;
+  // Done on any screen: picked off the list at once.
+  await completeJob(db, task.id, "m-sam", TODAY);
+  assert.equal((await db.list_items.get(chives.id))?.picked_on, TODAY);
+  // A phone that has the picked item but an older copy of the job (sync brought the list first):
+  // never puts it back.
+  const done = (await db.tasks.get(task.id))!;
+  await db.tasks.put({ ...done, done_at: null, done_by: null, updated_at: done.updated_at - 10_000 });
+  await settleChildJobs(db, TODAY);
+  assert.equal((await db.list_items.get(chives.id))?.picked_on, TODAY, "an older job copy doesn't undo a pick");
+  await db.tasks.put(done);
+  // Taken back on a phone without the list's key (only the job changes there): the next phone that
+  // settles puts the item back.
+  await reopenTask(db, task.id);
+  await settleChildJobs(db, TODAY);
+  assert.deepEqual([(await db.list_items.get(chives.id))?.picked_on, (await db.list_items.get(chives.id))?.cleared_at], [null, null]);
+  // Undoing the carrying, or a skip, leaves the item as it is.
+  await completeJob(db, carryJobId(task.id), "m-jules", TODAY);
+  await reopenJob(db, carryJobId(task.id));
+  assert.equal((await db.list_items.get(chives.id))?.cleared_at, null, "carrying isn't picking");
+  await skipTask(db, task.id);
+  await reopenJob(db, task.id);
+  assert.equal((await db.list_items.get(chives.id))?.cleared_at, null, "a skip undone: still on the list");
+});
+
+test("kitchen list: dealt with another way after the child's 済, an item no longer follows that job (K10)", async () => {
+  const db = field();
+  await db.households.put({ id: "h", household_id: "h", created_at: 0, updated_at: 0, deleted_at: null, dirty: 0 } as never);
+  const match = { planting: planting("p-chives", { crop_id: "chives", space_id: undefined }), space: null, readyInDays: 0 };
+  const [chives] = await addToList(db, "h", parseList("chives"), "m-sam", TODAY);
+  const task = (await giveToChild(db, chives, match, { id: "m-jules", name: "Jules", kind: "child" } as Member, null, TODAY))!;
+  // Stamped on the child's phone, not settled here yet; a grown-up picks it instead (収).
+  await completeTask(db, task.id, "m-jules");
+  await pickedInstead(db, chives.id, TODAY);
+  assert.equal((await db.list_items.get(chives.id))?.task_id, null);
+  // The child's 済 taken back later: the chives stay picked.
+  await reopenJob(db, task.id);
+  await settleChildJobs(db, TODAY);
+  assert.equal((await db.list_items.get(chives.id))?.picked_on, TODAY);
+  // Picked instead while the job was still open: the job goes and the link with it, so a stale
+  // copy of the job stamped later on a child's phone never moves the item either.
+  const [parsley] = await addToList(db, "h", parseList("parsley"), "m-sam", TODAY);
+  const p2 = (await giveToChild(db, parsley, { ...match, planting: planting("p-parsley", { crop_id: "parsley", space_id: undefined }) }, { id: "m-jules", name: "Jules", kind: "child" } as Member, null, TODAY))!;
+  await pickedInstead(db, parsley.id, TODAY);
+  assert.deepEqual([(await db.list_items.get(parsley.id))?.task_id, !!(await db.tasks.get(p2.id))?.deleted_at], [null, true]);
+});
+
+test("kitchen list: ticked into the bag after the child's 済, then back out: the 済 still picks it (K10)", async () => {
+  const db = field();
+  await db.households.put({ id: "h", household_id: "h", created_at: 0, updated_at: 0, deleted_at: null, dirty: 0 } as never);
+  const match = { planting: planting("p-chives", { crop_id: "chives", space_id: undefined }), space: null, readyInDays: 0 };
+  const [chives] = await addToList(db, "h", parseList("chives"), "m-sam", TODAY);
+  const task = (await giveToChild(db, chives, match, { id: "m-jules", name: "Jules", kind: "child" } as Member, null, TODAY))!;
+  await completeTask(db, task.id, "m-jules");
+  await setBought(db, chives.id, true);
+  await settleChildJobs(db, TODAY);
+  assert.equal((await db.list_items.get(chives.id))?.picked_on, null, "in the bag: never moved");
+  await setBought(db, chives.id, false);
+  await settleChildJobs(db, TODAY);
+  assert.equal((await db.list_items.get(chives.id))?.picked_on, TODAY, "back out: the child picked it");
+
+  // The list reached this phone before the job: bagged, the item keeps the job it can't see yet.
+  const [mint] = await addToList(db, "h", parseList("mint"), "m-sam", TODAY);
+  const mintJob = (await giveToChild(db, mint, { ...match, planting: planting("p-mint", { crop_id: "mint", space_id: undefined }) }, { id: "m-jules", name: "Jules", kind: "child" } as Member, null, TODAY))!;
+  const stamped = (await db.tasks.get(mintJob.id))!;
+  await db.tasks.delete(mintJob.id);
+  await setBought(db, mint.id, true);
+  assert.equal((await db.list_items.get(mint.id))?.task_id, mintJob.id, "still linked");
+  await db.tasks.put({ ...stamped, done_at: Date.now(), done_by: "m-jules", updated_at: stamped.updated_at + 1 });
+  await setBought(db, mint.id, false);
+  await settleChildJobs(db, TODAY);
+  assert.equal((await db.list_items.get(mint.id))?.picked_on, TODAY, "the 済 arrives: picked");
+});
+
+test("kitchen list: a settle asked for mid-run runs once more, so a job arriving meanwhile is followed (K10)", async () => {
+  const db = field();
+  await db.households.put({ id: "h", household_id: "h", created_at: 0, updated_at: 0, deleted_at: null, dirty: 0 } as never);
+  const match = { planting: planting("p-chives", { crop_id: "chives", space_id: undefined }), space: null, readyInDays: 0 };
+  const [chives] = await addToList(db, "h", parseList("chives"), "m-sam", TODAY);
+  const task = (await giveToChild(db, chives, match, { id: "m-jules", name: "Jules", kind: "child" } as Member, null, TODAY))!;
+  const first = settleChildJobs(db, TODAY);
+  await completeTask(db, task.id, "m-jules");
+  const second = settleChildJobs(db, TODAY);
+  await Promise.all([first, second]);
+  assert.equal((await db.list_items.get(chives.id))?.picked_on, TODAY);
 });
 
 test("kitchen list: once picked, the carrying stays when the item goes another way (K10)", async () => {

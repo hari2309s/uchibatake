@@ -8,8 +8,7 @@ import { useMembers, useSettings, useTasksById, useTasksForDay } from "@/lib/dat
 import { cropById } from "@uchibatake/content";
 import { inUnits } from "@uchibatake/core/forecast";
 import { useData } from "@/lib/data/provider";
-import { completeTask, reopenTask } from "@/lib/data/repo";
-import { settleChildJobs, unsettleChildJob } from "@/lib/data/list";
+import { completeJob, reopenJob } from "@/lib/data/list";
 import { Colander, CountDots, CountStems } from "@/components/kitchen/drawings";
 import { useToday } from "@/lib/use-today";
 import { capitalise, numberWord } from "@uchibatake/core/words";
@@ -104,7 +103,7 @@ export function KidJobs({ memberId }: { memberId: string }) {
                   )}
                 </div>
               <label className="tap flex h-24 w-24 flex-none cursor-pointer items-center justify-center rounded-[6px] border-[2.5px] border-dashed border-ink has-[:checked]:border-transparent has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-4 has-[:focus-visible]:outline-ink">
-                <input type="checkbox" className="sr-only" aria-label={`${t.title}: done`} checked={!!t.done_at} onChange={() => void (t.done_at ? reopenTask(db, t.id).then(() => unsettleChildJob(db, t.id)) : completeTask(db, t.id, me.id).then(() => settleChildJobs(db, today))).catch(() => undefined)} />
+                <input type="checkbox" className="sr-only" aria-label={`${t.title}: done`} checked={!!t.done_at} onChange={() => void (t.done_at ? reopenJob(db, t.id, today) : completeJob(db, t.id, me.id, today)).catch(() => undefined)} />
                 {t.done_at ? <Seal kind="済" size={88} press /> : null}
               </label>
             </li>
