@@ -7,7 +7,7 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
   // Counted only for a family who said yes to usage counts, with the error's type alone. Loaded only
   // now, so this screen still shows if what failed was loading code.
   useEffect(() => {
-    import("@/lib/analytics").then((a) => a.reportError(error, false)).catch(() => undefined);
+    import("@/lib/analytics").then((a) => a.reportError(error, "screen")).catch(() => undefined);
   }, [error]);
   return <Problem onRetry={reset} />;
 }
