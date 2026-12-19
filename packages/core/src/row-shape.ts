@@ -243,6 +243,7 @@ const list_items: Shape<ListItem> = {
   buy_until: "string?",
   recipe_id: "string?",
   task_id: "string?",
+  job_seen: opt("number?"),
 };
 
 type AnySpec = Kind | `${Kind}?` | readonly (string | null)[];

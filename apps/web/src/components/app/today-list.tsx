@@ -7,7 +7,7 @@ import { useMembers, useSettings, useTasksForDay } from "@/lib/data/hooks";
 import { inUnits } from "@uchibatake/core/forecast";
 import { meOf } from "@/lib/data/me";
 import { useData } from "@/lib/data/provider";
-import { completeTask, reopenTask } from "@/lib/data/repo";
+import { completeJob, reopenJob } from "@/lib/data/list";
 import type { Task } from "@uchibatake/core/types";
 import { listWords } from "@uchibatake/core/words";
 
@@ -17,7 +17,7 @@ function Row({ t, me, i }: { t: Task; me: string | null; i: number }) {
   return (
     <li className="rise flex min-h-[72px] items-center gap-4 border-b border-rule last:border-b-0" style={{ "--i": i } as React.CSSProperties}>
       <label className="tap flex h-11 w-11 flex-none cursor-pointer items-center justify-center has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink">
-        <input type="checkbox" className="sr-only" aria-label={t.title} checked={!!t.done_at} onChange={() => void (t.done_at ? reopenTask(db, t.id) : completeTask(db, t.id, me))} />
+        <input type="checkbox" className="sr-only" aria-label={t.title} checked={!!t.done_at} onChange={() => void (t.done_at ? reopenJob(db, t.id) : completeJob(db, t.id, me))} />
         {t.done_at ? <Seal kind="済" press /> : <span aria-hidden className="pop h-[26px] w-[26px] rounded-full border-[1.5px] border-ink" />}
       </label>
       <Link href={`/today/${t.id}`} className="tap flex min-w-0 flex-1 flex-col gap-[3px] py-2">

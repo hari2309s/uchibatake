@@ -11,7 +11,7 @@ import { Seal } from "@/components/ui/seal";
 import { useHarvests, useMembers } from "@/lib/data/hooks";
 import { canManageFamily, meOf } from "@/lib/data/me";
 import { useData } from "@/lib/data/provider";
-import { completeTask, reopenTask } from "@/lib/data/repo";
+import { completeJob, reopenJob } from "@/lib/data/list";
 import type { Member } from "@uchibatake/core/types";
 import { addDays, formatDay, isoDate, parseIsoDate } from "@uchibatake/core/dates";
 import { useToday } from "@/lib/use-today";
@@ -123,7 +123,7 @@ export function Family() {
             {jobs.map((t) => (
               <li key={t.id} className="border-b border-rule last:border-b-0">
                 <label className="flex min-h-[72px] cursor-pointer items-center gap-3.5 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ink">
-                  <input type="checkbox" className="sr-only" checked={!!t.done_at} onChange={() => void (t.done_at ? reopenTask(db, t.id) : completeTask(db, t.id, me))} />
+                  <input type="checkbox" className="sr-only" checked={!!t.done_at} onChange={() => void (t.done_at ? reopenJob(db, t.id) : completeJob(db, t.id, me))} />
                   <span className="flex h-11 w-11 flex-none items-center justify-center">{t.done_at ? <Seal kind="済" press /> : <span aria-hidden className="h-[26px] w-[26px] rounded-full border-[1.5px] border-ink" />}</span>
                   <span className="flex flex-col gap-[3px]">
                     <span className={t.done_at ? "text-[17px] font-medium text-ink-soft" : "text-[17px] font-medium"}>{t.title}</span>

@@ -3,7 +3,8 @@ import { carryJobId, fromRecipeLine, growCard, growsWell, listView, matchCrop, m
 import type { Harvest, ListItem } from "../src/types.ts";
 import { addDays } from "../src/dates.ts";
 import { planting, space } from "./make.mts";
-import { lightSuits } from "../src/fit.ts";
+import { fitFor, lightSuits, rankSpaces } from "../src/fit.ts";
+import { suitedCrops } from "../src/microclimate.ts";
 import { cropById, CROPS } from "@uchibatake/content";
 
 const row = (id: string) => ({ id, household_id: "h", created_at: 0, updated_at: 0, deleted_at: null, dirty: 0 as const });
@@ -194,6 +195,27 @@ test("kitchen: where it grows well, said only from what's known (K04)", () => {
   assert.equal(lightSuits({ sun: undefined }, { sun: "full" }), null);
   // Under a grow light: nothing said about the window.
   assert.equal(growsWell(chives, space("r", { type: "rack", sun: "part", rack: { light: "yes", medium: "soil" } as never })), "A pot 20 cm deep is big enough.");
+});
+
+test("fit: a spot's light counts where a crop is offered a home", () => {
+  const basil = cropById("basil")!; // full sun
+  const place = { climate: "temperate", hemisphere: 1, grow: null } as const;
+  const shady = space("sh", { name: "Shady", sun: "shade", sort: 0 });
+  const unknown = space("un", { name: "Unknown", sort: 1 });
+  const sunny = space("su", { name: "Sunny", sun: "full", sort: 2 });
+  // In season (June): too dark is possible at best, and says why; the others are good.
+  assert.deepEqual(fitFor(basil, shady, "06-15", place), { space: shady, score: 1, reason: "Full sun suits basil, and that spot gets shade. Works in a pot at least 20 cm deep." });
+  assert.deepEqual(suitedCrops(shady, place, null).includes("basil"), false, "never offered for a spot too dark for it");
+  // A grow-light rack ranks with a spot whose light suits it, ahead of one whose light isn't known.
+  const litRack = space("lr", { type: "rack", sort: 3, rack: { light: "yes", medium: "soil" } as never });
+  assert.deepEqual(rankSpaces(basil, [unknown, litRack], "12-15", place).map((f) => f.space.id), ["lr", "un"]);
+  assert.equal(fitFor(basil, sunny, "06-15", place).score, 2);
+  assert.deepEqual(rankSpaces(basil, [shady, unknown, sunny], "06-15", place).map((f) => f.space.id), ["su", "un", "sh"]);
+  // Out of season: all possible; light they said suits it first, too dark last.
+  assert.deepEqual(rankSpaces(basil, [shady, unknown, sunny], "12-15", place).map((f) => f.space.id), ["su", "un", "sh"]);
+  // Not here for other reasons stays not here; a grow light ignores the window.
+  assert.equal(fitFor(cropById("courgette")!, space("x", { sun: "shade", type: "windowsill" }), "06-15", place).reason, "Too small for courgette.");
+  assert.equal(fitFor(basil, space("r", { type: "rack", sun: "shade", rack: { light: "yes", medium: "soil" } as never }), "06-15", place).reason.includes("shade"), false);
 });
 
 test("kitchen: picked far more than a usual week, from the harvest log, so the list can ask (K05)", () => {
