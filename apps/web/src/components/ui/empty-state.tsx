@@ -1,11 +1,13 @@
 import Link from "next/link";
 import { Button, buttonClass } from "./button";
 import { brushDraw } from "./enso";
+import type { EmptyDrawing } from "./empty-drawings";
+import { InkDrawing } from "./ink-drawing";
 
 /*
- * M18a–d empty states: one open ensō, one sentence, one action (MVP Flows).
- * The ensō is the frame's own: a 140 px open brush ring with a thin second
- * stroke inside it, drawn in.
+ * M18a–d empty states: a picture, one sentence, one action (MVP Flows). The
+ * picture is an ink drawing of what's missing where one is given, else the
+ * frame's own open ensō (a 140 px brush ring with a thin second stroke).
  */
 
 function OpenEnso() {
@@ -19,10 +21,20 @@ function OpenEnso() {
   );
 }
 
-export function EmptyState({ line, action, href, onAction, top = 88 }: { line: string; action: string; href?: string; onAction?: () => void; top?: number }) {
+/**
+ * `drawing`: an ink drawing of what's missing (ui/empty-drawings.ts), drawn as the screen appears, in place of
+ * the ensō. Each empty screen has its own, so they don't all look the same.
+ */
+export function EmptyState({ line, action, href, onAction, top = 88, drawing }: { line: string; action: string; href?: string; onAction?: () => void; top?: number; drawing?: EmptyDrawing }) {
   return (
     <div className="flex flex-col items-center gap-[26px] px-8 text-center" style={{ paddingTop: top }}>
-      <OpenEnso />
+      {drawing ? (
+        <div className="w-[200px]">
+          <InkDrawing label={drawing.label} viewBox={drawing.viewBox} strokes={drawing.strokes} />
+        </div>
+      ) : (
+        <OpenEnso />
+      )}
       <p className="rise max-w-[280px] font-mincho text-[20px] leading-[1.55]" style={{ "--i": 3 } as React.CSSProperties}>
         {line}
       </p>

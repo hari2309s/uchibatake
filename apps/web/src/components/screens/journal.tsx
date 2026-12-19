@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { JournalSheet } from "./journal-editor";
 import { EmptyState } from "@/components/ui/empty-state";
+import { OPEN_NOTEBOOK } from "@/components/ui/empty-drawings";
 import { PageLoader } from "@/components/ui/page-loader";
 import { cropById } from "@uchibatake/content";
 import Link from "next/link";
@@ -74,7 +75,7 @@ export function Journal({ writing: fromRoute = false }: { writing?: boolean } = 
           The growing year
         </Link>
       </div>
-      {entries.length === 0 ? <EmptyState line="The first page is waiting for something small." action="Write the first note" onAction={() => setWriting(true)} /> : null}
+      {entries.length === 0 ? <EmptyState line="The first page is waiting for something small." action="Write the first note" onAction={() => setWriting(true)} drawing={OPEN_NOTEBOOK} /> : null}
 
       {months.map((month, mi) => (
         <section key={month} aria-label={month} className="rise" style={{ "--i": mi + 1 } as React.CSSProperties}>
