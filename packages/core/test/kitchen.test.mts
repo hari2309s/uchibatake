@@ -1,11 +1,11 @@
 import { assert, test } from "./t.mts";
-import { cardSeen, carryJobId, COUNTED_CROPS, fromRecipeLine, lotsSnoozed, growCard, growsWell, listView, matchCrop, moreComing, newRows, parseItem, parseList, pickCount, pickJob, pickJobIdOf, pickedLots, plentyCount, plentyNow, sameItem, tooYoungToRead } from "../src/kitchen.ts";
+import { cardSeen, carryJobId, fromRecipeLine, growCard, growsWell, listView, lotsSnoozed, matchCrop, moreComing, newRows, parseItem, parseList, pickCount, pickJob, pickJobIdOf, pickedLots, plentyCount, plentyNow, sameItem, tooYoungToRead } from "../src/kitchen.ts";
 import type { Harvest, ListItem } from "../src/types.ts";
 import { addDays } from "../src/dates.ts";
 import { planting, space } from "./make.mts";
 import { fitFor, lightSuits, rankSpaces } from "../src/fit.ts";
 import { suitedCrops } from "../src/microclimate.ts";
-import { cropById } from "@uchibatake/content";
+import { cropById, CROPS } from "@uchibatake/content";
 
 const row = (id: string) => ({ id, household_id: "h", created_at: 0, updated_at: 0, deleted_at: null, dirty: 0 as const });
 const item = (id: string, over: Partial<ListItem> = {}): ListItem => ({ ...row(id), kind: "item", name: id, qty: null, crop_id: null, added_by: null, added_on: "2026-12-17", bought_at: null, picked_on: null, cleared_at: null, buy_until: null, recipe_id: null, task_id: null, ...over });
@@ -145,8 +145,8 @@ test("kitchen: the family's 'about how many' on a plenty mark (K05)", () => {
   assert.equal(plentyCount([mark("a", { qty: "6", added_on: "2026-07-20" })], "courgette", T), null);
   assert.equal(plentyCount([mark("a", { qty: "6", cleared_at: 3 })], "courgette", T), null);
   assert.equal(plentyCount([mark("a", { qty: "6" })], "peppers", T), null);
-  // Only crops picked one by one are counted.
-  assert.ok(COUNTED_CROPS.has("courgette") && !COUNTED_CROPS.has("kale") && !COUNTED_CROPS.has("garden-pea"));
+  // Only crops picked one by one are counted: curated with the crop.
+  assert.deepEqual(CROPS.filter((c) => c.countedOneByOne).map((c) => c.id).sort(), ["aubergines", "courgette", "cucumbers", "daikon", "napa-cabbage", "peppers", "pumpkins", "sweetcorn", "tomatoes"]);
   // Regrown from scraps: no picking season, so nothing about more.
   const place = { climate: "temperate", hemisphere: 1, grow: null } as const;
   assert.equal(moreComing("runner-beans", [planting("rb", { crop_id: "runner-beans", space_id: "b", start_method: "scraps" })], [space("b")], "2026-08-01", place), false);

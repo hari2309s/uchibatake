@@ -487,6 +487,7 @@ const BASE: Crop[] = [
   },
   {
     id: "tomatoes",
+    countedOneByOne: true,
     name: "Tomatoes",
     aka: ["tomato", "cherry tomatoes", "tomaten"],
     kind: "vegetable",

@@ -61,6 +61,7 @@ const NO_SCRAPS = { ok: false, why: "Not from scraps." };
 export const MORE_CROPS: Crop[] = [
   {
     id: "courgette",
+    countedOneByOne: true,
     keepsCropping: true, // "Pick often and it keeps going."
     name: "Courgette",
     aka: ["zucchini", "summer squash", "hobak", "aehobak"],
@@ -115,6 +116,7 @@ export const MORE_CROPS: Crop[] = [
   },
   {
     id: "cucumbers",
+    countedOneByOne: true,
     name: "Cucumbers",
     aka: ["cucumber", "kyuri", "oi"],
     kind: "vegetable",
@@ -223,6 +225,7 @@ export const MORE_CROPS: Crop[] = [
   },
   {
     id: "aubergines",
+    countedOneByOne: true,
     name: "Aubergines",
     aka: ["eggplant", "aubergine", "nasu", "gaji"],
     kind: "vegetable",
@@ -249,6 +252,7 @@ export const MORE_CROPS: Crop[] = [
   },
   {
     id: "pumpkins",
+    countedOneByOne: true,
     name: "Pumpkins and squash",
     aka: ["pumpkin", "squash", "winter squash", "kabocha"],
     kind: "vegetable",
@@ -275,6 +279,7 @@ export const MORE_CROPS: Crop[] = [
   },
   {
     id: "peppers",
+    countedOneByOne: true,
     keepsCropping: true, // "Picking often brings more."
     name: "Peppers",
     aka: ["sweet pepper", "bell pepper", "capsicum", "piman", "shishito", "paprika"],
@@ -328,6 +333,7 @@ export const MORE_CROPS: Crop[] = [
   },
   {
     id: "napa-cabbage",
+    countedOneByOne: true,
     name: "Napa cabbage",
     aka: ["chinese cabbage", "hakusai", "baechu", "kimchi cabbage"],
     kind: "vegetable",

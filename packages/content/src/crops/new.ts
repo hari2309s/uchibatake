@@ -17,6 +17,7 @@ const NO_SCRAPS = { ok: false, why: "Not from scraps. Try green onions." };
 export const NEW_CROPS: Crop[] = [
   {
     id: "daikon",
+    countedOneByOne: true,
     name: "Daikon",
     aka: ["mooli", "oriental radish", "winter radish", "mu"],
     kind: "vegetable",
@@ -121,6 +122,7 @@ export const NEW_CROPS: Crop[] = [
   },
   {
     id: "sweetcorn",
+    countedOneByOne: true,
     name: "Sweetcorn",
     aka: ["sweet corn", "corn", "maize", "mais", "tomorokoshi"],
     kind: "vegetable",
