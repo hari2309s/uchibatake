@@ -69,7 +69,8 @@ export const MORE_CROPS: Crop[] = [
     spacingCm: 90,
     pot: { widthCm: 45 },
     start: { seed: { ok: true }, plant: { ok: true }, scraps: NO_SCRAPS },
-    windows: { temperate: { sowIndoors: [w("04-01", "05-14")], sow: [w("05-21", "06-14")], plantOut: [w("06-01", "06-30")] } },
+    // Harvest: Gardeners' World, "July to October: harvest fruits" (the RHS page's calendar isn't readable as text).
+    windows: { temperate: { sowIndoors: [w("04-01", "05-14")], sow: [w("05-21", "06-14")], plantOut: [w("06-01", "06-30")], harvest: [w("07-01", "10-31")] } },
     timing: { season: "warm", indoorWeeks: [3, 4], plantOut: [2, 4], sow: [2, 4], sowWarmC: 21 },
     care: {
       water: "Water around the base, not the leaves. Keep the soil moist; pots may need water every day when it's hot.",
@@ -83,8 +84,8 @@ export const MORE_CROPS: Crop[] = [
       { id: "slugs", name: "Slugs and snails", fixes: [] },
     ],
     popularIn: ["eu"],
-    sources: [rhs("courgettes", "How to grow courgettes"), UNH, TEMPERATURE_RULES],
-    unsure: ["harvest months (the RHS page doesn't give them)", "days to a first picking"],
+    sources: [rhs("courgettes", "How to grow courgettes"), { title: "BBC Gardeners' World: How to grow courgettes", url: "https://www.gardenersworld.com/how-to/grow-plants/how-to-grow-courgettes/" }, UNH, TEMPERATURE_RULES],
+    unsure: ["days to a first picking (neither page gives one)"],
   },
   {
     id: "french-beans",
