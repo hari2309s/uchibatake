@@ -1,6 +1,7 @@
 "use client";
 
 import { EmptyState } from "@/components/ui/empty-state";
+import { WINDOWSILL_EMPTY } from "@/components/ui/empty-drawings";
 import { PageLoader } from "@/components/ui/page-loader";
 import Link from "next/link";
 import { useFish, useHousehold, usePlantings, useSpaces } from "@/lib/data/hooks";
@@ -24,7 +25,7 @@ export function Spaces() {
           <h1 className="font-mincho text-[34px] font-normal">Your spaces</h1>
           {household?.address ? <p className="text-[16px] text-ink-soft">{household.address}</p> : null}
         </div>
-        <EmptyState line="A windowsill is enough to begin." action="Add a space" href="/spaces/new" />
+        <EmptyState line="A windowsill is enough to begin." action="Add a space" href="/spaces/new" drawing={WINDOWSILL_EMPTY} />
       </div>
     );
   return (

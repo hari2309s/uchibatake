@@ -5,6 +5,7 @@ import { WaterSpace } from "@/components/fish/water";
 import { ShelterBlock } from "@/components/grow/shelter-block";
 import { SensorBlock } from "./sensor-views";
 import { EmptyState } from "@/components/ui/empty-state";
+import { EMPTY_PLANTER } from "@/components/ui/empty-drawings";
 import { PageLoader } from "@/components/ui/page-loader";
 import { byRegion, regionOf, type Place, type Region } from "@uchibatake/content";
 import { placeOf } from "@/lib/place-climate";
@@ -141,7 +142,7 @@ export function SpaceDetail({ id }: { id: string }) {
           <h2 id="growing-here" className="sr-only">
             Growing here
           </h2>
-          <EmptyState line="Nothing growing here yet." action="Add a plant" href={`/add?space=${encodeURIComponent(space.id)}`} top={48} />
+          <EmptyState line="Nothing growing here yet." action="Add a plant" href={`/add?space=${encodeURIComponent(space.id)}`} top={48} drawing={EMPTY_PLANTER} />
         </section>
       )}
       {now.length || spring.length || summer.length ? (

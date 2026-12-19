@@ -1,48 +1,16 @@
 "use client";
 
-import { cn } from "@/components/ui/cn";
+import { InkDrawing as Ink, type Stroke } from "@/components/ui/ink-drawing";
 
 /*
- * The welcome page's ink drawings, drawn in code: no illustrator, no stock art. Each is a list of brush
- * strokes laid down one after another, in the app's brush (the #sumi filter, globals.css .ink), so the
- * lines come out uneven like a brush, not a vector pen.
+ * The welcome page's ink drawings (the drawing itself is ui/ink-drawing.tsx). On this page they're drawn as
+ * they scroll by, unless asked to draw on load (the hero).
  */
 
-/** One brush stroke: its path, and its weight (stroke width). */
-export type Stroke = readonly [d: string, w?: number];
+export type { Stroke };
 
-/**
- * An ink drawing.
- * - "scroll": each stroke is drawn as the drawing scrolls through the screen (a CSS scroll-driven animation;
- *   where that isn't supported, it draws once, stroke by stroke, as it comes into view). globals.css [data-scrub].
- * - "load": drawn once, stroke by stroke, when the page opens (the hero; the page's [data-draw]).
- * With reduced motion, it's simply there, whole.
- */
-export function InkDrawing({ label, viewBox, strokes, mode = "scroll", className }: { label: string; viewBox: string; strokes: readonly Stroke[]; mode?: "scroll" | "load"; className?: string }) {
-  const n = strokes.length;
-  return (
-    <svg
-      viewBox={viewBox}
-      role="img"
-      aria-label={`Ink drawing of ${label}`}
-      data-scrub={mode === "scroll" ? "" : undefined}
-      className={cn("block h-auto w-full", className)}
-      fill="none"
-      stroke="var(--ink)"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      {strokes.map(([d, w = 1.6], i) => (
-        <path
-          key={i}
-          d={d}
-          strokeWidth={w}
-          pathLength={1}
-          {...(mode === "load" ? { "data-draw": "", style: { "--delay": `${200 + i * 85}ms` } as React.CSSProperties } : { style: { "--k": n > 1 ? i / (n - 1) : 0 } as React.CSSProperties })}
-        />
-      ))}
-    </svg>
-  );
+export function InkDrawing(props: { label: string; viewBox: string; strokes: readonly Stroke[]; mode?: "scroll" | "load"; className?: string }) {
+  return <Ink mode="scroll" {...props} />;
 }
 
 /** The hero: a planter hung on a balcony rail, with kale, chives and basil, a watering can, the sun. */

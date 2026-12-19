@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { AddReminderSheet } from "./sheets";
 import { EmptyState } from "@/components/ui/empty-state";
+import { MOON_BED } from "@/components/ui/empty-drawings";
 import { PageLoader } from "@/components/ui/page-loader";
 import { BackBar } from "@/components/ui/bars";
 import { Switch } from "@/components/ui/choice";
@@ -74,7 +75,7 @@ export function Reminders() {
         </div>
       ) : null}
       {empty ? (
-        <EmptyState line="Nothing to remember today. The field is resting." action="Add a reminder" onAction={() => setAdding(true)} />
+        <EmptyState line="Nothing to remember today. The field is resting." action="Add a reminder" onAction={() => setAdding(true)} drawing={MOON_BED} />
       ) : (
         <>
       <h2 className="px-8 pt-7 text-[15px] font-normal uppercase tracking-[.16em] text-ink-soft">Today</h2>

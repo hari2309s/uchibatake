@@ -1,6 +1,7 @@
 "use client";
 
 import { EmptyState } from "@/components/ui/empty-state";
+import { SEED_PACKET } from "@/components/ui/empty-drawings";
 import { PageLoader } from "@/components/ui/page-loader";
 import { usePlace } from "@/lib/place-climate";
 import { cropById, inWindows, windowsFor, type Place } from "@uchibatake/content";
@@ -75,7 +76,7 @@ export function SeedBox() {
         <h1 className="font-mincho text-[34px] font-normal">Seed box</h1>
         {seeds.length ? <p className="text-[16px] text-ink-soft">Paper envelopes, kept cool and dark.</p> : null}
       </div>
-      {seeds.length === 0 ? <EmptyState line="Keep a few seeds from what you grow, and they'll live here." action="Add a seed packet" onAction={() => setAdding(true)} /> : null}
+      {seeds.length === 0 ? <EmptyState line="Keep a few seeds from what you grow, and they'll live here." action="Add a seed packet" onAction={() => setAdding(true)} drawing={SEED_PACKET} /> : null}
       {group("Sow soon", soon, 1)}
       {group("Saved by us", saved, 3)}
       {group("In the box", rest, 5)}

@@ -6,6 +6,8 @@ import { BackBar, CloseButton, Progress } from "@/components/ui/bars";
 import { Avatar, AvatarPicker, AvatarStack, type PickMember } from "@/components/ui/avatar";
 import { ChoiceList, Chips, Segmented, Switch, Tabs } from "@/components/ui/choice";
 import { BrokenEnso, BrushLines, Enso, InkDropLoader } from "@/components/ui/enso";
+import { EmptyState } from "@/components/ui/empty-state";
+import { EMPTY_PLANTER, MOON_BED, OPEN_NOTEBOOK, SEED_PACKET, WINDOWSILL_EMPTY, type EmptyDrawing } from "@/components/ui/empty-drawings";
 import { Field, PhotoSlot } from "@/components/ui/field";
 import { MonthStrip } from "@/components/ui/month-strip";
 import { Hitokoto, Mottainai } from "@/components/ui/notes";
@@ -306,6 +308,21 @@ function Pane({ theme }: { theme: "light" | "dark" }) {
         <Section title="Fields and photos">
           <Field label="Name" defaultValue="Kalettes" />
           <PhotoFrame caption="photo · the kale, this week" />
+        </Section>
+
+        <Section title="Empty screens (M18)">
+          {/* Each empty screen's own ink drawing, drawn as it appears. */}
+          {(
+            [
+              [EMPTY_PLANTER, "Nothing growing here yet.", "Add a plant"],
+              [WINDOWSILL_EMPTY, "A windowsill is enough to begin.", "Add a space"],
+              [OPEN_NOTEBOOK, "The first page is waiting for something small.", "Write the first note"],
+              [SEED_PACKET, "Keep a few seeds from what you grow, and they'll live here.", "Add a seed packet"],
+              [MOON_BED, "Nothing to remember today. The field is resting.", "Add a reminder"],
+            ] satisfies [EmptyDrawing, string, string][]
+          ).map(([drawing, line, action]) => (
+            <EmptyState key={line} drawing={drawing} line={line} action={action} onAction={() => {}} top={8} />
+          ))}
         </Section>
 
         <Section title="Waiting and errors">
