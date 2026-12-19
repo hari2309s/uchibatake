@@ -1,6 +1,6 @@
 import { byRegion, CROPS, eatByMonth, isSourced, PROTECTIONS, protectionById, type Place, type ProtectionId, type Region, type Shelter } from "@uchibatake/content";
 import type { Planting, Reading, Space } from "./types.ts";
-import { fitFor } from "./fit.ts";
+import { fitFor, tooDark } from "./fit.ts";
 import { isIndoors } from "./space-words.ts";
 import { addDays, isoDate } from "./dates.ts";
 import { memoByKey, rowKey } from "./memo.ts";
@@ -20,10 +20,10 @@ export function shelterOf(space: Space): Shelter {
 
 export const hasShelter = (space: Space) => !!space.shelter?.protections.length || (!!space.greenhouse && space.greenhouse.heated !== "no");
 
-/** Crops that can grow in this space at all (pots on a balcony, small things indoors…). */
+/** Crops that can grow in this space at all (pots on a balcony, small things indoors…; never too dark for them). */
 export function suitedCrops(space: Space, place: Place | null, region: Region | null): string[] {
   return byRegion(CROPS, region)
-    .filter((c) => c.sources.length && fitFor(c, space, "06-15", place).score > 0)
+    .filter((c) => c.sources.length && fitFor(c, space, "06-15", place).score > 0 && !tooDark(c, space))
     .map((c) => c.id);
 }
 
