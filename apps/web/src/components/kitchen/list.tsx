@@ -14,6 +14,7 @@ import { HarvestSheet } from "@/components/screens/harvest-sheet";
 import { Avatar } from "@/components/ui/avatar";
 import { BackBar } from "@/components/ui/bars";
 import { Button, ButtonLink } from "@/components/ui/button";
+import { EmptyScene } from "@/components/ui/empty-state";
 import { PageLoader } from "@/components/ui/page-loader";
 import { recipesWith } from "@/components/screens/recipe";
 import { Hitokoto, Mottainai } from "@/components/ui/notes";
@@ -543,12 +544,18 @@ export function KitchenList() {
           <p className="text-[16px] text-ink-soft">{dayLine(household, today)}</p>
           <h1 className="pt-1.5 font-mincho text-[32px] font-normal leading-[1.2]">Kitchen list</h1>
         </div>
-        <div className="rise pl-24 pt-24 text-ink" style={{ "--i": 1 } as React.CSSProperties}>
-          {coldSeason(household, today) ? <Colander /> : <ClothBag width={130} />}
+        {/* Centred, as every empty view is (ui/empty-state EmptyScene). */}
+        <div className="px-8 pt-20">
+          <EmptyScene
+            picture={
+              <div className="rise text-ink" style={{ "--i": 1 } as React.CSSProperties}>
+                {coldSeason(household, today) ? <Colander /> : <ClothBag width={130} />}
+              </div>
+            }
+            line={readyNow ? `Nothing to buy. ${readyNow}` : "Nothing to buy."}
+            lineClassName="max-w-[300px] text-[22px] leading-normal"
+          />
         </div>
-        <p className="rise max-w-[300px] px-8 pt-10 font-mincho text-[22px] leading-normal" style={{ "--i": 2 } as React.CSSProperties}>
-          {readyNow ? `Nothing to buy. ${readyNow}` : "Nothing to buy."}
-        </p>
         {/* Nothing to buy, but a big week of picking: still asked (K05). */}
         <LotsAsk l={l} by={me?.id ?? null} />
         <div className="rise mt-auto px-8 pt-10" style={{ "--i": 3 } as React.CSSProperties}>

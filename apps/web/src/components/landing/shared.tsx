@@ -18,8 +18,8 @@ export const section = "mx-auto max-w-[1280px] px-[clamp(20px,4vw,48px)] py-[cla
 export const lead = "text-[18px] text-ink-soft text-pretty";
 
 /**
- * Plays the page's drawings: [data-draw] (an ensō stroke, the hero's strokes), [data-spread] (the frost kanji)
- * and ink drawings (svg[data-scrub]) get "in" when 20% in view, once. Text doesn't move: it's simply there.
+ * Plays the page's drawings: [data-draw] (an ensō stroke) and [data-spread] (the frost kanji) get "in" when
+ * 20% in view, once. The ink drawings watch for themselves (ui/ink-drawing.tsx). Text doesn't move.
  */
 export function useReveal(root: React.RefObject<HTMLElement | null>) {
   // Coming here within the app (no page load, so the page's script didn't run): hide before the first paint too.
@@ -40,8 +40,7 @@ export function useReveal(root: React.RefObject<HTMLElement | null>) {
         }),
       { threshold: 0.2 }
     );
-    // Ink drawings drawn on scroll need "in" only where scroll-driven animation isn't supported (globals.css).
-    el.querySelectorAll("[data-draw],[data-spread],svg[data-scrub]").forEach((x) => io.observe(x));
+    el.querySelectorAll("[data-draw],[data-spread]").forEach((x) => io.observe(x));
     return () => io.disconnect();
   }, [root]);
 }

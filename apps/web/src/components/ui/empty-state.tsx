@@ -22,22 +22,39 @@ function OpenEnso() {
 }
 
 /**
+ * The middle of every empty screen: its picture, centred, above its one sentence, centred. Every empty view
+ * (these and the kitchen list's) is built from this, so the picture and the words always share one centre line.
+ */
+export function EmptyScene({ picture, line, lineClassName = "max-w-[280px] text-[20px] leading-[1.55]" }: { picture: React.ReactNode; line: React.ReactNode; lineClassName?: string }) {
+  return (
+    <div className="flex w-full flex-col items-center gap-[26px] text-center">
+      <div className="flex w-full justify-center">{picture}</div>
+      <p className={`rise mx-auto font-mincho ${lineClassName}`} style={{ "--i": 3 } as React.CSSProperties}>
+        {line}
+      </p>
+    </div>
+  );
+}
+
+/**
  * `drawing`: an ink drawing of what's missing (ui/empty-drawings.ts), drawn as the screen appears, in place of
  * the ensō. Each empty screen has its own, so they don't all look the same.
  */
 export function EmptyState({ line, action, href, onAction, top = 88, drawing }: { line: string; action: string; href?: string; onAction?: () => void; top?: number; drawing?: EmptyDrawing }) {
   return (
     <div className="flex flex-col items-center gap-[26px] px-8 text-center" style={{ paddingTop: top }}>
-      {drawing ? (
-        <div className="w-[200px]">
-          <InkDrawing label={drawing.label} viewBox={drawing.viewBox} strokes={drawing.strokes} />
-        </div>
-      ) : (
-        <OpenEnso />
-      )}
-      <p className="rise max-w-[280px] font-mincho text-[20px] leading-[1.55]" style={{ "--i": 3 } as React.CSSProperties}>
-        {line}
-      </p>
+      <EmptyScene
+        line={line}
+        picture={
+          drawing ? (
+            <div className="w-[200px]">
+              <InkDrawing label={drawing.label} viewBox={drawing.viewBox} strokes={drawing.strokes} />
+            </div>
+          ) : (
+            <OpenEnso />
+          )
+        }
+      />
       <div className="rise w-full" style={{ "--i": 4 } as React.CSSProperties}>
         {href ? (
           <Link href={href} className={buttonClass("primary", "md", "tap w-full")}>
