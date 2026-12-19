@@ -124,8 +124,10 @@ test("kitchen: 'with more coming' only where the sources say picking brings more
   // Kale's season (September to April) runs across the new year without a break.
   assert.equal(moreComing("kale", [planting("k", { crop_id: "kale", space_id: "balc" })], [balcony], "2026-12-25", place), true);
   assert.equal(moreComing("kale", [planting("k", { crop_id: "kale", space_id: "balc" })], [balcony], "2026-04-20", place), false, "ends within two weeks");
-  // Courgettes keep going, but our notes have no picking months for them: nothing said.
-  assert.equal(moreComing("courgette", [planting("c", { crop_id: "courgette", space_id: "balc" })], [balcony], "2026-08-01", place), false);
+  // Courgettes keep going, July to October (Gardeners' World).
+  assert.equal(moreComing("courgette", [planting("c", { crop_id: "courgette", space_id: "balc" })], [balcony], "2026-08-01", place), true);
+  // Chard keeps going, but our notes have no picking months for it: nothing said.
+  assert.equal(moreComing("chard", [planting("ch", { crop_id: "chard", space_id: "balc" })], [balcony], "2026-08-01", place), false);
   // A crop whose sources don't say picking brings more, or one not growing, or no place known.
   assert.equal(moreComing("lettuce", [planting("l", { crop_id: "lettuce", space_id: "balc" })], [balcony], "2026-08-01", place), false);
   assert.equal(moreComing("runner-beans", [], [balcony], "2026-08-01", place), false);
