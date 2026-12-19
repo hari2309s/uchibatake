@@ -25,10 +25,11 @@ function OpenEnso() {
  * The middle of every empty screen: its picture, centred, above its one sentence, centred. Every empty view
  * (these and the kitchen list's) is built from this, so the picture and the words always share one centre line.
  */
-export function EmptyScene({ picture, line, lineClassName = "max-w-[280px] text-[20px] leading-[1.55]" }: { picture: React.ReactNode; line: React.ReactNode; lineClassName?: string }) {
+export function EmptyScene({ picture, line, lineClassName = "max-w-[280px] text-[20px] leading-[1.55]", fill = false }: { picture: React.ReactNode; line: React.ReactNode; lineClassName?: string; fill?: boolean }) {
+  // `fill`: the scene fills a flex-1 box, and the picture takes the room the line leaves (globals.css .fit-room).
   return (
-    <div className="flex w-full flex-col items-center gap-[26px] text-center">
-      <div className="flex w-full justify-center">{picture}</div>
+    <div className={`flex w-full flex-col items-center gap-[26px] text-center${fill ? " min-h-0 flex-1" : ""}`}>
+      <div className={`flex w-full justify-center${fill ? " min-h-0 flex-1" : ""}`}>{picture}</div>
       <p className={`rise mx-auto font-mincho ${lineClassName}`} style={{ "--i": 3 } as React.CSSProperties}>
         {line}
       </p>
