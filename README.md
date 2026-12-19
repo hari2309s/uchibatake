@@ -196,11 +196,15 @@ For the daily note while the app is closed (optional):
 1. Pushes are checked every 15 minutes. `npx web-push generate-vapid-keys`; set `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`,
    `SUPABASE_SECRET_KEY` and `UCHI_CRON_SECRET` in Vercel (see `.env.example`).
 2. Run `supabase/migrations/20261127000000_uchi_push.sql`; turn on the `pg_cron` and `pg_net` extensions first.
-   Then `20261205000000_uchi_push_due.sql`, so each run reads only the browsers that are due (without it the
-   tick still works, reading every row), and `20261211000000_uchi_push_weekly.sql` (the note once a week).
+   Then the later push migrations (`pnpm db:status` lists what's missing): each run reads only the browsers
+   that are due through `uchi_push_due`, and fails without it.
 3. In the SQL editor, once:
    `select vault.create_secret('https://<your site>/api/push/tick', 'uchi_push_tick_url');`
    `select vault.create_secret('<UCHI_CRON_SECRET>', 'uchi_cron_secret');`
+4. To hear when the notes stop: make a check at healthchecks.io (or a service like it) expecting a ping every
+   15 minutes, with a grace of an hour, and set its URL as `PUSH_HEARTBEAT_URL` in Vercel. Each good run pings
+   it; a run that can't read the database, or where every push failed, doesn't. Vercel's own alerts can't match
+   log text, and a job that's never called leaves no log at all.
 
 Without these, notes still arrive while the app is open.
 
