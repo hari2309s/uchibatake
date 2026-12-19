@@ -148,7 +148,10 @@ export function Segmented<V extends string>({ label, options, value, onChange, c
   );
 }
 
-/** On/off switch (13a "Frost warnings"): 52×30, sumi when on. */
+/**
+ * On/off switch (13a "Frost warnings"): 52×30, sumi when on. Square, with the same small radius as the
+ * Segmented switches (4px; the knob 2px), so every switch in the app has one shape.
+ */
 export function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
     <button
@@ -159,8 +162,8 @@ export function Switch({ checked, onChange, label }: { checked: boolean; onChang
       onClick={() => onChange(!checked)}
       className="flex h-11 items-center"
     >
-      <span className={cn("relative block h-[30px] w-[52px] rounded-[15px] border-[1.5px] transition-colors duration-300", checked ? "border-ink bg-ink" : "border-ink-soft bg-transparent")}>
-        <span className={cn("absolute left-[1.5px] top-[1.5px] h-6 w-6 rounded-full transition-[transform,background-color] duration-300 ease-out", checked ? "translate-x-[22px] bg-washi" : "bg-ink-soft")} />
+      <span className={cn("relative block h-[30px] w-[52px] rounded-[4px] border-[1.5px] transition-colors duration-300", checked ? "border-ink bg-ink" : "border-ink-soft bg-transparent")}>
+        <span className={cn("absolute left-[1.5px] top-[1.5px] h-6 w-6 rounded-[2px] transition-[transform,background-color] duration-300 ease-out", checked ? "translate-x-[22px] bg-washi" : "bg-ink-soft")} />
       </span>
     </button>
   );
