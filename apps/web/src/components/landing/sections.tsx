@@ -330,6 +330,38 @@ export function NotGrowingYet() {
   );
 }
 
+/** The kitchen list (K01–K10): one family list that knows what's ready at home. Its privacy line is K01's own. */
+export function KitchenList() {
+  return (
+    <section id="kitchen" className={cn(section, "flex flex-wrap gap-x-20 gap-y-9")}>
+      <div className="flex min-w-0 flex-[1_1_360px] flex-col gap-5">
+        <span {...rise(0)} className="text-[15px] tracking-[.06em] text-ink-soft">
+          Every plan
+        </span>
+        <h2 {...rise(1)} className={h2}>
+          The kitchen list
+        </h2>
+        <p {...rise(2)} className={cn(lead, "max-w-[34em]")}>
+          One shopping list for the whole family. When something on it is ready at home, it moves to &ldquo;From your field this week&rdquo;: you pick it instead of buying it.
+        </p>
+      </div>
+      <ul className="m-0 flex min-w-0 flex-[1_1_420px] list-none flex-col border-t border-rule p-0">
+        {[
+          ["A child can pick it.", "Give it to a child as today's job, drawn for those too young to read. When they stamp it 済, it's off the list."],
+          ["Lots of courgettes this week?", "Say so, and they leave the shop list for the week, with recipes that use them and how to freeze them."],
+          ["Something you could grow.", "Basil on the list again and again? It may suggest growing your own, and which of your spaces suits it."],
+          ["Shared only with your family.", "Your list stays on your phones and is shared only with your family. We don't know what you buy, and no shop does either."],
+        ].map(([t, d], i) => (
+          <li key={t} {...rise(i)} className="flex flex-col gap-0.5 border-b border-rule py-4">
+            <span className="font-mincho text-[20px]">{t}</span>
+            <span className="text-[16px] text-ink-soft">{d}</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** The plant photo check, with the family's own AI key: kale's real 07b answer, from the curated list. */
 export function PhotoCheck() {
   const kale = cropById("kale")!;

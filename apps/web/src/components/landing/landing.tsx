@@ -8,7 +8,7 @@ import { setTheme } from "@/lib/theme";
 import { setMode, track } from "@/lib/analytics";
 import { ConsentNote } from "@/components/app/consent-note";
 import { Faq, Pricing } from "./pricing";
-import { Family, GrowAllYear, NotGrowingYet, PhotoCheck, Season, Today, Where } from "./sections";
+import { Family, GrowAllYear, KitchenList, NotGrowingYet, PhotoCheck, Season, Today, Where } from "./sections";
 import { DemoLink, Logo, Phone, Ring, h2, rise, section, useDark, useReveal, useSeen } from "./shared";
 import { YourTown } from "./town";
 
@@ -139,6 +139,7 @@ export function Landing() {
         <NotGrowingYet />
         <GrowAllYear />
         <Family />
+        <KitchenList />
         <PhotoCheck />
 
         {/* L07 Fish */}

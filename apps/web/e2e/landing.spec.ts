@@ -7,6 +7,9 @@ test("the landing page: the headline, and every way in leads to the app", async 
   await expect(page).toHaveTitle("Uchibatake · Grow a little food for the people you love");
   await expect(page.getByRole("heading", { level: 1, name: "Grow a little food for the people you love." })).toBeVisible();
   for (const link of await page.getByRole("link", { name: "Try it free for 14 days" }).all()) await expect(link).toHaveAttribute("href", "/");
+  // The kitchen list has its own section, with K01's privacy line.
+  await expect(page.getByRole("heading", { level: 2, name: "The kitchen list" })).toBeAttached();
+  await expect(page.getByText("We don't know what you buy, and no shop does either.")).toBeAttached();
   await noSideScroll(page);
   expect(errors).toEqual([]);
 });

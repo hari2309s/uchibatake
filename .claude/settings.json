@@ -5,7 +5,15 @@
       "Bash(pnpm lint)",
       "Bash(pnpm test)",
       "Bash(pnpm --filter @uchibatake/web test)",
-      "Bash(npm root *)"
+      "Bash(npm root *)",
+      "Bash(pnpm -C packages/core test)",
+      "Bash(pnpm -C apps/web test)",
+      "Bash(pnpm -C apps/web exec tsc --noEmit)",
+      "Bash(pnpm -C apps/web lint)",
+      "Bash(pnpm -r exec tsc --noEmit)",
+      "Bash(pnpm -r test)",
+      "Bash(pnpm -C apps/web typecheck)",
+      "Bash(pnpm -C packages/content test)"
     ]
   }
 }
