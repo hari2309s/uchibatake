@@ -201,12 +201,6 @@ export function moreComing(cropId: string, plantings: Planting[], spaces: Space[
   return true;
 }
 
-/**
- * K05: crops a family picks and counts one by one ("About six are ready"). Leaves, pods, herbs and
- * roots pulled a few at a time aren't counted: we don't ask, and say only "Ready".
- */
-export const COUNTED_CROPS: ReadonlySet<string> = new Set(["courgette", "cucumbers", "aubergines", "peppers", "pumpkins", "sweetcorn", "tomatoes", "napa-cabbage", "daikon"]);
-
 const countOf = (qty: string | null) => (qty && /^\d{1,3}$/.test(qty) && Number(qty) > 0 ? Number(qty) : null);
 
 /**
