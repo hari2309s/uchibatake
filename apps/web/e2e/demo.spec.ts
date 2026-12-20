@@ -6,6 +6,9 @@ test("the demo is Sam & Rosie's field, with the season leading and Japan beneath
   await expect(page.getByText("Exploring Sam & Rosie's field")).toBeVisible();
   await expect(page.getByText("In Japan: rainbows hide.")).toBeVisible();
   await expect(page.getByRole("link", { name: /Frost notice: Frost tonight/ })).toBeVisible();
+  // The demo's weather is its story's (lib/demo/forecast.ts): it agrees with the frost notice, whatever
+  // Amsterdam's real weather is today, and says it's the demo's own.
+  await expect(page.getByText(/No frost this week/)).toHaveCount(0);
   await expect(page.getByText("Put the fleece by the balcony door")).toBeVisible();
   await noSideScroll(page);
 });

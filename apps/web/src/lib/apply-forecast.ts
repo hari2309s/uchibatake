@@ -7,8 +7,7 @@ import { addTask, create, live, update } from "./data/repo";
 import type { Notice, Planting, Space } from "@uchibatake/core/types";
 import type { Forecast } from "@uchibatake/core/forecast";
 import { parseIsoDate } from "@uchibatake/core/dates";
-import { deg } from "@uchibatake/core/forecast";
-import { noticeJobs, OUTDOOR, read } from "@uchibatake/core/weather";
+import { CLOSE_AT, closeWords, fleeceWords, FROST_AT, noticeJobs, OUTDOOR, read } from "@uchibatake/core/weather";
 
 /**
  * Applies the forecast to the field, once per forecast: a notice (with its
@@ -38,10 +37,9 @@ export async function applyForecast(db: FieldDB, f: Forecast, householdId: strin
   if (r.frostTonight && outdoorGrowing) {
     await addTask(db, {
       title: "Put the fleece by the door",
-      detail: `Frost tonight, down to ${deg(r.low, "C")}.`,
+      // The same words a newer forecast gives it (core/night freshTask).
+      ...fleeceWords(r.low),
       how: "Lay it over young and tender plants before dark, and take it off in the morning.",
-      why: `The forecast says ${deg(r.low, "C")} tonight.`,
-      temp_c: r.low,
       space_id: null,
       planting_ids: [],
       due_on: today,
@@ -85,8 +83,9 @@ async function shelterRhythm(db: FieldDB, f: Forecast, spaces: Space[], planting
     if (day && day.hi >= 10 && day.rainChance < 50 && !frostTonight) {
       await addTask(db, { ...base, title: `Air the ${what}`, detail: `A mild day. ${lid} until mid-afternoon.`, why: "On mild, sunny days a little air keeps damp and mould away.", space_id: s.id, due_on: today, slot: "morning", rule_key: `shelter:air:${s.id}:${today}` });
     }
-    if (typeof tonight === "number" && tonight <= 2 && tonight > 0) {
-      await addTask(db, { ...base, title: `Close the ${what}`, detail: `It drops to ${deg(tonight, "C")} tonight.`, temp_c: tonight, why: "Shelter keeps a little of the day's warmth in overnight.", space_id: s.id, due_on: today, slot: "evening", rule_key: `shelter:close:${s.id}:${today}` });
+    // A near-frost; on a frost night the notice asks for it (a newer forecast deepening a near-frost keeps this job: core/night).
+    if (typeof tonight === "number" && tonight <= CLOSE_AT && tonight > FROST_AT) {
+      await addTask(db, { ...base, title: `Close the ${what}`, ...closeWords(tonight), why: "Shelter keeps a little of the day's warmth in overnight.", space_id: s.id, due_on: today, slot: "evening", rule_key: `shelter:close:${s.id}:${today}` });
     }
   }
   // The thermometer: where readings were kept in the last two weeks.

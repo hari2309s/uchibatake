@@ -2,16 +2,18 @@ import { cropById, type ProtectionId } from "@uchibatake/content";
 import { formatDay, parseIsoDate } from "./dates.ts";
 import { deg, durationWords, type Forecast } from "./forecast.ts";
 import { pondNoticeJobs } from "./fish.ts";
-import type { FishStock, Notice, Planting, Space, Task } from "./types.ts";
+import type { FishStock, Notice, Planting, Reminder, Space, Task } from "./types.ts";
 import { listWords } from "./words.ts";
+import { FROST_AT, lowAfter } from "./night.ts";
 
 /*
  * What the forecast means for this family's plants, as plain rules anyone
  * can check: thresholds on the forecast, applied to what's actually growing
  * where. Notices (霜 暑 雨) and their jobs come from here; seasons don't.
+ * The night's jobs (the fleece, closing a cold frame) are in night.ts, re-exported here.
  */
 
-export const FROST_AT = 0; // °C, tonight's low
+export { CLOSE_AT, closeWords, fleeceWords, forecastMayChange, freshTask, FROST_AT, lowAfter, taskStands, taskStandsAt } from "./night.ts";
 export const HEAT_AT = 30; // °C, today's high
 export const HEAVY_RAIN_MM = 15; // mm today
 export const RAINED_MM = 5; // mm today: enough that outdoor pots don't need watering
@@ -75,13 +77,59 @@ export function noticeStands(n: Pick<Notice, "id" | "kind" | "for_date">, f: For
 }
 
 /**
- * The same for a job the frost made ("Put the fleece by the door", rule "weather:fleece:<day>"): shown only
- * while the newest forecast still has that frost. Once done, it's the family's 済 and always shows.
+ * A rule-made notice the newest forecast has called off, in calm words: for the notice screen (opened from
+ * an older note) and the follow-up to a frost warning already sent. Null while it stands, or when the
+ * forecast can't say.
  */
-export function taskStands(t: Pick<Task, "rule_key" | "done_at">, f: Forecast | null | undefined): boolean {
-  const day = t.rule_key?.match(/^weather:fleece:(\d{4}-\d{2}-\d{2})$/)?.[1];
-  if (!day || t.done_at) return true;
-  return noticeStands({ id: `weather:frost:${day}`, kind: "frost", for_date: day }, f);
+export function calledOffWords(n: Pick<Notice, "id" | "kind" | "for_date">, f: Forecast | null | undefined, units: "C" | "F" | undefined): { title: string; body: string } | null {
+  if (!f || noticeStands(n, f)) return null;
+  const nothing = "Nothing more needs doing for it.";
+  if (n.kind === "frost") {
+    const low = lowAfter(n.for_date, f);
+    return { title: "No frost tonight after all", body: `The forecast has warmed up: down to ${low === null ? "above freezing" : deg(low, units)}. ${nothing}` };
+  }
+  return n.kind === "heat" ? { title: "Not so hot today after all", body: `The forecast has cooled down. ${nothing}` } : { title: "Less rain tonight after all", body: `The forecast has eased off. ${nothing}` };
+}
+
+/** What the notice screen says at the top ("Frost tonight"), and its reminder. (Home's and Reminders' rows say "Heavy rain", as designed.) */
+export const noticeTitle = (kind: Notice["kind"]) => (kind === "frost" ? "Frost tonight" : kind === "heat" ? "Hot today" : "Heavy rain tonight");
+
+/**
+ * A rule-made notice with the newest forecast's numbers: made once a day, it keeps the low it was made with,
+ * and a later forecast can deepen the frost (−1° when made, −6° now). Shown as the forecast says now; when
+ * it can't say, as made. Nothing is written (as noticeStands). Other notices (the demo's story): as they are.
+ */
+export function freshNotice<N extends Pick<Notice, "id" | "kind" | "for_date" | "low" | "high">>(n: N, f: Forecast | null | undefined): N {
+  // Called off: its numbers stay as made (it isn't shown as standing; see calledOffWords).
+  if (!f || !n.id.startsWith("weather:") || !noticeStands(n, f)) return n;
+  if (n.kind === "frost") {
+    const low = lowAfter(n.for_date, f);
+    return low === null || Math.round(low) === n.low ? n : { ...n, low: Math.round(low) };
+  }
+  const hi = n.kind === "heat" ? f.days.find((d) => d.date === n.for_date)?.hi : undefined;
+  return hi === undefined || Math.round(hi) === n.high ? n : { ...n, high: Math.round(hi) };
+}
+
+/**
+ * The notice a reminder was made from (the notice's "Remind me at …"): by its link, or, made before
+ * reminders kept one, by its words ("Frost tonight: 3 things before dark") on the notice's own day.
+ */
+export function reminderNotice<N extends Pick<Notice, "id" | "kind" | "for_date">>(r: Pick<Reminder, "title" | "on" | "notice_id">, notices: N[]): N | undefined {
+  if (r.notice_id) return notices.find((n) => n.id === r.notice_id);
+  const kind = (["frost", "heat", "rain"] as const).find((k) => r.title.startsWith(`${noticeTitle(k)}: `) && / things? before dark$/.test(r.title));
+  return kind ? notices.find((n) => n.kind === kind && n.for_date === r.on) : undefined;
+}
+
+/**
+ * A reminder made from a notice, as things are now: shown (and its note sent) only while the notice still
+ * stands and has something left to do, and saying how many things are left now, not when it was made.
+ * Null when it isn't a notice's reminder (or its notice is gone), so it's an ordinary reminder.
+ */
+export function noticeReminder(r: Pick<Reminder, "title" | "on" | "notice_id">, notices: Notice[], f: Forecast | null | undefined): { stands: boolean; title: string } | null {
+  const n = reminderNotice(r, notices.filter((x) => !x.deleted_at));
+  if (!n) return null;
+  const left = n.checklist.filter((c) => !c.done_at).length;
+  return { stands: noticeStands(n, f) && left > 0, title: `${noticeTitle(n.kind)}: ${left} ${left === 1 ? "thing" : "things"} before dark` };
 }
 
 /** The jobs for a notice, only the ones that apply to what's growing (empty: no notice). */

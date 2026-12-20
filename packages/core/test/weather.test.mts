@@ -1,5 +1,6 @@
 import { assert, test } from "./t.mts";
-import { adviceLine, meanings, noticeJobs, noticeStands, read, taskStands } from "../src/weather.ts";
+import { adviceLine, calledOffWords, closeWords, fleeceWords, forecastMayChange, freshNotice, freshTask, lowAfter, meanings, noticeJobs, noticeReminder, noticeStands, read, taskStands } from "../src/weather.ts";
+import type { Notice } from "../src/types.ts";
 import { durationWords } from "../src/forecast.ts";
 import { day, forecast, planting, space } from "./make.mts";
 
@@ -93,6 +94,76 @@ test("weather: a rule-made notice stands only while the newest forecast says so"
   assert.equal(taskStands(fleece, week([5, -2])), true);
   assert.equal(taskStands(fleece, week([5, 3])), false);
   assert.equal(taskStands({ ...fleece, done_at: 1 }, week([5, 3])), true);
-  assert.equal(taskStands({ rule_key: "shelter:close:s:2026-12-05", done_at: null }, week([5, 3])), true);
   assert.equal(taskStands({ rule_key: null, done_at: null }, week([5, 3])), true);
+});
+
+test("weather: closing a cold frame follows tonight's forecast too: asked on a cold night, not a mild one", () => {
+  const close = { rule_key: "shelter:close:s:2026-12-05", done_at: null };
+  assert.equal(taskStands(close, week([5, 1])), true, "1°: close it");
+  assert.equal(taskStands(close, week([5, 2])), true, "2°: still close it");
+  assert.equal(taskStands(close, week([5, 4])), false, "gone mild: not asked");
+  // The frost notice keeps three jobs and may leave the cloches out: asked twice beats not at all.
+  assert.equal(taskStands(close, week([5, -1])), true, "deepened to a frost: still asked");
+  assert.equal(taskStands({ ...close, done_at: 1 }, week([5, 4])), true, "done: the family's 済 stays");
+  assert.equal(taskStands(close, week([5])), true, "the forecast can't say: as made");
+});
+
+test("weather: a frost that deepens shows its newest low, on the notice and its jobs", () => {
+  const notice = { id: "weather:frost:2026-12-05", kind: "frost" as const, for_date: "2026-12-05", low: -1, high: null };
+  assert.equal(freshNotice(notice, week([5, -6])).low, -6);
+  assert.equal(freshNotice(notice, week([5, -6.4])).low, -6, "rounded, as made");
+  assert.equal(freshNotice(notice, week([5, -1])), notice, "unchanged: the same notice");
+  assert.equal(freshNotice(notice, week([5, 3])).low, -1, "called off: as made (it isn't shown as standing)");
+  assert.equal(freshNotice(notice, null), notice);
+  assert.equal(freshNotice({ ...notice, id: "demo-notice-frost" }, week([5, -6])).low, -1, "the demo's story keeps its own");
+  const heat = { id: "weather:heat:2026-12-05", kind: "heat" as const, for_date: "2026-12-05", low: null, high: 31 };
+  assert.equal(freshNotice(heat, week([18, 18], { hi: 34 })).high, 34);
+  // The jobs: the fleece and closing a cold frame say tonight's low as forecast now (in °C, as made).
+  const fleece = { rule_key: "weather:fleece:2026-12-05", done_at: null, ...fleeceWords(-1) };
+  assert.deepEqual(freshTask(fleece, week([5, -6])), { ...fleece, detail: "Frost tonight, down to −6°.", why: "The forecast says −6° tonight.", temp_c: -6 });
+  assert.equal(freshTask(fleece, week([5, -1])), fleece, "unchanged: the same job");
+  assert.equal(freshTask({ ...fleece, done_at: 1 }, week([5, -6])).detail, "Frost tonight, down to −1°.", "done: as it was when ticked");
+  assert.equal(freshTask(fleece, week([5, 3])), fleece, "called off: as made, never 'Frost tonight, down to 3°'");
+  const close = { rule_key: "shelter:close:s:2026-12-05", done_at: null, why: "Shelter keeps a little of the day's warmth in overnight.", ...closeWords(2) };
+  assert.equal(freshTask(close, week([5, 1])).detail, "It drops to 1° tonight.");
+  assert.equal(lowAfter("2026-12-05", week([5, 1])), 1);
+  assert.equal(lowAfter("2026-12-06", week([5, 1])), null, "no morning after: can't say");
+});
+
+test("weather: until the forecast is read, only a night's open job waits", () => {
+  assert.equal(forecastMayChange({ rule_key: "weather:fleece:2026-12-05", done_at: null }), true);
+  assert.equal(forecastMayChange({ rule_key: "shelter:close:s:2026-12-05", done_at: null }), true);
+  assert.equal(forecastMayChange({ rule_key: "weather:fleece:2026-12-05", done_at: 1 }), false);
+  assert.equal(forecastMayChange({ rule_key: "shelter:air:s:2026-12-05", done_at: null }), false);
+  assert.equal(forecastMayChange({ rule_key: null, done_at: null }), false);
+});
+
+test("weather: a notice called off says so calmly; while it stands, nothing", () => {
+  const frost = { id: "weather:frost:2026-12-05", kind: "frost" as const, for_date: "2026-12-05" };
+  assert.deepEqual(calledOffWords(frost, week([5, 3]), "C"), { title: "No frost tonight after all", body: "The forecast has warmed up: down to 3°. Nothing more needs doing for it." });
+  assert.equal(calledOffWords(frost, week([5, 3]), "F")?.body.includes("37°"), true, "in the family's units");
+  assert.equal(calledOffWords(frost, week([5, -2]), "C"), null);
+  assert.equal(calledOffWords(frost, null, "C"), null, "no forecast: can't say");
+  assert.equal(calledOffWords({ ...frost, id: "demo-notice-frost" }, week([5, 3]), "C"), null, "the demo's story stands");
+  assert.equal(calledOffWords({ id: "weather:heat:2026-12-05", kind: "heat", for_date: "2026-12-05" }, week([18, 18], { hi: 24 }), "C")?.title, "Not so hot today after all");
+});
+
+test("weather: a notice's reminder follows it: quiet once called off or all done, counting what's left", () => {
+  const notice = (left: number, over: Partial<Notice> = {}): Notice => ({
+    id: "weather:frost:2026-12-05", household_id: "h", created_at: 0, updated_at: 0, deleted_at: null, dirty: 0,
+    kind: "frost", for_date: "2026-12-05", low: -2, high: null, remind_at: "16:00",
+    checklist: [0, 1, 2].map((i) => ({ id: String(i), text: `Job ${i}`, done_at: i < 3 - left ? 1 : null, done_by: null })),
+    ...over,
+  });
+  const linked = { title: "Frost tonight: 3 things before dark", on: "2026-12-05", notice_id: "weather:frost:2026-12-05" };
+  assert.deepEqual(noticeReminder(linked, [notice(2)], week([5, -2])), { stands: true, title: "Frost tonight: 2 things before dark" });
+  assert.deepEqual(noticeReminder(linked, [notice(1)], week([5, -2])), { stands: true, title: "Frost tonight: 1 thing before dark" });
+  assert.equal(noticeReminder(linked, [notice(2)], week([5, 3]))?.stands, false, "the frost is off: no reminder at 16:00");
+  assert.equal(noticeReminder(linked, [notice(0)], week([5, -2]))?.stands, false, "everything done: nothing to remind");
+  assert.equal(noticeReminder(linked, [notice(2, { deleted_at: 1 })], week([5, 3])), null, "its notice gone: an ordinary reminder");
+  // Made before reminders kept the link: found by its words, on the notice's day.
+  const older = { title: "Frost tonight: 3 things before dark", on: "2026-12-05", notice_id: undefined };
+  assert.equal(noticeReminder(older, [notice(2)], week([5, 3]))?.stands, false);
+  assert.equal(noticeReminder({ ...older, on: "2026-12-04" }, [notice(2)], week([5, 3])), null, "another day's: not this notice's");
+  assert.equal(noticeReminder({ title: "Water the windowsill", on: "2026-12-05" }, [notice(2)], week([5, 3])), null, "an ordinary reminder");
 });

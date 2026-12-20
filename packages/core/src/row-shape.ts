@@ -158,6 +158,7 @@ const reminders: Shape<Reminder> = {
   task_id: "string?",
   planting_id: "string?",
   done_at: "number?",
+  notice_id: opt("string?"),
 };
 
 const notices: Shape<Notice> = {

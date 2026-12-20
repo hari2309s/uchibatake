@@ -7,6 +7,7 @@ import { Sky } from "@/components/ui/sky";
 import { useHousehold, usePlantings, useSettings, useSpaces } from "@/lib/data/hooks";
 import { formatDay } from "@uchibatake/core/dates";
 import { useForecastState } from "@/lib/forecast-context";
+import { useData } from "@/lib/data/provider";
 import { durationWords, sunUp, toUnits } from "@uchibatake/core/forecast";
 import { useToday } from "@/lib/use-today";
 import { FROST_AT, meanings, read } from "@uchibatake/core/weather";
@@ -16,6 +17,7 @@ const NUMERALS = ["一", "二", "三"];
 /** 03 This week's sky: the weather now, what it means for the plants, seven days, the next microseason. */
 export function Week() {
   const { forecast, offline, failed, retry } = useForecastState();
+  const { session } = useData();
   const household = useHousehold();
   const settings = useSettings();
   const spaces = useSpaces();
@@ -122,7 +124,10 @@ export function Week() {
             </ul>
           </section>
           <p className="px-8 pt-4 text-[15px] text-ink-soft">
-            Forecast for {place || "your area"} from Open-Meteo, {offline || failed ? "last fetched" : "fetched"} {new Date(forecast.at).toLocaleString("en-GB", { weekday: "short", hour: "numeric", minute: "2-digit" })}.
+            {/* True of the code: the demo's week is its story's (lib/demo/forecast.ts), not fetched. */}
+            {session.kind === "demo"
+              ? "The demo's own week of weather, made up to go with its frost night. Your field reads the real forecast from Open-Meteo."
+              : `Forecast for ${place || "your area"} from Open-Meteo, ${offline || failed ? "last fetched" : "fetched"} ${new Date(forecast.at).toLocaleString("en-GB", { weekday: "short", hour: "numeric", minute: "2-digit" })}.`}
           </p>
         </>
       )}

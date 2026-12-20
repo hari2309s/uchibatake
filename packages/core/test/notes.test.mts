@@ -19,6 +19,25 @@ test("notes: open today means Home's jobs, not done: carried over and snoozed in
   assert.deepEqual(ids.sort(), ["old", "today"]);
 });
 
+test("notes: a job made for its day only doesn't carry over: yesterday's fleece never sits beside today's jobs", () => {
+  const ids = (tasks: Task[]) => openToday(tasks, today).map((t) => t.id).sort();
+  const yesterday = "2026-12-05";
+  const old = [
+    task("fleece", { due_on: yesterday, rule_key: `weather:fleece:${yesterday}`, source: "weather" }),
+    task("close", { due_on: yesterday, rule_key: `shelter:close:s1:${yesterday}`, source: "weather" }),
+    task("air", { due_on: yesterday, rule_key: `shelter:air:s1:${yesterday}`, source: "weather" }),
+    task("thermo", { due_on: yesterday, rule_key: `shelter:thermo:s1:${yesterday}`, source: "weather" }),
+    task("feed", { due_on: yesterday, rule_key: `fish:feed:pond:${yesterday}`, source: "rule" }),
+    task("temp", { due_on: yesterday, rule_key: `fish:temp:pond:${yesterday}`, source: "rule" }),
+  ];
+  assert.deepEqual(ids(old), [], "each day makes its own (or none)");
+  // Today's own, and the ones that do carry over: the weekly water check, sowing, the family's own jobs.
+  const carried = [task("water-check", { due_on: yesterday, rule_key: `water-check:pond:${yesterday}` }), task("sow", { due_on: yesterday, rule_key: "start:p1" }), task("own", { due_on: yesterday })];
+  assert.deepEqual(ids([...carried, task("tonight", { rule_key: `weather:fleece:${today}` })]), ["own", "sow", "tonight", "water-check"]);
+  // Put off to the next day anyway (an older build offered "Tomorrow"), it doesn't come back with last night's words.
+  assert.deepEqual(ids([task("moved", { due_on: yesterday, snoozed_until: today, rule_key: `weather:fleece:${yesterday}` })]), []);
+});
+
 test("notes: the frost warning counts what's left before dark, in the family's units", () => {
   assert.equal(frostWarningBody(frost(), "C"), "Down to −2°. 1 thing before dark.");
   assert.equal(frostWarningBody(frost({ checklist: [] }), "F"), "Down to 28°. Everything's done.");
@@ -39,6 +58,10 @@ test("notes: the closed-app note: frost leads (the notice, else the forecast), e
   const fleece = task("f", { title: "Put the fleece by the door", rule_key: "weather:fleece:2026-12-06" });
   assert.equal(closedAppNote({ ...base, tasks: [base.tasks[0], fleece], notices: [frost()], lowTonight: 3 }).body, "One small thing: water the windowsill.");
   assert.equal(closedAppNote({ ...base, notices: [frost({ id: "demo-notice-frost" })], lowTonight: 3 }).title, "Frost tonight");
+  // Closing a cold frame follows tonight's low too: asked on a near-frost, not once it's gone mild.
+  const close = task("c", { title: "Close the cold frame", rule_key: "shelter:close:s1:2026-12-06" });
+  assert.equal(closedAppNote({ ...base, tasks: [base.tasks[0], close], lowTonight: 1 }).body, "2 small things today. No rush.");
+  assert.equal(closedAppNote({ ...base, tasks: [base.tasks[0], close], lowTonight: 6 }).body, "One small thing: water the windowsill.");
   assert.equal(closedAppNote({ ...base, tasks: [] }).body, "Nothing to do today. The field is resting.");
 });
 

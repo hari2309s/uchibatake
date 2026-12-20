@@ -262,11 +262,12 @@ async function dailyNote() {
     ]);
     const settings = (meta.find((m) => m.key === SETTINGS_KEY)?.value ?? {}) as Partial<Settings>;
     const frostWarnings = settings.frostWarnings !== false;
-    // Tonight's low from the forecast, read now, when it could matter: something growing, or a frost notice
-    // (made from an earlier forecast, which this one may call off). Offline, the notice stands (closedAppNote).
+    // Tonight's low from the forecast, read now, when it could matter: something growing (tonight's jobs, the
+    // fleece or closing a cold frame, follow it, warnings on or off), or a frost notice (made from an earlier
+    // forecast, which this one may call off). Offline, they stand as made (closedAppNote).
     let lowTonight: number | null = null;
     const hasNotice = notices.some((n) => !n.deleted_at && n.kind === "frost" && n.for_date === today);
-    if (frostWarnings && (hasNotice || plantings.some((p) => !p.deleted_at && p.status === "growing"))) {
+    if ((frostWarnings && hasNotice) || plantings.some((p) => !p.deleted_at && p.status === "growing")) {
       const h = households.find((x) => !x.deleted_at);
       if (h?.area) {
         const url = `https://api.open-meteo.com/v1/forecast?latitude=${h.area.lat}&longitude=${h.area.lon}&daily=temperature_2m_min&timezone=auto&forecast_days=2`;

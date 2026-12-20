@@ -210,6 +210,8 @@ export interface Reminder extends Row {
   task_id: string | null;
   planting_id: string | null;
   done_at: number | null;
+  /** Made from a notice's "Remind me at …": it follows the notice (quiet once it's called off or all done). */
+  notice_id?: string | null;
 }
 
 export interface Notice extends Row {

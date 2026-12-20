@@ -4,7 +4,8 @@ import { PageLoader } from "@/components/ui/page-loader";
 import Link from "next/link";
 import { Avatar } from "@/components/ui/avatar";
 import { Seal } from "@/components/ui/seal";
-import { useMembers, useSettings, useTasksById, useTasksForDay } from "@/lib/data/hooks";
+import { useMembers, useSettings, useTasksById } from "@/lib/data/hooks";
+import { useStandingTasks } from "@/lib/forecast-context";
 import { cropById } from "@uchibatake/content";
 import { inUnits } from "@uchibatake/core/forecast";
 import { useData } from "@/lib/data/provider";
@@ -19,7 +20,8 @@ export function KidJobs({ memberId }: { memberId: string }) {
   const { db } = useData();
   const today = useToday();
   const members = useMembers();
-  const tasks = useTasksForDay(today ?? "");
+  // As Home has them: a job tonight's newer forecast calls off isn't asked of a child either.
+  const tasks = useStandingTasks(today ?? "");
   const units = useSettings()?.units;
   const me = members?.find((m) => m.id === memberId);
   // K10: each carrying job's picking job, read by id (it may have been picked on another day).
