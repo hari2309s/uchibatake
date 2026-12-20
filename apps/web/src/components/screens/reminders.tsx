@@ -10,7 +10,8 @@ import { BackBar } from "@/components/ui/bars";
 import { Switch } from "@/components/ui/choice";
 import { NoticeRow } from "@/components/ui/notice";
 import { Seal } from "@/components/ui/seal";
-import { useReminders, useSettings } from "@/lib/data/hooks";
+import { useNoticesOn, useReminders, useSettings } from "@/lib/data/hooks";
+import { noticeReminder } from "@uchibatake/core/weather";
 import { useData } from "@/lib/data/provider";
 import { remove, setSettings, update } from "@/lib/data/repo";
 import type { Reminder } from "@uchibatake/core/types";
@@ -18,7 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
 import { addDays, formatDay, isoDate } from "@uchibatake/core/dates";
 import { useToday } from "@/lib/use-today";
-import { useStandingNotice } from "@/lib/forecast-context";
+import { useForecastState, useStandingNotice } from "@/lib/forecast-context";
 import { capitalise, numberWord, WEEKDAYS } from "@uchibatake/core/words";
 
 /** 13a Reminders: today's notice, today, this week, and how we remind you. */
@@ -26,12 +27,24 @@ export function Reminders() {
   const { db } = useData();
   const [adding, setAdding] = useState(false);
   const [open, setOpen] = useState<Reminder | null>(null);
-  const reminders = useReminders();
+  const all = useReminders();
   const settings = useSettings();
   const today = useToday();
-  // Only while the newest forecast still says so (useStandingNotice).
+  // Only while the newest forecast still says so (useStandingNotice); undefined while that's being read.
   const notice = useStandingNotice(today);
-  if (!reminders || !today) return <PageLoader />;
+  const notices = useNoticesOn(today);
+  const { forecast } = useForecastState();
+  if (!all || !today || notice === undefined || !notices) return <PageLoader />;
+  // A notice's "Remind me at …" follows its notice: gone once the forecast calls it off or it's all done,
+  // and counting what's left now (core/weather noticeReminder). Any other reminder is as it is.
+  // The count is for showing only: the reminder itself (opened, ticked, removed) stays as stored.
+  const shownTitle = new Map<string, string>();
+  const reminders = all.filter((r) => {
+    const from = noticeReminder(r, notices, forecast);
+    if (from) shownTitle.set(r.id, from.title);
+    return !from || from.stands;
+  });
+  const titleOf = (r: Reminder) => shownTitle.get(r.id) ?? r.title;
   const weekEnd = addDays(today, 7);
   const todays = reminders.filter((r) => r.on === today || (r.repeat === "daily" && r.on <= today));
   const week = reminders.filter((r) => r.repeat === "none" && r.on > today && r.on <= weekEnd);
@@ -71,7 +84,7 @@ export function Reminders() {
       </div>
       {notice ? (
         <div className="rise mx-8 mt-5" style={{ "--i": 1 } as React.CSSProperties}>
-          <NoticeRow kind={notice.kind} title={notice.kind === "frost" ? "Frost tonight" : notice.kind === "heat" ? "Hot today" : "Heavy rain"} detail={left ? `${capitalise(numberWord(left))} things to do before dark` : "All done"} href={`/notice/${notice.id}`} />
+          <NoticeRow kind={notice.kind} title={notice.kind === "frost" ? "Frost tonight" : notice.kind === "heat" ? "Hot today" : "Heavy rain"} detail={left ? `${capitalise(numberWord(left))} ${left === 1 ? "thing" : "things"} to do before dark` : "All done"} href={`/notice/${notice.id}`} />
         </div>
       ) : null}
       {empty ? (
@@ -80,19 +93,19 @@ export function Reminders() {
         <>
       <h2 className="px-8 pt-7 text-[15px] font-normal uppercase tracking-[.16em] text-ink-soft">Today</h2>
       <ul className="px-8 pt-1">
-        {todays.length ? todays.map((r, i) => row(r.time ?? "Today", r.title, doneToday(r), r.id, i + 2, r)) : <li className="py-4 text-[16px] text-ink-soft">Nothing to remember today. The field is resting.</li>}
+        {todays.length ? todays.map((r, i) => row(r.time ?? "Today", titleOf(r), doneToday(r), r.id, i + 2, r)) : <li className="py-4 text-[16px] text-ink-soft">Nothing to remember today. The field is resting.</li>}
         {notice ? row("Before dark", `${capitalise(numberWord(notice.checklist.length))} ${notice.kind === "frost" ? "frost" : notice.kind === "heat" ? "heat" : "rain"} ${notice.checklist.length === 1 ? "job" : "jobs"}`, left === 0, "notice", todays.length + 2) : null}
       </ul>
       {week.length ? (
         <>
           <h2 className="px-8 pt-7 text-[15px] font-normal uppercase tracking-[.16em] text-ink-soft">This week</h2>
-          <ul className="px-8 pt-1">{week.map((r, i) => row(`${day(r.on)}${r.time ? ` ${r.time}` : ""}`, r.title, !!r.done_at, r.id, i + 5, r))}</ul>
+          <ul className="px-8 pt-1">{week.map((r, i) => row(`${day(r.on)}${r.time ? ` ${r.time}` : ""}`, titleOf(r), !!r.done_at, r.id, i + 5, r))}</ul>
         </>
       ) : null}
       {later.length ? (
         <>
           <h2 className="px-8 pt-7 text-[15px] font-normal uppercase tracking-[.16em] text-ink-soft">Later</h2>
-          <ul className="px-8 pt-1">{later.map((r, i) => row(formatDay(r.on, { day: "numeric", month: "short" }), r.title, !!r.done_at, r.id, i + 6, r))}</ul>
+          <ul className="px-8 pt-1">{later.map((r, i) => row(formatDay(r.on, { day: "numeric", month: "short" }), titleOf(r), !!r.done_at, r.id, i + 6, r))}</ul>
         </>
       ) : null}
       <div className="rise px-8 pt-6" style={{ "--i": 7 } as React.CSSProperties}>
@@ -106,7 +119,7 @@ export function Reminders() {
         </>
       )}
       <AddReminderSheet open={adding} onClose={() => setAdding(false)} />
-      <Sheet open={!!open} onClose={() => setOpen(null)} title={open?.title ?? ""}>
+      <Sheet open={!!open} onClose={() => setOpen(null)} title={open ? titleOf(open) : ""}>
         {open ? (
           <div className="flex flex-col gap-3 px-8 pb-[34px] pt-3">
             <Button

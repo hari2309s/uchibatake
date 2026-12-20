@@ -1,43 +1,17 @@
 import { expect, test } from "@playwright/test";
 import { openDemo, tap } from "./helpers";
 
-/** A fixed forecast, answered locally: 10° now, so °F is exactly 50°. */
-async function tenDegrees(page: import("@playwright/test").Page) {
-  const days = Array.from({ length: 7 }, (_, i) => new Date(Date.now() + i * 86_400_000).toISOString().slice(0, 10));
-  await page.route("https://api.open-meteo.com/v1/forecast**", (route) =>
-    route.fulfill({
-      json: {
-        utc_offset_seconds: 3600,
-        current: { temperature_2m: 10, weather_code: 3, wind_speed_10m: 12, is_day: 1 },
-        daily: {
-          time: days,
-          weather_code: days.map(() => 3),
-          temperature_2m_max: days.map(() => 12),
-          temperature_2m_min: days.map(() => 6),
-          precipitation_probability_max: days.map(() => 10),
-          precipitation_sum: days.map(() => 0),
-          sunrise: days.map((d) => `${d}T08:20`),
-          sunset: days.map((d) => `${d}T16:35`),
-          sunshine_duration: days.map(() => 7200),
-          daylight_duration: days.map(() => 29000),
-        },
-        hourly: { time: [], precipitation: [] },
-      },
-    })
-  );
-}
-
 test("settings: °F changes the temperatures shown, and stays after a reload", async ({ page }) => {
-  await tenDegrees(page);
+  // The demo's story weather (lib/demo/forecast.ts): 4° now, which is 39° in °F.
   await openDemo(page);
   const shown = async () => Number((await page.getByRole("banner").innerText()).match(/(-?\d+)°/)?.[1]);
-  await expect.poll(shown).toBe(10);
+  await expect.poll(shown).toBe(4);
   await page.goto("/settings");
   await tap(page.getByRole("radio", { name: "°F" }));
   await expect(page.getByRole("radio", { name: "°F" })).toBeChecked();
   await page.reload();
   await expect(page.getByRole("radio", { name: "°F" })).toBeChecked();
-  await expect.poll(shown).toBe(50);
+  await expect.poll(shown).toBe(39);
 });
 
 test("settings: Export my field downloads a ZIP", async ({ page }) => {

@@ -7,15 +7,27 @@ import type { Harvest, Planting, Task } from "./types.ts";
  */
 
 /**
+ * A job made fresh each day for that day alone: the day it's for (the end of its rule key), else null.
+ * The fleece before tonight's frost, airing or closing a cold frame, reading the thermometer, feeding the
+ * fish or taking the water's temperature. It shows on that day only: left undone it doesn't carry over,
+ * and it can't be put off to another day (the next day has its own, or none), so yesterday's "Frost
+ * tonight, down to −2°" never sits beside today's jobs. The weekly water check does carry over.
+ */
+export const dayOnlyFor = (t: Pick<Task, "rule_key">): string | null => t.rule_key?.match(/^(?:weather:fleece|shelter:(?:air|close|thermo):[^:]+|fish:(?:feed|temp):[^:]+):(\d{4}-\d{2}-\d{2})$/)?.[1] ?? null;
+
+/**
  * The jobs for a day. Open jobs show from their due day (or the day they were
- * moved to) and carry forward until done. Done jobs show on the day they were
- * done, so a carried-over job keeps its 済 where it was ticked.
+ * moved to) and carry forward until done, except a job made for its day only
+ * (dayOnlyFor), which shows on that day alone. Done jobs show on the day they
+ * were done, so a carried-over job keeps its 済 where it was ticked.
  */
 export function tasksForDay(tasks: Task[], day: string): Task[] {
   return tasks
     .filter((t) => !t.deleted_at && !t.skipped_at)
     .filter((t) => {
       if (t.done_at) return isoDate(new Date(t.done_at)) === day;
+      const only = dayOnlyFor(t);
+      if (only) return only === day;
       const due = t.snoozed_until && t.snoozed_until > t.due_on ? t.snoozed_until : t.due_on;
       return due <= day;
     })

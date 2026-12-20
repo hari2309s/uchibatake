@@ -79,7 +79,8 @@ export function FullNotice({
   items: NoticeItem[];
   onToggle: (id: string) => void;
   primary: { label: string; onClick: () => void };
-  secondary: { label: string; onClick: () => void };
+  /** Left out when there's nothing to put off (a notice the forecast has called off). */
+  secondary?: { label: string; onClick: () => void };
   /** Where ✕ goes, or a handler when the notice is an overlay on the same route. */
   closeHref?: string;
   onClose?: () => void;
@@ -143,18 +144,22 @@ export function FullNotice({
         ))}
       </ul>
       {frost ? (
-        <div className="mt-auto grid grid-cols-2 gap-2.5 px-6 pb-[30px] pt-6">
-          <Button variant="outline" onClick={secondary.onClick}>
-            {secondary.label}
-          </Button>
+        <div className={cn("mt-auto grid gap-2.5 px-6 pb-[30px] pt-6", secondary && "grid-cols-2")}>
+          {secondary ? (
+            <Button variant="outline" onClick={secondary.onClick}>
+              {secondary.label}
+            </Button>
+          ) : null}
           <Button onClick={primary.onClick}>{primary.label}</Button>
         </div>
       ) : (
         <div className="mt-auto flex flex-col gap-2.5 px-8 pb-[26px] pt-6">
           <Button onClick={primary.onClick}>{primary.label}</Button>
-          <button type="button" onClick={secondary.onClick} className="min-h-11 text-[16px] text-ink-soft">
-            {secondary.label}
-          </button>
+          {secondary ? (
+            <button type="button" onClick={secondary.onClick} className="min-h-11 text-[16px] text-ink-soft">
+              {secondary.label}
+            </button>
+          ) : null}
         </div>
       )}
     </div>

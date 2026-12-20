@@ -2,6 +2,7 @@ import { addDays } from "./dates.ts";
 import { deg } from "./forecast.ts";
 import { tasksForDay } from "./queries.ts";
 import type { Notice, Settings, Task } from "./types.ts";
+import { taskStandsAt } from "./night.ts";
 
 /*
  * Gentle notes (M05), in words: the daily note and the frost warning. The same
@@ -71,9 +72,10 @@ export interface Note {
  * from an earlier forecast; without one (offline), today's frost notice.
  */
 export function closedAppNote(input: { tasks: Task[]; notices: Notice[]; today: string; units: "C" | "F"; frostWarnings: boolean; lowTonight: number | null; weekly?: boolean }): Note {
-  // The frost called off: its fleece job isn't one of today's things either (core/weather taskStands).
-  const frostOff = input.lowTonight !== null && input.lowTonight > 0;
-  const tasks = frostOff ? input.tasks.filter((t) => t.done_at || t.rule_key !== `weather:fleece:${input.today}`) : input.tasks;
+  // Tonight's jobs as the forecast read now has them (core/weather taskStandsAt): the fleece for a frost
+  // called off, or closing a cold frame on a night gone mild, isn't one of today's things. (Such jobs are for
+  // their own day only, so tonight's low is the one that applies.)
+  const tasks = input.tasks.filter((t) => taskStandsAt(t, input.lowTonight));
   const jobs = input.weekly
     ? (weekLine(openThisWeek(tasks, input.today)) ?? "Nothing to do this week. The field is resting.")
     : (jobsLine(openToday(tasks, input.today)) ?? "Nothing to do today. The field is resting.");

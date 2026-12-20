@@ -8,6 +8,9 @@ import { Button } from "@/components/ui/button";
 import { Seal } from "@/components/ui/seal";
 import { useMembers, usePlantings, useSettings, useSpace, useTask } from "@/lib/data/hooks";
 import { inUnits } from "@uchibatake/core/forecast";
+import { freshTask, taskStands } from "@uchibatake/core/night";
+import { dayOnlyFor } from "@uchibatake/core/queries";
+import { useForecastState } from "@/lib/forecast-context";
 import { meOf } from "@/lib/data/me";
 import { useData } from "@/lib/data/provider";
 import { skipTask, snoozeTask } from "@/lib/data/repo";
@@ -21,7 +24,10 @@ import { plantName } from "./parts";
 export function TaskDetail({ id }: { id: string }) {
   const { db, session } = useData();
   const router = useRouter();
-  const task = useTask(id);
+  // A night's job in the newest forecast's words (core/night freshTask: "down to −6°", as Home says it).
+  const { forecast } = useForecastState();
+  const stored = useTask(id);
+  const task = stored ? freshTask(stored, forecast) : stored;
   const space = useSpace(task?.space_id ?? "");
   const plantings = usePlantings();
   const members = useMembers();
@@ -36,7 +42,12 @@ export function TaskDetail({ id }: { id: string }) {
   const doneBy = members?.find((m) => m.id === task.done_by);
   // A watering job on one crop can borrow that crop's own water line as the tip.
   const crop = task.planting_ids.length === 1 ? cropById((plantings ?? []).find((p) => p.id === task.planting_ids[0])?.crop_id ?? "") : undefined;
-  const rows = ([["How", task.how ?? (crop?.care?.water && /water/i.test(task.title) ? crop.care.water : null)], ["Why today", (task.why ?? task.detail) && inUnits(task.why ?? task.detail ?? "", units, task.temp_c)]] as const).filter(([, v]) => v);
+  // Opened from a link after the newest forecast called the night off: it says so, rather than the old warning.
+  const calledOff = !taskStands(task, forecast);
+  const why = calledOff ? "The newest forecast has called this off, so it isn't needed tonight." : (task.why ?? task.detail) && inUnits(task.why ?? task.detail ?? "", units, task.temp_c);
+  const rows = ([["How", task.how ?? (crop?.care?.water && /water/i.test(task.title) ? crop.care.water : null)], ["Why today", why]] as const).filter(([, v]) => v);
+  // A job made for its day alone (the fleece before tonight's frost) can't be put off to tomorrow (core/queries dayOnlyFor).
+  const putOff = !dayOnlyFor(task);
   const leave = () => router.push("/");
 
   return (
@@ -69,7 +80,7 @@ export function TaskDetail({ id }: { id: string }) {
         </div>
         <Button onClick={() => void (task.done_at ? reopenJob(db, task.id, today) : completeJob(db, task.id, me, today))}>{task.done_at ? "Undo" : "Done"}</Button>
         {task.done_at ? null : (
-          <div className="grid grid-cols-3 border-t border-rule pt-1">
+          <div className={`grid border-t border-rule pt-1 ${putOff ? "grid-cols-3" : "grid-cols-2"}`}>
             <button
               type="button"
               className="tap min-h-12 text-[15px] leading-[1.3] text-ink-soft"
@@ -85,16 +96,18 @@ export function TaskDetail({ id }: { id: string }) {
             >
               Already done
             </button>
-            <button
-              type="button"
-              className="tap min-h-12 text-[15px] text-ink-soft"
-              onClick={async () => {
-                await snoozeTask(db, task.id, addDays(today, 1));
-                leave();
-              }}
-            >
-              Tomorrow
-            </button>
+            {putOff ? (
+              <button
+                type="button"
+                className="tap min-h-12 text-[15px] text-ink-soft"
+                onClick={async () => {
+                  await snoozeTask(db, task.id, addDays(today, 1));
+                  leave();
+                }}
+              >
+                Tomorrow
+              </button>
+            ) : null}
             <button
               type="button"
               className="tap min-h-12 text-[15px] text-ink-soft"
