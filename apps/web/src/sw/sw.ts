@@ -141,8 +141,9 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/auth/") || url.pathname.startsWith("/ingest/")) return;
 
-  // Code, icons and the welcome page's app screenshots (public/welcome): kept once seen, so they show offline.
-  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/") || (url.pathname.startsWith("/welcome/") && req.mode !== "navigate")) {
+  // Code, icons and the welcome page's app stills (public/welcome): kept once seen, so they show offline. Not
+  // its videos: a browser asks for those in parts (Safari won't play one answered whole), and they're large.
+  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/") || (url.pathname.startsWith("/welcome/") && req.mode !== "navigate" && !url.pathname.endsWith(".mp4"))) {
     event.respondWith(
       caches.open(STATIC).then(async (c) => {
         const hit = await c.match(req, { ignoreSearch: true });

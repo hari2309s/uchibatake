@@ -127,20 +127,112 @@ export function Logo({ size = 40 }: { size?: number }) {
   );
 }
 
+const phone = "block h-auto w-full rounded-[24px] border border-rule";
+
+/** Can this page play the flows? Not with reduced motion; not before the page's script runs (then: the still). */
+function useMotionOk(): boolean {
+  return useSyncExternalStore(
+    (cb) => {
+      const m = window.matchMedia("(prefers-reduced-motion: reduce)");
+      m.addEventListener("change", cb);
+      return () => m.removeEventListener("change", cb);
+    },
+    () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+    () => false
+  );
+}
+
 /**
- * A real screen of the app: Sam & Rosie's demo field, taken by `pnpm welcome:shots` (public/welcome). The
- * page's light or dark decides which one shows (globals.css .shot-light / .shot-dark); the hidden one is
- * lazy, so it isn't loaded. Served as the files themselves (unoptimized), so the service worker can keep
- * them for offline.
+ * A real screen of the app: Sam & Rosie's demo field, recorded by `pnpm welcome:shots` (public/welcome).
+ * The page's light or dark decides which one shows. Each is a flow, played once, calmly, when it's mostly
+ * in view, then resting on its last frame, with "Pause" while it plays (motion longer than five seconds
+ * can always be stopped) and "Play again" after. With reduced motion, or before the page's script runs,
+ * it's the last frame as a still (globals.css .shot-light / .shot-dark; the hidden one is lazy, so it isn't
+ * loaded). With the phone's data saver on, it waits for "Play". Served as the files themselves
+ * (unoptimized); the stills are kept for offline, the videos aren't (sw.ts).
  */
 export function Shot({ name, alt, children }: { name: string; alt: string; children?: React.ReactNode }) {
-  const img = "block h-auto w-full rounded-[24px] border border-rule";
+  const motion = useMotionOk();
   return (
-    <figure className="relative m-0 mx-auto w-[300px] max-w-full flex-none">
-      <Image unoptimized src={`/welcome/${name}-light.jpg`} alt={alt} width={390} height={844} className={cn("shot-light", img)} />
-      <Image unoptimized src={`/welcome/${name}-dark.jpg`} alt={alt} width={390} height={844} className={cn("shot-dark", img)} />
+    <figure className="relative m-0 mx-auto flex w-[300px] max-w-full flex-none flex-col items-center gap-1">
+      {motion ? (
+        <Flow name={name} alt={alt} />
+      ) : (
+        <>
+          <Image unoptimized src={`/welcome/${name}-light.jpg`} alt={alt} width={390} height={844} className={cn("shot-light", phone)} />
+          <Image unoptimized src={`/welcome/${name}-dark.jpg`} alt={alt} width={390} height={844} className={cn("shot-dark", phone)} />
+        </>
+      )}
       {children}
     </figure>
+  );
+}
+
+function Flow({ name, alt }: { name: string; alt: string }) {
+  const dark = useDark();
+  const file = `/welcome/${name}-${dark ? "dark" : "light"}`;
+  const ref = useRef<HTMLVideoElement>(null);
+  const [state, setState] = useState<"waiting" | "playing" | "paused" | "ended">("waiting");
+  const play = () => {
+    const v = ref.current;
+    if (!v) return;
+    if (v.ended) v.currentTime = 0;
+    // Blocked (rare, for a muted video): it stays on its first frame, with "Play".
+    v.play().then(
+      () => setState("playing"),
+      () => setState("paused")
+    );
+  };
+  useEffect(() => {
+    const v = ref.current;
+    if (!v || !("IntersectionObserver" in window)) return;
+    // The phone's data saver: nothing loads until asked.
+    if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) return;
+        io.disconnect();
+        v.play().then(
+          () => setState("playing"),
+          () => setState("paused")
+        );
+      },
+      { threshold: 0.6 }
+    );
+    io.observe(v);
+    return () => io.disconnect();
+    // A new scheme is a new video (keyed below): watched again from the start.
+  }, [file]);
+  const label = state === "playing" ? "Pause" : state === "ended" ? "Play again" : "Play";
+  return (
+    <>
+      <video
+        key={file}
+        ref={ref}
+        className={phone}
+        width={390}
+        height={844}
+        poster={`${file}-start.jpg`}
+        preload="none"
+        muted
+        playsInline
+        aria-label={alt}
+        onEnded={() => setState("ended")}
+        onPause={() => setState((s) => (s === "playing" ? "paused" : s))}
+      >
+        <source src={`${file}.mp4`} type="video/mp4" />
+      </video>
+      <button
+        type="button"
+        onClick={() => {
+          if (state === "playing") ref.current?.pause();
+          else play();
+        }}
+        className="min-h-11 px-3 text-[15px] text-ink-soft underline underline-offset-4"
+      >
+        {label}
+      </button>
+    </>
   );
 }
 
