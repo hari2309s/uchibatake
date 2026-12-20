@@ -303,7 +303,7 @@ export function SettingsView() {
             <Row label="Help improve Uchibatake" i={9}>
               <Switch label="Help improve Uchibatake" checked={consent === "yes"} onChange={(on) => setConsent(on ? "yes" : "no")} />
             </Row>
-            <p className="pb-1 pt-2 text-[15px] leading-normal text-ink-soft">Counts which screens and features are used, never your plants, notes, photos or places. Off until you turn it on.</p>
+            <p className="pb-1 pt-2 text-[15px] leading-normal text-ink-soft">Counts which screens and features are used, and the country and nearest city your connection comes from. Never your plants, notes, photos or address. Off until you turn it on.</p>
           </>
         ) : null}
         <button

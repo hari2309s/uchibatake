@@ -9,14 +9,18 @@ import { offlineMode } from "./offline-mode";
  *   device for analytics: capturing is off and PostHog's memory is in-page
  *   only. Feature flags still load (they decide which features show), with a
  *   random id that isn't kept.
- * - After yes: page views and the short list of named events in this app
+ * - After yes: page views and page leaves (how long a page was open, how far
+ *   down it was read) and the short list of named events in this app
  *   (EVENTS), with kinds and counts only: never names, notes, photos, places,
  *   readings or account details. Something going wrong is one of them
  *   (app_error: a screen, the whole app, or something in the background; the
  *   error's type, never its message or stack).
- *   No autocapture, no session replay, no
- *   surveys, no heatmaps, no place worked out from the address ($geoip_disable).
- *   The family is never identified.
+ *   No autocapture, no session replay, no surveys, no heatmaps. The family is
+ *   never identified.
+ * - Roughly where (PostHog's GeoIP: the country and nearest city of the
+ *   connection, for where Uchibatake is used) only after a yes to a question
+ *   that says so (SCOPE). A yes from before the question said it keeps its
+ *   events place-free ($geoip_disable), and is asked once more.
  * - Addresses are cleaned before sending: no query strings or fragments
  *   (invite codes, sign-in links), and ids in paths become ":id".
  * - Without NEXT_PUBLIC_POSTHOG_KEY, all of this is off and nothing is asked.
@@ -32,6 +36,12 @@ export const ANALYTICS_ON = !!ANALYTICS_KEY;
 
 export type Consent = "yes" | "no" | null;
 const CONSENT_KEY = "uchibatake-analytics";
+/**
+ * What a yes was given to. Kept beside it when the question named the country and nearest city
+ * (ConsentNote, Settings); a yes without it was given before, when the answer was "never your places".
+ */
+const SCOPE_KEY = "uchibatake-analytics-scope";
+const SCOPE = "with-rough-place";
 
 /** The named events (and their only properties). */
 interface Events {
@@ -133,11 +143,29 @@ export function readConsent(): Consent {
   }
 }
 
+/** The yes covers the rough place too: given to the question that said so. */
+const scoped = (): boolean => {
+  try {
+    return localStorage.getItem(SCOPE_KEY) === SCOPE;
+  } catch {
+    return false;
+  }
+};
+
+/** Roughly where may be worked out (PostHog's GeoIP): only with a yes to the question that said so. */
+export const placeAllowed = (): boolean => readConsent() === "yes" && scoped();
+
+/** Whether to ask: never answered, or a yes given before the question named the rough place (asked once more). */
+export function readAsk(): boolean {
+  const c = readConsent();
+  return c === null || (c === "yes" && !scoped());
+}
+
 export function subscribeConsent(l: () => void): () => void {
   listeners.add(l);
   // An answer given in another tab (or the installed app) applies here too.
   const onStorage = (e: StorageEvent) => {
-    if (e.key !== CONSENT_KEY) return;
+    if (e.key !== CONSENT_KEY && e.key !== SCOPE_KEY) return;
     const c = readConsent();
     if (c) applyConsent(c);
     l();
@@ -176,13 +204,20 @@ const cleanAll = (o: unknown, depth = 0): void => {
   }
 };
 
-/** Every event, just before it goes: addresses cleaned, and no place worked out from the connection's address (PostHog's GeoIP). */
-export function prepareEvent<E extends { properties: Record<string, unknown>; $set?: unknown; $set_once?: unknown }>(event: E | null): E | null {
+/**
+ * Every event, just before it goes ($pageleave too: only its addresses change, as on every event):
+ * addresses cleaned, and roughly where worked out from the connection (PostHog's GeoIP, for the map of
+ * where it's used) only when the yes covers it (`place`); otherwise no place at all.
+ */
+export function prepareEvent<E extends { properties: Record<string, unknown>; $set?: unknown; $set_once?: unknown }>(event: E | null, place = false): E | null {
   if (!event) return event;
   cleanAll(event.properties);
   cleanAll(event.$set_once);
   cleanAll(event.$set);
-  event.properties = { ...event.properties, $geoip_disable: true };
+  const props = { ...event.properties };
+  if (place) delete props.$geoip_disable;
+  else props.$geoip_disable = true;
+  event.properties = props;
   return event;
 }
 
@@ -211,8 +246,10 @@ function load(): Promise<PostHog | null> {
       posthog.init(ANALYTICS_KEY, {
         api_host: "/ingest",
         ui_host: "https://eu.posthog.com",
+        // Page views on each move between screens, and page leaves with them (how long a page was open, how
+        // far down it was read): PostHog's default for this, named so it isn't turned off by accident.
         capture_pageview: "history_change",
-        capture_pageleave: false,
+        capture_pageleave: "if_capture_pageview",
         autocapture: false,
         capture_dead_clicks: false,
         capture_exceptions: false,
@@ -225,7 +262,8 @@ function load(): Promise<PostHog | null> {
         respect_dnt: true,
         persistence: yes ? "localStorage+cookie" : "memory",
         opt_out_capturing_by_default: !yes,
-        before_send: prepareEvent,
+        // Asked at each event, so a yes given (or taken back) in this visit applies at once.
+        before_send: (event) => prepareEvent(event, placeAllowed()),
       });
       if (mode) posthog.register({ mode });
       // Keep each answer about flags on the device, for next time (and offline).
@@ -279,6 +317,9 @@ function applyConsent(c: Exclude<Consent, null>): void {
 export function setConsent(c: Exclude<Consent, null>): void {
   try {
     localStorage.setItem(CONSENT_KEY, c);
+    // Every place that asks now names the rough place, so a yes covers it; a no takes it back too.
+    if (c === "yes") localStorage.setItem(SCOPE_KEY, SCOPE);
+    else localStorage.removeItem(SCOPE_KEY);
   } catch {
     // Storage blocked: the choice holds for this visit.
   }

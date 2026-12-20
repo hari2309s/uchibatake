@@ -51,11 +51,20 @@ test("analytics: ordinary pages and non-addresses stay as they are", () => {
   assert.equal(cleanUrl(null), null);
 });
 
-test("every event: addresses cleaned, and no place worked out from the connection", () => {
+test("every event: addresses cleaned, and no place worked out from the connection unless the yes covers it", () => {
   const e = prepareEvent({ properties: { $current_url: "https://u.app/join/abcdef0123456789abcdef0123456789?x=1", kind: "pot" }, $set: { $initial_referrer: "https://u.app/plants/3f2a9c1e-1111-4222-8333-444455556666" } })!;
   assert.equal(e.properties.$current_url, "https://u.app/join/:id");
-  assert.equal((e.properties as Record<string, unknown>).$geoip_disable, true);
+  assert.equal((e.properties as Record<string, unknown>).$geoip_disable, true, "by default: no place");
   assert.equal(e.properties.kind, "pot");
   assert.equal((e.$set as Record<string, unknown>).$initial_referrer, "https://u.app/plants/:id");
   assert.equal(prepareEvent(null), null);
+  // A yes to the question that names the country and city: PostHog may work it out (the map).
+  const placed = prepareEvent({ properties: { $current_url: "https://u.app/plants/demo-kale", $geoip_disable: true } }, true)!;
+  assert.equal("$geoip_disable" in placed.properties, false, "nothing (not even a leftover) stops it");
+  assert.equal(placed.properties.$current_url, "https://u.app/plants/:id");
+});
+
+test("a page leave: its addresses cleaned like a page view's, the rest as PostHog made it", () => {
+  const e = prepareEvent({ event: "$pageleave", properties: { $current_url: "https://u.app/spaces/3f2a9c1e-1111-4222-8333-444455556666?tab=1", $prev_pageview_pathname: "/plants/demo-kale", $prev_pageview_duration: 12.5, $prev_pageview_max_scroll_percentage: 0.8 } }, true)!;
+  assert.deepEqual(e.properties, { $current_url: "https://u.app/spaces/:id", $prev_pageview_pathname: "/plants/:id", $prev_pageview_duration: 12.5, $prev_pageview_max_scroll_percentage: 0.8 });
 });
