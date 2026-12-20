@@ -94,7 +94,9 @@ function Field({ path, children }: { path: string; children: React.ReactNode }) 
       </main>
       {full ? null : (
         <div className="sticky bottom-0 z-10">
-          <ConsentNote />
+          {/* Asked on Home only (and in Settings): elsewhere every screen keeps its full height, which on a
+              small phone it needs. Nothing is counted until it's answered, wherever that is. */}
+          {path === "/" ? <ConsentNote /> : null}
           <BottomNav />
         </div>
       )}
