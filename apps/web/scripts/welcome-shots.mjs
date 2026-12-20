@@ -60,11 +60,11 @@ const FLOWS = [
       await pause(page, 2600);
     },
   ],
-  // Noor's own view: she presses her boxes, and her 済 seals stamp in.
+  // Fleur's own view: she presses her boxes, and her 済 seals stamp in.
   [
-    "noor",
-    "/kid/demo-noor",
-    "Hi, Noor",
+    "fleur",
+    "/kid/demo-fleur",
+    "Hi, Fleur",
     async (page) => {
       await pause(page, 1500);
       await tick(page, /thermometer: done$/);

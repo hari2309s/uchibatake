@@ -7,7 +7,7 @@ import { DEFAULT_SETTINGS, type Harvest, type Household, type JournalEntry, type
 
 /*
  * The demo: Sam & Rosie's family in De Pijp, Amsterdam (Ida; Mira, Jules,
- * Noor), the household the Washi & Sumi designs show (renamed at the owner's request). Rows have stable ids so tests
+ * Fleur), the household the Washi & Sumi designs show (renamed at the owner's request). Rows have stable ids so tests
  * can find them. The story happens around 23 November ("Rainbows hide") of the
  * most recent year that has reached it; today's small jobs are dated today.
  *
@@ -15,7 +15,7 @@ import { DEFAULT_SETTINGS, type Harvest, type Household, type JournalEntry, type
  */
 
 export const DEMO_HOUSEHOLD = "demo-household";
-export const M = { sam: "demo-sam", rosie: "demo-rosie", ida: "demo-ida", mira: "demo-mira", jules: "demo-jules", noor: "demo-noor" } as const;
+export const M = { sam: "demo-sam", rosie: "demo-rosie", ida: "demo-ida", mira: "demo-mira", jules: "demo-jules", fleur: "demo-fleur" } as const;
 export const S = { garden: "demo-garden", balcony: "demo-balcony", sill: "demo-sill", rack: "demo-rack", lightShelf: "demo-light-shelf", greenhouse: "demo-greenhouse", pond: "demo-pond" } as const;
 export const P = {
   leeks: "demo-leeks",
@@ -87,7 +87,7 @@ export async function seedDemo(db: FieldDB, now: Date = new Date()): Promise<voi
     member(M.ida, 2, { name: "Ida", role: "helper", kind: "adult", mark: { kind: "initial", letter: "I" }, age: null, note: "Seed keeper" }),
     member(M.mira, 3, { name: "Mira", role: "helper", kind: "child", mark: { kind: "leaf" }, age: 9, note: "snail patrol" }),
     member(M.jules, 4, { name: "Jules", role: "helper", kind: "child", mark: { kind: "bean" }, age: 6, note: "windowsill waterer" }),
-    member(M.noor, 5, { name: "Noor", role: "helper", kind: "child", mark: { kind: "sprout" }, age: 3, note: "leaf gatherer" }),
+    member(M.fleur, 5, { name: "Fleur", role: "helper", kind: "child", mark: { kind: "sprout" }, age: 3, note: "leaf gatherer" }),
   ];
 
   const space = (id: string, sort: number, s: Omit<Space, keyof typeof base | "id" | "sort" | "rack" | "greenhouse">): Space => ({ ...base, id, sort, rack: null, greenhouse: null, ...s });
@@ -194,12 +194,12 @@ export async function seedDemo(db: FieldDB, now: Date = new Date()): Promise<voi
     measure,
     photo_ids: [],
   });
-  const strawberryPickers = [M.noor, M.mira, M.ida, M.noor, M.jules, M.mira, M.noor, M.ida, M.sam, M.noor, M.mira, M.jules, M.ida, M.noor];
+  const strawberryPickers = [M.fleur, M.mira, M.ida, M.fleur, M.jules, M.mira, M.fleur, M.ida, M.sam, M.fleur, M.mira, M.jules, M.ida, M.fleur];
   const harvests: Harvest[] = [
-    // 14 strawberry pickings, about 140 berries (M12): Noor first, on 2 June.
-    ...strawberryPickers.map((who, i) => harvest(P.strawberries, "strawberries", addDays(d("06-02"), i * 4), i === 0 ? 1 : 10 + (i % 3), "count", [who], i === 0 ? "Eaten by Noor before anyone saw" : null)),
+    // 14 strawberry pickings, about 140 berries (M12): Fleur first, on 2 June.
+    ...strawberryPickers.map((who, i) => harvest(P.strawberries, "strawberries", addDays(d("06-02"), i * 4), i === 0 ? 1 : 10 + (i % 3), "count", [who], i === 0 ? "Eaten by Fleur before anyone saw" : null)),
     harvest(P.rhubarb, "rhubarb", d("06-05"), 600, "g", [M.ida]),
-    harvest(P.rhubarb, "rhubarb", d("06-20"), 450, "g", [M.ida, M.noor]),
+    harvest(P.rhubarb, "rhubarb", d("06-20"), 450, "g", [M.ida, M.fleur]),
     harvest(P.springBeans, "broad-beans", d("06-18"), 500, "g", [M.ida, M.jules], "Into Ida's soup"),
     harvest(P.springBeans, "broad-beans", d("06-29"), 800, "g", [M.jules]),
     harvest(P.springBeans, "broad-beans", d("07-10"), 700, "g", [M.sam, M.jules]),
@@ -212,7 +212,7 @@ export async function seedDemo(db: FieldDB, now: Date = new Date()): Promise<voi
     harvest(P.lambsLettuce, "lambs-lettuce", d("11-19"), 80, "g", [M.rosie], "One small bowl, with walnuts.", "one small bowl"),
     harvest(P.kale, "kale", d("11-21"), 3, "count", [M.mira], "Three leaves, frosted."),
     harvest(P.ghLettuce, "lettuce", d("11-08"), 120, "g", [M.rosie]),
-    harvest(P.ghLettuce, "lettuce", d("11-17"), 140, "g", [M.ida, M.noor]),
+    harvest(P.ghLettuce, "lettuce", d("11-17"), 140, "g", [M.ida, M.fleur]),
     harvest(P.shelfBasil, "basil", d("11-15"), 15, "g", [M.ida]),
   ];
 
@@ -236,10 +236,10 @@ export async function seedDemo(db: FieldDB, now: Date = new Date()): Promise<voi
     entry(d("08-12"), M.rosie, "8 common carp into the back garden pond, let in by Rosie and Jules.", { title: "Our first fish are home", seal: "魚", space_ids: [S.pond] }),
     entry(d("09-10"), M.rosie, "Young plants into the big balcony box, planted by Jules and Mira.", { title: "Planted", seal: "芽", planting_ids: [P.kale], space_ids: [S.balcony] }),
     entry(d("10-02"), M.rosie, "Mira found the first caterpillars.", { title: "Growing", planting_ids: [P.kale] }),
-    entry(d("10-28"), M.sam, "Full and dark, and taller than Noor.", { title: "Full and dark", planting_ids: [P.kale] }),
+    entry(d("10-28"), M.sam, "Full and dark, and taller than Fleur.", { title: "Full and dark", planting_ids: [P.kale] }),
     entry(d("11-03"), M.rosie, "Mira picked the caterpillars off by hand. No harm done.", { planting_ids: [P.kale] }),
     entry(d("11-12"), M.sam, "Nights dipped to 3°. It's on the kitchen sill now, beside the green onions.", { title: "The basil came inside", planting_ids: [P.basil], space_ids: [S.sill] }),
-    entry(d("11-19"), M.rosie, "One small bowl, with walnuts. Noor says it tastes like grass. That's rather the point.", { title: "First lamb's lettuce", seal: "収", planting_ids: [P.lambsLettuce] }),
+    entry(d("11-19"), M.rosie, "One small bowl, with walnuts. Fleur says it tastes like grass. That's rather the point.", { title: "First lamb's lettuce", seal: "収", planting_ids: [P.lambsLettuce] }),
     entry(d("11-21"), M.rosie, "Mira picked three leaves before school, still stiff with frost. Ida said her mother always waited for the first frost too. Stamppot tonight for all six of us.", {
       title: "The first frosted kale",
       seal: "収",
@@ -287,7 +287,7 @@ export async function seedDemo(db: FieldDB, now: Date = new Date()): Promise<voi
   morning.setHours(7, 40, 0, 0);
   const tasks: Task[] = [
     task("demo-task-thermometer", {
-      title: "Noor reads the back balcony thermometer",
+      title: "Fleur reads the back balcony thermometer",
       detail: "Read the low number to a grown-up.",
       why: "A reading now and then shows how much warmer the cold frame keeps.",
       due_on: today,
@@ -295,11 +295,11 @@ export async function seedDemo(db: FieldDB, now: Date = new Date()): Promise<voi
       space_id: S.balcony,
       planting_ids: [],
       slot: "morning",
-      assignee_id: M.noor,
+      assignee_id: M.fleur,
     }),
     // Fish (FI09b, FI16b): the water was 6° at the last check, so a small pinch; the weekly check falls in two days.
     task("demo-task-feed-fish", {
-      title: "Noor feeds the fish",
+      title: "Fleur feeds the fish",
       detail: "With a grown-up. Just a small pinch, if they come up for it.",
       why: "Cool water: they eat little.",
       due_on: today,
@@ -307,7 +307,7 @@ export async function seedDemo(db: FieldDB, now: Date = new Date()): Promise<voi
       space_id: S.pond,
       planting_ids: [],
       slot: "morning",
-      assignee_id: M.noor,
+      assignee_id: M.fleur,
     }),
     task("demo-task-pond-check", {
       title: "Ida checks the pond water",
@@ -366,7 +366,7 @@ export async function seedDemo(db: FieldDB, now: Date = new Date()): Promise<voi
         [-4, "Water the windowsill", M.jules],
         [-3, "Top up the rack's water", M.sam],
         [-3, "Open the greenhouse vents", M.rosie],
-        [-2, "Gather leaves for the beds", M.noor],
+        [-2, "Gather leaves for the beds", M.fleur],
         [-2, "Water the windowsill", M.jules],
         [-1, "Snail check, after dark", M.mira],
         [-1, "Sow mizuna in the greenhouse", M.ida],
@@ -382,7 +382,7 @@ export async function seedDemo(db: FieldDB, now: Date = new Date()): Promise<voi
       due_on: addDays(today, (6 - now.getDay() + 7) % 7 || 7),
       source: "user",
       space_id: S.garden,
-      assignee_id: M.noor,
+      assignee_id: M.fleur,
     }),
   ];
 

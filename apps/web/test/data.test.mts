@@ -24,7 +24,7 @@ test("demo: one household, six people with the kids' marks, seven spaces (one a 
   const db = await demoDb();
   assert.equal((await live(db.households)).length, 1);
   const members = await live(db.members);
-  assert.deepEqual(members.sort((a, b) => a.sort - b.sort).map((m) => m.name), ["Sam", "Rosie", "Ida", "Mira", "Jules", "Noor"]);
+  assert.deepEqual(members.sort((a, b) => a.sort - b.sort).map((m) => m.name), ["Sam", "Rosie", "Ida", "Mira", "Jules", "Fleur"]);
   assert.deepEqual(members.filter((m) => m.kind === "child").map((m) => m.mark.kind).sort(), ["bean", "leaf", "sprout"]);
   assert.deepEqual((await live(db.spaces)).map((s) => s.name).sort(), ["Back balcony", "Back garden", "Back garden pond", "Hallway rack", "Kitchen light shelf", "Kitchen windowsill", "Lean-to greenhouse"]);
   const fish = await live(db.fish);
@@ -72,7 +72,7 @@ test("demo: forty-odd harvests, and 14 strawberry pickings of about 140 berries 
   const straw = harvestTotals(harvests).find((t) => t.cropId === "strawberries")!;
   assert.equal(straw.pickings, 14);
   assert.ok(straw.count >= 130 && straw.count <= 150, `${straw.count} berries`);
-  assert.equal(straw.pickers[M.noor], 5);
+  assert.equal(straw.pickers[M.fleur], 5);
   assert.equal(straw.first, "2026-06-02");
 });
 
@@ -91,7 +91,7 @@ test("demo: today's six small things (the design's five, and feeding the fish), 
   const db = await demoDb();
   const today = tasksForDay(await db.tasks.toArray(), "2026-11-23");
   assert.equal(today.length, 6);
-  assert.ok(today.some((t) => t.title === "Noor feeds the fish" && t.assignee_id === M.noor));
+  assert.ok(today.some((t) => t.title === "Fleur feeds the fish" && t.assignee_id === M.fleur));
   assert.equal(today.filter((t) => t.done_at).length, 1);
   assert.equal(today.at(-1)!.title, "Snip green onions for Ida's omelette", "done jobs sort last");
 });

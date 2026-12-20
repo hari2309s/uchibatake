@@ -166,17 +166,17 @@ export function GrowAllYear() {
   );
 }
 
-/** L06 The whole family: Noor's simple view with the seal she pressed, and everyone's jobs. */
+/** L06 The whole family: Fleur's simple view with the seal she pressed, and everyone's jobs. */
 export function Family() {
   const people = [
     { mark: { kind: "initial" as const, letter: "I" }, name: "Ida", job: "Keeps the seed box, and the seeds she saves" },
     { mark: { kind: "leaf" as const }, name: "Mira, 9", job: "Snail check on the balcony" },
     { mark: { kind: "bean" as const }, name: "Jules, 6", job: "Waters the windowsill" },
-    { mark: { kind: "sprout" as const }, name: "Noor, 3", job: "Reads the thermometer to a grown-up, and stamps her own seal" },
+    { mark: { kind: "sprout" as const }, name: "Fleur, 3", job: "Reads the thermometer to a grown-up, and stamps her own seal" },
   ];
   return (
     <section id="family" className={cn(section, "flex flex-wrap-reverse items-center gap-x-20 gap-y-14")}>
-      <Shot name="noor" alt="Noor's view in the app: her sprout mark, 'Hi, Noor', her two jobs for today in big words. She presses each box and her 済 seal stamps in: All done today." />
+      <Shot name="fleur" alt="Fleur's view in the app: her sprout mark, 'Hi, Fleur', her two jobs for today in big words. She presses each box and her 済 seal stamps in: All done today." />
       <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-6">
         <h2 className={h2}>The whole family</h2>
         <p className={cn(lead, "max-w-[34em]")}>

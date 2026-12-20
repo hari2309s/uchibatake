@@ -19,7 +19,7 @@ export const SCREENS: [string, string][] = [
   ["/list/key", "The family's key"],
   ["/journal/seeds", "Seed box"],
   ["/journal/year", "Our year in the field"],
-  ["/kid/demo-noor", "Hi, Noor"],
+  ["/kid/demo-fleur", "Hi, Fleur"],
   ["/plants/demo-kale", "Kale by the door"],
   ["/plants/demo-kale/check", "Something looks wrong?"],
   ["/plants/demo-kale/end", "The kale by the door is done for the year."],
