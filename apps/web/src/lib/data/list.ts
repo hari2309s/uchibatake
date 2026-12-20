@@ -255,7 +255,11 @@ async function followJob(db: FieldDB, itemId: string, today: string): Promise<vo
     if (!i || i.deleted_at || !i.task_id || i.bought_at) return;
     const t = await db.tasks.get(i.task_id);
     if (!t || t.deleted_at || t.updated_at <= (i.job_seen ?? 0)) return;
-    if (isOpen(i) && t.done_at) await update(db.list_items, i.id, { picked_on: today, cleared_at: Date.now(), job_seen: t.updated_at });
+    // Picked by a build before job_seen, and the job reads done: picked and done agree, so the item takes
+    // the job's stamp now. A later undo (a newer stamp) then puts it back, as for any item. Never from an
+    // open job: that could be an older copy of it, so such an item stays as it is.
+    if (!isOpen(i) && t.done_at && i.job_seen == null) await update(db.list_items, i.id, { job_seen: t.updated_at });
+    else if (isOpen(i) && t.done_at) await update(db.list_items, i.id, { picked_on: today, cleared_at: Date.now(), job_seen: t.updated_at });
     // Back only if this job picked it, lately: never an item picked another way, or by a build before job_seen.
     else if (!isOpen(i) && !t.done_at && i.job_seen != null && i.picked_on && i.picked_on >= addDays(today, -FOLLOW_BACK_DAYS)) await update(db.list_items, i.id, { picked_on: null, cleared_at: null, job_seen: t.updated_at });
   });
@@ -287,9 +291,11 @@ export function settleChildJobs(db: FieldDB, today: string): Promise<void> {
   return settling;
 }
 
-/** A list item that can still follow its child's job (K10): open, or picked by it lately. */
-export const followsJob = (i: ListItem, today: string): boolean =>
-  !!i.task_id && !i.bought_at && (isOpen(i) || (i.job_seen != null && !!i.picked_on && i.picked_on >= addDays(today, -FOLLOW_BACK_DAYS)));
+/**
+ * A list item that can still follow its child's job (K10): open, or picked lately (by this build, with
+ * job_seen; or by an older one, which followJob gives the job's stamp while the job reads done).
+ */
+export const followsJob = (i: ListItem, today: string): boolean => !!i.task_id && !i.bought_at && (isOpen(i) || (!!i.picked_on && i.picked_on >= addDays(today, -FOLLOW_BACK_DAYS)));
 
 /**
  * Undo a done or a skip, from any screen (the child's own, Today, Family, the job's page). A child's
@@ -297,6 +303,9 @@ export const followsJob = (i: ListItem, today: string): boolean =>
  * the list's key, by the next family phone that settles (K10).
  */
 export async function reopenJob(db: FieldDB, id: string, today = isoDate()): Promise<void> {
+  // Items an older build picked with this job take its stamp first, while it still reads done here, so the
+  // undo just below puts them back too (followJob).
+  await followItems(db, id, today);
   await reopenTask(db, id);
   await followItems(db, id, today);
 }

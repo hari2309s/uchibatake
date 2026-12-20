@@ -252,6 +252,39 @@ test("kitchen list: items follow their child's job both ways, from any screen or
   assert.equal((await db.list_items.get(chives.id))?.cleared_at, null, "a skip undone: still on the list");
 });
 
+test("kitchen list: picked by an older build (no job_seen), an item still goes back when its job is taken back (K10)", async () => {
+  const db = field();
+  await db.households.put({ id: "h", household_id: "h", created_at: 0, updated_at: 0, deleted_at: null, dirty: 0 } as never);
+  const match = { planting: planting("p-chives", { crop_id: "chives", space_id: undefined }), space: null, readyInDays: 0 };
+  const jules = { id: "m-jules", name: "Jules", kind: "child" } as Member;
+  // An older build picked it: picked and cleared, but no job_seen.
+  const olderPick = async (name: string) => {
+    const [item] = await addToList(db, "h", parseList(name), "m-sam", TODAY);
+    const task = (await giveToChild(db, item, { ...match, planting: planting(`p-${name}`, { crop_id: name, space_id: undefined }) }, jules, null, TODAY))!;
+    await completeTask(db, task.id, "m-jules");
+    const now = (await db.list_items.get(item.id))!;
+    await db.list_items.put({ ...now, picked_on: TODAY, cleared_at: Date.now(), job_seen: undefined });
+    return { item, task };
+  };
+  // Taken back on this phone: back on the list at once.
+  const chives = await olderPick("chives");
+  await reopenJob(db, chives.task.id, TODAY);
+  assert.deepEqual([(await db.list_items.get(chives.item.id))?.picked_on, (await db.list_items.get(chives.item.id))?.cleared_at], [null, null]);
+  // Taken back on another phone: once a settle here has seen the job done, the undo arriving later puts it back.
+  const mint = await olderPick("mint");
+  await settleChildJobs(db, TODAY);
+  assert.equal((await db.list_items.get(mint.item.id))?.picked_on, TODAY, "seen done: still picked");
+  await reopenTask(db, mint.task.id);
+  await settleChildJobs(db, TODAY);
+  assert.equal((await db.list_items.get(mint.item.id))?.picked_on, null, "the undo arrives: back on the list");
+  // Never from a job that only reads open here: that may be an older copy of it.
+  const parsley = await olderPick("parsley");
+  const done = (await db.tasks.get(parsley.task.id))!;
+  await db.tasks.put({ ...done, done_at: null, done_by: null });
+  await settleChildJobs(db, TODAY);
+  assert.equal((await db.list_items.get(parsley.item.id))?.picked_on, TODAY, "an open copy can't move an item it never saw done");
+});
+
 test("kitchen list: dealt with another way after the child's 済, an item no longer follows that job (K10)", async () => {
   const db = field();
   await db.households.put({ id: "h", household_id: "h", created_at: 0, updated_at: 0, deleted_at: null, dirty: 0 } as never);
