@@ -37,7 +37,7 @@ test("offline: each address finds the page kept for its kind of screen", () => {
     ["/recipes/boerenkool-stamppot", "/recipes/item"],
     ["/today/demo-task-fleece", "/today/item"],
     ["/notice/weather:frost:2026-11-23", "/notice/item"],
-    ["/kid/demo-noor", "/kid/item"],
+    ["/kid/demo-fleur", "/kid/item"],
     ["/settings/", "/settings"],
     ["/join/abc", null],
     ["/nowhere", null],

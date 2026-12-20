@@ -2,7 +2,7 @@
 
 import { cn } from "./cn";
 
-/** Children's ink marks (Revised fix 二): Mira a leaf, Sem a bean, Noor a sprout. */
+/** Children's ink marks (Revised fix 二): Mira a leaf, Jules a bean, Fleur a sprout. */
 export type KidMark = "leaf" | "bean" | "sprout";
 export type MemberMark = { kind: "initial"; letter: string } | { kind: KidMark };
 

@@ -5,7 +5,7 @@ import { live } from "../data/repo";
  * The demo story's version. Raise it whenever the story changes (new spaces, fish, jobs), so a demo
  * opened before then is loaded again: otherwise it's seeded only once, and keeps the old story.
  */
-export const DEMO_STORY = 2; // 2: the back garden pond and its 8 carp
+export const DEMO_STORY = 3; // 2: the back garden pond and its 8 carp; 3: the youngest is Fleur
 
 /**
  * Loads the demo's story when it's first opened, or when it's from an older story (the demo's own

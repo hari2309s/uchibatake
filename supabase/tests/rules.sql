@@ -70,7 +70,7 @@ insert into public.uchi_rows (household_id, tbl, id, data, updated_at) values
   ('f1', 'members', 'm-rosie', '{"name": "Rosie", "sort": 1}', 1),
   ('f1', 'members', 'm-ida', '{"name": "Ida", "sort": 2}', 1),
   ('f1', 'members', 'm-jules', '{"name": "Jules", "sort": 3}', 1),
-  ('f1', 'members', 'm-noor', '{"name": "Noor", "sort": 4}', 1),
+  ('f1', 'members', 'm-fleur', '{"name": "Fleur", "sort": 4}', 1),
   ('f1', 'spaces', 's1', '{"name": "Balcony", "type": "balcony", "sort": 0}', 1);
 select t.ok((select count(*) from public.uchi_rows) = 7, 'Sam reads the field''s rows');
 select t.ok((select household_id from public.uchi_my_field()) = 'f1', 'Sam''s other phone finds the field');
@@ -139,7 +139,7 @@ select t.fails($$insert into public.uchi_rows (household_id, tbl, id, data, upda
   'a helper can''t add a sensor', 'row-level security');
 update public.uchi_rows set data = '{"name": "Mine now"}', updated_at = 99 where tbl = 'spaces';
 select t.ok((select data->>'name' from public.uchi_rows where id = 's1') = 'The long balcony', 'a helper''s edit to a space changes nothing');
-select t.fails($$select public.uchi_invite('helper', 'm-noor', 'Ida')$$, 'a helper can''t invite', 'not allowed');
+select t.fails($$select public.uchi_invite('helper', 'm-fleur', 'Ida')$$, 'a helper can''t invite', 'not allowed');
 select t.fails($$select public.uchi_revoke_invites()$$, 'a helper can''t cancel invites', 'not allowed');
 select t.fails(format('select public.uchi_remove_member(%L)', :'rosie'), 'a helper can''t take anyone off', 'not allowed');
 
@@ -164,7 +164,7 @@ reset role; select set_config('request.jwt.claim.sub', :'sam', false); set role 
 select public.uchi_invite('editor', 'm-jules', 'Sam') as jules_code \gset
 reset role; select set_config('request.jwt.claim.sub', :'jules', false); set role authenticated;
 select t.ok((select role from public.uchi_join(:'jules_code')) = 'editor', 'Jules joins as an editor');
-select public.uchi_invite('helper', 'm-noor', 'Jules') as jules_sent \gset
+select public.uchi_invite('helper', 'm-fleur', 'Jules') as jules_sent \gset
 reset role; select set_config('request.jwt.claim.sub', :'sam', false); set role authenticated;
 select public.uchi_set_role(:'jules', 'helper');
 reset role;
@@ -173,7 +173,7 @@ select t.ok((select role from public.uchi_members where user_id = :'jules') = 'h
 
 -- The owner cancels every open invite.
 select set_config('request.jwt.claim.sub', :'sam', false); set role authenticated;
-select public.uchi_invite('helper', 'm-noor', 'Sam');
+select public.uchi_invite('helper', 'm-fleur', 'Sam');
 select public.uchi_invite('helper', 'm-rosie', 'Sam');
 select t.ok(public.uchi_revoke_invites() = 2, 'the owner cancels the open invites');
 reset role;

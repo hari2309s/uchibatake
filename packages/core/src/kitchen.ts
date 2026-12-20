@@ -467,7 +467,7 @@ export function pickJob(t: Pick<Task, "title" | "source" | "planting_ids">): { c
 }
 
 /**
- * K10: a child under five, by the age the family gave ("Noor's view would show the drawing only"):
+ * K10: a child under five, by the age the family gave ("Fleur's view would show the drawing only"):
  * their picking jobs are the drawing alone. No age given: we don't guess, and the words stay.
  */
 export const tooYoungToRead = (m: Pick<Member, "kind" | "age">) => m.kind === "child" && m.age !== null && m.age < 5;

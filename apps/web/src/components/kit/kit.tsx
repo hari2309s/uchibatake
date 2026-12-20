@@ -29,7 +29,7 @@ const FAMILY: PickMember[] = [
   { id: "ida", name: "Ida", mark: { kind: "initial", letter: "I" } },
   { id: "mira", name: "Mira", mark: { kind: "leaf" } },
   { id: "sem", name: "Sem", mark: { kind: "bean" } },
-  { id: "noor", name: "Noor", mark: { kind: "sprout" } },
+  { id: "fleur", name: "Fleur", mark: { kind: "sprout" } },
 ];
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {

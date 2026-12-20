@@ -17,15 +17,20 @@ import { logHarvest, update } from "@/lib/data/repo";
 import type { Planting } from "@uchibatake/core/types";
 import { useToday } from "@/lib/use-today";
 import { listWords } from "@uchibatake/core/words";
+import { cropById } from "@uchibatake/content";
 import { plantName } from "./parts";
 
-/** An everyday measure for a weight (06a: "a big colander"). */
+/**
+ * What a weight of leaves or herbs looks like in the kitchen, under the grams (06a: kale, "about 400 g, a big
+ * colander"). Worded as an amount ("fills a big colander"), so it isn't read as the name of something. Only
+ * for crops picked by the bowlful: a few hundred grams of tomatoes or courgettes doesn't fill a colander.
+ */
 function measureFor(grams: number): string {
   if (grams < 60) return "a small handful";
-  if (grams < 150) return "a bowl";
+  if (grams < 150) return "about a bowlful";
   if (grams < 300) return "a full bowl";
-  if (grams < 700) return "a big colander";
-  return "a basket";
+  if (grams < 700) return "fills a big colander";
+  return "fills a basket";
 }
 
 /** 06a Log a harvest, then 06b: the 収 stamp comes down (heavy, with its thunk: lib/stamp.ts). */
@@ -33,7 +38,11 @@ export function HarvestSheet({ planting, spaceName, open, onClose, onLogged }: {
   const { db, householdId } = useData();
   const today = useToday();
   const members = useMembers();
-  const [unit, setUnit] = useState<"count" | "g">("g");
+  // Fruit, and crops picked one by one (tomatoes, courgettes): counted first, and their weight has no
+  // kitchen picture (measureFor is for leaves and herbs by the bowlful).
+  const crop = planting.crop_id ? cropById(planting.crop_id) : undefined;
+  const oneByOne = !!crop && (crop.countedOneByOne || crop.kind === "fruit");
+  const [unit, setUnit] = useState<"count" | "g">(oneByOne ? "count" : "g");
   const [grams, setGrams] = useState(200);
   const [count, setCount] = useState(3);
   const [pickers, setPickers] = useState<string[]>([]);
@@ -102,7 +111,7 @@ export function HarvestSheet({ planting, spaceName, open, onClose, onLogged }: {
               crop_id: planting.crop_id,
               amount,
               unit,
-              measure: unit === "g" ? measureFor(grams) : null,
+              measure: unit === "g" && !oneByOne ? measureFor(grams) : null,
               picked_by: pickers,
               picked_on: today,
               note: note.trim() || null,
@@ -142,7 +151,7 @@ export function HarvestSheet({ planting, spaceName, open, onClose, onLogged }: {
           </div>
           <div className="mx-8 mt-3.5">
             {unit === "g" ? (
-              <Stepper label="How much, in grams" value={grams} display={`about ${grams} g`} measure={measureFor(grams)} step={50} min={50} max={5000} onChange={setGrams} />
+              <Stepper label="How much, in grams" value={grams} display={`about ${grams} g`} measure={oneByOne ? undefined : measureFor(grams)} step={50} min={50} max={5000} onChange={setGrams} />
             ) : (
               <Stepper label="How many" value={count} display={String(count)} step={1} min={1} max={500} onChange={setCount} />
             )}

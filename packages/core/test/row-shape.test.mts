@@ -29,7 +29,7 @@ test("row shape: optional fields (added later) may be absent; nullable ones may 
   assert.equal(misfit("spaces", { ...space, night_low: "cold" }), "night_low doesn't fit");
   assert.equal(misfit("plantings", { ...planting, crop_id: null, own_name: "Grandma's beans" }), null);
   // K10: who a child's picking job is for; jobs from before it have none.
-  const job = { ...env, title: "Pick 5 chives", detail: null, how: null, why: null, space_id: null, planting_ids: [], due_on: "2026-12-18", due_time: null, slot: null, assignee_id: "m-noor", done_at: null, done_by: null, snoozed_until: null, skipped_at: null, source: "user", rule_key: null };
+  const job = { ...env, title: "Pick 5 chives", detail: null, how: null, why: null, space_id: null, planting_ids: [], due_on: "2026-12-18", due_time: null, slot: null, assignee_id: "m-fleur", done_at: null, done_by: null, snoozed_until: null, skipped_at: null, source: "user", rule_key: null };
   assert.equal(misfit("tasks", job), null);
   assert.equal(misfit("tasks", { ...job, for_id: "m-ida" }), null);
   assert.equal(misfit("tasks", { ...job, for_id: 7 }), "for_id doesn't fit");

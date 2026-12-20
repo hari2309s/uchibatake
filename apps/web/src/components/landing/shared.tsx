@@ -144,19 +144,19 @@ function useMotionOk(): boolean {
 
 /**
  * A real screen of the app: Sam & Rosie's demo field, recorded by `pnpm welcome:shots` (public/welcome).
- * The page's light or dark decides which one shows. Each is a flow, played once, calmly, when it's mostly
- * in view, then resting on its last frame, with "Pause" while it plays (motion longer than five seconds
- * can always be stopped) and "Play again" after. With reduced motion, or before the page's script runs,
- * it's the last frame as a still (globals.css .shot-light / .shot-dark; the hidden one is lazy, so it isn't
- * loaded). With the phone's data saver on, it waits for "Play". Served as the files themselves
- * (unoptimized); the stills are kept for offline, the videos aren't (sw.ts).
+ * The page's light or dark decides which one shows. Each is a flow, played once, calmly, while it's in view
+ * (Flow), then resting on its last frame. With reduced motion, or before the page's script runs, it's the
+ * last frame as a still (globals.css .shot-light / .shot-dark; the hidden one is lazy, so it isn't loaded).
+ * Served as the files themselves (unoptimized); the stills are kept for offline, the videos aren't (sw.ts).
  */
 export function Shot({ name, alt, children }: { name: string; alt: string; children?: React.ReactNode }) {
   const motion = useMotionOk();
+  const dark = useDark();
   return (
     <figure className="relative m-0 mx-auto flex w-[300px] max-w-full flex-none flex-col items-center gap-1">
       {motion ? (
-        <Flow name={name} alt={alt} />
+        // Light or dark is its own recording: a change starts that one afresh.
+        <Flow key={`${name}-${dark ? "dark" : "light"}`} file={`/welcome/${name}-${dark ? "dark" : "light"}`} alt={alt} />
       ) : (
         <>
           <Image unoptimized src={`/welcome/${name}-light.jpg`} alt={alt} width={390} height={844} className={cn("shot-light", phone)} />
@@ -168,46 +168,91 @@ export function Shot({ name, alt, children }: { name: string; alt: string; child
   );
 }
 
-function Flow({ name, alt }: { name: string; alt: string }) {
-  const dark = useDark();
-  const file = `/welcome/${name}-${dark ? "dark" : "light"}`;
+/**
+ * One recorded flow, played the way a person can follow it:
+ * - It plays only while it's on screen: from when half of it is in view, held when it's mostly scrolled
+ *   away or the tab is hidden, and carried on from there when it's back. So it's never played out of sight
+ *   and missed; once it has ended it rests on its last frame, with "Play again".
+ * - "Pause" while it plays (motion longer than five seconds can always be stopped); paused that way, it
+ *   stays paused until "Play", wherever it's scrolled.
+ * - It starts loading a little before it comes into view, so it starts on time.
+ * - Played by itself, it offers no "Play" beforehand; with the phone's data saver on (nothing loads until
+ *   asked) or if the browser won't start it, it waits for "Play".
+ */
+function Flow({ file, alt }: { file: string; alt: string }) {
   const ref = useRef<HTMLVideoElement>(null);
-  const [state, setState] = useState<"waiting" | "playing" | "paused" | "ended">("waiting");
-  const play = () => {
-    const v = ref.current;
-    if (!v) return;
-    if (v.ended) v.currentTime = 0;
-    // Blocked (rare, for a muted video): it stays on its first frame, with "Play".
-    v.play().then(
-      () => setState("playing"),
-      () => setState("paused")
-    );
+  // The video's own events say what it's doing; these say why it might be stopped.
+  const [state, setState] = useState<"ready" | "playing" | "held" | "paused" | "ended">("ready");
+  // Only rendered in the browser (Shot shows the still until its script runs), so the browser can be asked here.
+  const [byItself, setByItself] = useState(() => !(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData && "IntersectionObserver" in window);
+  const inView = useRef(false);
+  const pausedByYou = useRef(false);
+  const holding = useRef(false);
+
+  const start = (v: HTMLVideoElement) => {
+    // Muted for sure, as browsers (Safari above all) let only a muted video start by itself.
+    v.muted = true;
+    // Refused (no autoplay here): it waits for "Play". Cut short by a newer load or pause: nothing to do.
+    v.play().catch((e: Error) => e.name !== "AbortError" && setByItself(false));
   };
+  const hold = (v: HTMLVideoElement) => {
+    if (v.paused) return;
+    holding.current = true;
+    v.pause();
+  };
+
   useEffect(() => {
     const v = ref.current;
-    if (!v || !("IntersectionObserver" in window)) return;
-    // The phone's data saver: nothing loads until asked.
-    if ((navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData) return;
-    const io = new IntersectionObserver(
+    if (!v) return;
+    v.defaultMuted = true;
+    // Data saver on (nothing loads until asked), or no way to know it's in view: it waits for "Play".
+    if (!byItself) return;
+    // Ready before it's seen: loaded from a little way off, so it starts on time.
+    const near = new IntersectionObserver(
       ([e]) => {
         if (!e.isIntersecting) return;
-        io.disconnect();
-        v.play().then(
-          () => setState("playing"),
-          () => setState("paused")
-        );
+        near.disconnect();
+        v.preload = "auto";
+        // Only if nothing has started it already (a load now would cut a start short).
+        if (v.paused && v.readyState === 0) v.load();
       },
-      { threshold: 0.6 }
+      { rootMargin: "600px 0px" }
     );
-    io.observe(v);
-    return () => io.disconnect();
-    // A new scheme is a new video (keyed below): watched again from the start.
-  }, [file]);
+    // Half in view: it plays (or carries on). Under a quarter: it's held where it is.
+    const seen = new IntersectionObserver(
+      ([e]) => {
+        if (e.intersectionRatio >= 0.5) {
+          inView.current = true;
+          if (!pausedByYou.current && !v.ended && v.paused && document.visibilityState === "visible") start(v);
+        } else if (e.intersectionRatio < 0.25) {
+          inView.current = false;
+          hold(v);
+        }
+      },
+      { threshold: [0, 0.25, 0.5] }
+    );
+    // Another tab or app in front: held; back, and still in view: carried on.
+    const shown = () => {
+      if (document.visibilityState === "hidden") hold(v);
+      else if (inView.current && !pausedByYou.current && !v.ended && v.paused) start(v);
+    };
+    near.observe(v);
+    seen.observe(v);
+    document.addEventListener("visibilitychange", shown);
+    return () => {
+      near.disconnect();
+      seen.disconnect();
+      document.removeEventListener("visibilitychange", shown);
+    };
+    // Refused once (no autoplay here), it stops trying by itself and waits for "Play".
+  }, [byItself]);
+
   const label = state === "playing" ? "Pause" : state === "ended" ? "Play again" : "Play";
+  // Before it first plays by itself, there's nothing to press yet (the space stays, so nothing moves).
+  const quiet = byItself && state === "ready";
   return (
     <>
       <video
-        key={file}
         ref={ref}
         className={phone}
         width={390}
@@ -217,18 +262,33 @@ function Flow({ name, alt }: { name: string; alt: string }) {
         muted
         playsInline
         aria-label={alt}
+        onPlay={() => setState("playing")}
         onEnded={() => setState("ended")}
-        onPause={() => setState((s) => (s === "playing" ? "paused" : s))}
+        onPause={(e) => {
+          if (e.currentTarget.ended) return;
+          setState(holding.current ? "held" : "paused");
+          holding.current = false;
+        }}
       >
         <source src={`${file}.mp4`} type="video/mp4" />
       </video>
       <button
         type="button"
+        aria-hidden={quiet || undefined}
+        tabIndex={quiet ? -1 : undefined}
         onClick={() => {
-          if (state === "playing") ref.current?.pause();
-          else play();
+          const v = ref.current;
+          if (!v) return;
+          if (!v.paused) {
+            pausedByYou.current = true;
+            v.pause();
+            return;
+          }
+          pausedByYou.current = false;
+          if (v.ended) v.currentTime = 0;
+          start(v);
         }}
-        className="min-h-11 px-3 text-[15px] text-ink-soft underline underline-offset-4"
+        className={cn("min-h-11 px-3 text-[15px] text-ink-soft underline underline-offset-4", quiet && "invisible")}
       >
         {label}
       </button>
