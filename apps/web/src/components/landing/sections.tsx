@@ -58,13 +58,9 @@ export function Today() {
   // The first job's seal waits a moment only for its own first press, when the list comes into view.
   const [touched, setTouched] = useState(false);
   const [ref, seen] = useSeen<HTMLDivElement>();
-  const [pickRef, pickSeen] = useSeen<HTMLSpanElement>();
   return (
     <section className={cn(section, "flex flex-wrap-reverse items-center gap-x-20 gap-y-14")}>
-      <Shot name="kale" alt="A plant's page in the app, the kale by the door: a brush ensō around 'Growing', in the back balcony since September, in its picking season, and when to pick: the outer leaves, from the bottom up.">
-        {/* In its picking season: the 収 harvest seal presses in beside it. */}
-        <span ref={pickRef} className="absolute -right-[18px] top-[150px]">{pickSeen ? <Seal kind="収" size={52} press heavy delayMs={600} /> : <span className="block h-[52px] w-[52px]" />}</span>
-      </Shot>
+      <Shot name="kale" alt="Logging a harvest in the app: the kale by the door, in its picking season. Log a harvest, about 300 g, Save harvest, and the 収 seal stamps down: Harvest logged." />
       <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-6">
         <h2 className={h2}>It tells you what to do today</h2>
         <p className={cn(lead, "max-w-[34em]")}>
@@ -180,7 +176,7 @@ export function Family() {
   ];
   return (
     <section id="family" className={cn(section, "flex flex-wrap-reverse items-center gap-x-20 gap-y-14")}>
-      <Shot name="noor" alt="Noor's view in the app: her sprout mark, 'Hi, Noor', her jobs for today in big words, and the 済 seal she pressed herself after reading the back balcony thermometer." />
+      <Shot name="noor" alt="Noor's view in the app: her sprout mark, 'Hi, Noor', her two jobs for today in big words. She presses each box and her 済 seal stamps in: All done today." />
       <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-6">
         <h2 className={h2}>The whole family</h2>
         <p className={cn(lead, "max-w-[34em]")}>
@@ -307,7 +303,7 @@ export function KitchenList() {
 export function PhotoCheck() {
   // The screenshot's words for screen readers, from the same curated kale problem the app answers with.
   const likely = cropById("kale")!.problems!.find((p) => p.id === "caterpillars")!;
-  const alt = `The app's answer for kale with holes in its leaves: most likely ${likely.name.toLowerCase()}. ${likely.signs} Try these in order, gentlest first: ${likely.fixes.join(" ")}`;
+  const alt = `Something looks wrong? in the app, for the kale: tap Holes in leaves, then Look at it. The answer: most likely ${likely.name.toLowerCase()}. ${likely.signs} Try these in order, gentlest first: ${likely.fixes.join(" ")}`;
   return (
     <section id="photo-check" className={cn(section, "flex flex-wrap items-center gap-x-20 gap-y-14")}>
       <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-6">
