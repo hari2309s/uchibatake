@@ -1,11 +1,16 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { flagEnabled, readConsent, subscribeConsent, subscribeFlags, type Consent } from "./analytics";
+import { flagEnabled, readAsk, readConsent, subscribeConsent, subscribeFlags, type Consent } from "./analytics";
 
 /** The family's analytics answer on this device (null until they've said). */
 export function useConsent(): Consent | undefined {
   return useSyncExternalStore(subscribeConsent, readConsent, () => undefined);
+}
+
+/** Whether to ask (ConsentNote): never answered, or a yes from before the question named the rough place. */
+export function useAsk(): boolean {
+  return useSyncExternalStore(subscribeConsent, readAsk, () => false);
 }
 
 /**
