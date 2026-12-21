@@ -61,8 +61,9 @@ on your phone; nothing needs an account to work. We run no AI: the plant photo c
   mild maritime places (UK, Netherlands, Pacific Northwest) dates are the RHS's. In Japan, 27 crops follow Sakata
   Seed's calendars for the place's seed-packet zone (cold, general or warm, from its mean yearly temperature,
   with Hokkaido's own rows where Sakata gives them). Everywhere else they're worked
-  out from your own frost dates and 30-year temperatures (UNH Extension frost weeks, Purdue minimum
-  temperatures, Johnny's heat limits). Crops popular in your region (Europe and the UK, Japan, or the US) come first. Where
+  out from your own frost dates and 30-year temperatures (UNH, Purdue and Colorado State frost weeks,
+  Illinois Extension for garlic, strawberries and rhubarb, Virginia Tech for edamame, Purdue minimum
+  temperatures, Johnny's heat limits): 42 of the 47 crops. Crops popular in your region (Europe and the UK, Japan, or the US) come first. Where
   no source covers your climate, the app says so instead of guessing.
 - **Plants** — search, grow guides (facts in everyday words, the month strip for your place, neighbours as
   gardeners' tradition), how-to steps, start / where and when / first three steps, edit, timeline, log a

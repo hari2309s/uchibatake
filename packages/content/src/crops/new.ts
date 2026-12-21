@@ -1,4 +1,5 @@
 import type { Crop, Source, Window } from "./types.ts";
+import { CSU, JOHNNYS_ARUGULA, PURDUE, UNH, VT_EDAMAME } from "./more.ts";
 
 /*
  * Crops added December 2026. UK and Dutch dates and growing facts come from the
@@ -6,8 +7,9 @@ import type { Crop, Source, Window } from "./types.ts";
  * month grids didn't come through). Month words become dates as in data.ts:
  * early = 1st, mid = 15th, late = 21st; "spring" = Mar–May, "summer" =
  * Jun–Aug, "autumn" = Sep–Nov. Japanese dates and difficulty: crops/japan.ts.
- * No frost-relative timing yet, so outside mild maritime places and Japan they
- * show no dates (say less).
+ * Frost-relative timing for everywhere else (added 21 December 2026): the
+ * sources each one names, described in more.ts. Thyme has none yet: outside
+ * mild maritime places and Japan it shows no dates (say less).
  */
 
 const w = (from: string, to: string): Window => ({ from, to });
@@ -26,6 +28,8 @@ export const NEW_CROPS: Crop[] = [
     daysToFirstPick: 56,
     start: { seed: { ok: true }, plant: { ok: false, why: "Sow it where it grows: the long root doesn't like moving." }, scraps: NO_SCRAPS },
     windows: { temperate: { sow: [w("03-01", "08-31")], harvest: [w("08-21", "11-30")] } },
+    // Elsewhere: radish's frost weeks (UNH: 2–4 weeks before the last frost; Purdue: in autumn, before the first).
+    timing: { season: "cool", sow: [-4, -2], autumn: true },
     care: { pick: "From about eight weeks after sowing." },
     problems: [
       { id: "bolting", name: "Running to flower (bolting)", fixes: [] },
@@ -33,8 +37,8 @@ export const NEW_CROPS: Crop[] = [
       { id: "slugs", name: "Slugs and snails", fixes: [] },
     ],
     popularIn: ["jp"],
-    sources: [rhs("vegetables/radishes", "How to grow radishes (oriental radishes)")],
-    unsure: ["pot size (the RHS says long roots need deep soil, and doesn't suggest containers)"],
+    sources: [rhs("vegetables/radishes", "How to grow radishes (oriental radishes)"), UNH, PURDUE],
+    unsure: ["pot size (the RHS says long roots need deep soil, and doesn't suggest containers)", "outside mild maritime places and Japan it follows the radish rule (UNH, Purdue): neither names daikon"],
   },
   {
     id: "edamame",
@@ -45,6 +49,8 @@ export const NEW_CROPS: Crop[] = [
     spacingCm: 15,
     start: { seed: { ok: true }, plant: { ok: true }, scraps: { ok: false, why: "Not for beans. Try green onions or celery." } },
     windows: { temperate: { sowIndoors: [w("04-01", "05-31")], sow: [w("05-01", "06-30")], plantOut: [w("05-21", "06-14")], harvest: [w("08-21", "10-31")] } },
+    // "In warm soil after the last frost… when soil temperatures have reached 65 F" (Virginia Tech).
+    timing: { season: "warm", sow: [0, 2], sowWarmC: 18 },
     care: { pick: "Green pods, while the beans inside are plump." },
     problems: [
       { id: "slugs", name: "Slugs and snails", fixes: [] },
@@ -52,7 +58,7 @@ export const NEW_CROPS: Crop[] = [
       { id: "powdery-mildew", name: "Powdery mildew", fixes: [] },
     ],
     popularIn: ["jp"],
-    sources: [rhs("vegetables/soya-beans", "How to grow soya beans")],
+    sources: [rhs("vegetables/soya-beans", "How to grow soya beans"), VT_EDAMAME],
     unsure: ["pot size", "days to a first picking", "the RHS says it needs a long hot summer to crop well; in cool places it may not"],
   },
   {
@@ -66,6 +72,8 @@ export const NEW_CROPS: Crop[] = [
     daysToFirstPick: 90,
     start: { seed: { ok: true }, plant: { ok: true }, scraps: NO_SCRAPS },
     windows: { temperate: { sowIndoors: [w("03-01", "04-30")], sow: [w("04-01", "06-30")], harvest: [w("07-01", "10-31")] } },
+    // Raised 4–6 weeks, set out 2–4 weeks before the last frost (UNH); sown in midsummer for autumn (Colorado State).
+    timing: { season: "cool", indoorWeeks: [4, 6], plantOut: [-4, -2], autumn: true },
     care: { pick: "The main head while it's tight, then the side shoots for a couple of months more." },
     problems: [
       { id: "caterpillars", name: "Cabbage caterpillars", fixes: [] },
@@ -75,7 +83,7 @@ export const NEW_CROPS: Crop[] = [
       { id: "slugs", name: "Slugs and snails", fixes: [] },
     ],
     popularIn: ["eu", "jp"],
-    sources: [rhs("vegetables/calabrese", "How to grow calabrese")],
+    sources: [rhs("vegetables/calabrese", "How to grow calabrese"), UNH, CSU],
     unsure: ["pot size", "plant-out dates (the RHS says when 10–15 cm tall)"],
   },
   {
@@ -88,6 +96,8 @@ export const NEW_CROPS: Crop[] = [
     pot: { depthCm: 45, widthCm: 45 },
     start: { seed: { ok: true, why: "Possible indoors in late winter; sets are easier." }, plant: { ok: true, why: "Small bulbs called sets." }, scraps: NO_SCRAPS },
     windows: { temperate: { sowIndoors: [w("01-15", "03-14")], plantOut: [w("03-01", "04-14"), w("09-01", "11-30")], harvest: [w("06-01", "10-31")] } },
+    // Raised 8–10 weeks, set out about 4 weeks before the last frost (UNH; Purdue: hardy, 4–6 weeks before).
+    timing: { season: "cool", indoorWeeks: [8, 10], plantOut: [-4, -2] },
     problems: [
       { id: "allium-leaf-miner", name: "Allium leaf miner", fixes: [] },
       { id: "white-rot", name: "Onion white rot", fixes: [] },
@@ -95,7 +105,7 @@ export const NEW_CROPS: Crop[] = [
       { id: "bolting", name: "Running to flower (bolting)", fixes: [] },
     ],
     popularIn: ["eu", "jp"],
-    sources: [rhs("vegetables/onions", "How to grow onions")],
+    sources: [rhs("vegetables/onions", "How to grow onions"), UNH, PURDUE],
     unsure: ["autumn planting needs overwintering sets; the RHS gives no exact months"],
   },
   {
@@ -109,6 +119,8 @@ export const NEW_CROPS: Crop[] = [
     daysToFirstPick: 42,
     start: { seed: { ok: true }, plant: { ok: true }, scraps: NO_SCRAPS },
     windows: { temperate: { sow: [w("03-01", "08-15")], harvest: [w("05-01", "10-31")] } },
+    // Sown 2–4 weeks before the last frost (UNH), and in autumn before the first (Purdue).
+    timing: { season: "cool", sow: [-4, -2], autumn: true },
     care: { pick: "Early kinds from golf-ball to tennis-ball size; the leaves are good to eat too." },
     problems: [
       { id: "flea-beetles", name: "Flea beetles", fixes: [] },
@@ -117,7 +129,7 @@ export const NEW_CROPS: Crop[] = [
       { id: "bolting", name: "Running to flower (bolting)", fixes: [] },
     ],
     popularIn: ["eu", "jp"],
-    sources: [rhs("vegetables/turnips", "How to grow turnips")],
+    sources: [rhs("vegetables/turnips", "How to grow turnips"), UNH, PURDUE],
     unsure: ["harvest end (the RHS says maincrops from October onwards)"],
   },
   {
@@ -128,16 +140,20 @@ export const NEW_CROPS: Crop[] = [
     kind: "vegetable",
     sun: "full",
     spacingCm: 40,
+    // "Typical days to harvest: 60-90" (Colorado State): the shortest.
+    daysToFirstPick: 60,
     start: { seed: { ok: true }, plant: { ok: true }, scraps: NO_SCRAPS },
     windows: { temperate: { sowIndoors: [w("04-15", "05-31")], plantOut: [w("05-21", "06-14")], harvest: [w("08-01", "09-30")] } },
+    // Sown once the soil warms to 60 °F (UNH; Purdue: tender, after the last frost, soil at 60 °F).
+    timing: { season: "warm", sowWarmC: 16 },
     problems: [
       { id: "birds", name: "Birds", fixes: [] },
       { id: "mice", name: "Mice", fixes: [] },
       { id: "slugs", name: "Slugs and snails", fixes: [] },
     ],
     popularIn: ["eu", "jp"],
-    sources: [rhs("vegetables/sweetcorn", "How to grow sweetcorn")],
-    unsure: ["pot size (the RHS: compact kinds, the bigger the container the better)", "harvest end (the RHS says from August onwards)", "days to a first picking"],
+    sources: [rhs("vegetables/sweetcorn", "How to grow sweetcorn"), UNH, PURDUE, CSU],
+    unsure: ["pot size (the RHS: compact kinds, the bigger the container the better)", "harvest end (the RHS says from August onwards)"],
   },
   {
     id: "rocket",
@@ -150,6 +166,8 @@ export const NEW_CROPS: Crop[] = [
     daysToFirstPick: 28,
     start: { seed: { ok: true }, plant: { ok: true }, scraps: NO_SCRAPS },
     windows: { temperate: { sowIndoors: [w("02-01", "03-31"), w("08-01", "09-30")], sow: [w("04-01", "09-07")], harvest: [w("06-01", "10-31")] } },
+    // "From early spring onward… every 2 weeks until 2-3 weeks before the first frost" (Johnny's).
+    timing: { season: "cool", whenever: true, succession: true },
     care: { pick: "Young leaves from about a month after sowing; sow a little every few weeks." },
     problems: [
       { id: "flea-beetles", name: "Flea beetles", fixes: [] },
@@ -157,7 +175,7 @@ export const NEW_CROPS: Crop[] = [
       { id: "bolting", name: "Running to flower (bolting)", fixes: [] },
     ],
     popularIn: ["eu"],
-    sources: [rhs("vegetables/rocket", "How to grow rocket")],
+    sources: [rhs("vegetables/rocket", "How to grow rocket"), JOHNNYS_ARUGULA],
   },
   {
     id: "runner-beans",
@@ -169,6 +187,8 @@ export const NEW_CROPS: Crop[] = [
     pot: { depthCm: 45, widthCm: 75 },
     start: { seed: { ok: true, why: "Big seeds, easy to handle." }, plant: { ok: true }, scraps: { ok: false, why: "Not for beans. Try green onions or celery." } },
     windows: { temperate: { sowIndoors: [w("04-15", "05-31")], sow: [w("05-15", "07-15")], plantOut: [w("05-21", "06-14")], harvest: [w("07-15", "09-30")] } },
+    // Beans: after the last frost (UNH), once the soil is 60 °F (Purdue).
+    timing: { season: "warm", sow: [0, 2], sowWarmC: 16 },
     care: { pick: "Every two or three days, before the beans swell; picking keeps them coming." },
     problems: [
       { id: "blackfly", name: "Blackfly", fixes: [] },
@@ -176,7 +196,7 @@ export const NEW_CROPS: Crop[] = [
       { id: "red-spider-mite", name: "Red spider mite", fixes: [] },
     ],
     popularIn: ["eu"],
-    sources: [rhs("vegetables/runner-beans", "How to grow runner beans")],
+    sources: [rhs("vegetables/runner-beans", "How to grow runner beans"), UNH, PURDUE],
     unsure: ["spacing for climbing kinds (one per cane)", "harvest end (the RHS: about eight weeks or more from midsummer)"],
   },
   {
