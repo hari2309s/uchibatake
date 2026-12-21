@@ -48,11 +48,16 @@ export const CSU: Source = { title: "Colorado State University Extension: Vegeta
 const ILLINOIS_GARLIC: Source = { title: "Illinois Extension: Growing garlic", url: "https://extension.illinois.edu/blogs/2019-09-17-growing-garlic" };
 const ILLINOIS_RHUBARB: Source = { title: "Illinois Extension: Rhubarb", url: "https://extension.illinois.edu/gardening/rhubarb" };
 const ILLINOIS_STRAWBERRIES: Source = { title: "Illinois Extension: Growing strawberries", url: "https://extension.illinois.edu/small-fruits/growing-strawberries" };
-export const VT_EDAMAME: Source ={ title: "Virginia Tech Extension SPES-455: Edamame", url: "https://www.pubs.ext.vt.edu/content/pubs_ext_vt_edu/en/SPES/spes-455/spes-455.html" };
+export const VT_EDAMAME: Source = { title: "Virginia Tech Extension SPES-455: Edamame", url: "https://www.pubs.ext.vt.edu/content/pubs_ext_vt_edu/en/SPES/spes-455/spes-455.html" };
 const JOHNNYS_FAVA: Source = { title: "Johnny's Selected Seeds: Fava beans, key growing information", url: "https://www.johnnyseeds.com/growers-library/vegetables/fava-beans/fava-bean-key-growing-information.html" };
 const JOHNNYS_MACHE: Source = { title: "Johnny's Selected Seeds: Mâche, key growing information", url: "https://www.johnnyseeds.com/growers-library/vegetables/greens/mache-key-growing-information.html" };
 const JOHNNYS_CLAYTONIA: Source = { title: "Johnny's Selected Seeds: Claytonia, key growing information", url: "https://www.johnnyseeds.com/growers-library/vegetables/greens/claytonia-key-growing-information.html" };
-export const JOHNNYS_ARUGULA: Source ={ title: "Johnny's Selected Seeds: Arugula, key growing information", url: "https://www.johnnyseeds.com/growers-library/vegetables/greens/arugula-key-growing-information.html" };
+export const NCSU_CHIVES: Source = { title: "NC State Extension Plant Toolbox: Chives", url: "https://plants.ces.ncsu.edu/plants/allium-schoenoprasum/" };
+export const NCSU_THYME: Source = { title: "NC State Extension Plant Toolbox: Thyme", url: "https://plants.ces.ncsu.edu/plants/thymus-vulgaris/" };
+export const UNH_BLUEBERRIES: Source = { title: "UNH Extension: Growing fruit, highbush blueberries", url: "https://extension.unh.edu/resource/growing-fruit-highbush-blueberries-fact-sheet" };
+const UC_GARLIC: Source = { title: "UC IPM: Cultural tips for growing onions and garlic", url: "https://ipm.ucanr.edu/home-and-landscape/cultural-tips-for-growing-onions-and-garlic/" };
+export const RHS_FENUGREEK: Source = { title: "RHS: Trigonella foenum-graecum (fenugreek)", url: "https://www.rhs.org.uk/plants/74336/trigonella-foenum-graecum/details" };
+export const JOHNNYS_ARUGULA: Source = { title: "Johnny's Selected Seeds: Arugula, key growing information", url: "https://www.johnnyseeds.com/growers-library/vegetables/greens/arugula-key-growing-information.html" };
 
 const ALL: Region[] = ["eu", "us", "jp"];
 
@@ -61,7 +66,9 @@ export const EXTRA: Record<string, { timing?: Timing; popularIn: Region[]; sourc
   kale: { timing: { season: "cool", indoorWeeks: [4, 6], plantOut: [-4, -2] }, popularIn: ["eu", "us"], sources: [UNH] },
   leeks: { timing: { season: "cool", indoorWeeks: [8, 10], plantOut: [-4, -2] }, popularIn: ["eu"], sources: [UNH] },
   // Cloves 6–8 weeks before the ground freezes (Illinois). Spring planting is less reliable there: not given.
-  garlic: { timing: { season: "cool", beforeFreeze: [8, 6] }, popularIn: ALL, sources: [ILLINOIS_GARLIC] },
+  // Where the ground doesn't freeze but winter is cool: "best planted in the fall", October–December in every
+  // California region but the desert (UC IPM).
+  garlic: { timing: { season: "cool", beforeFreeze: [8, 6], mildWinter: { from: "10-01", to: "12-31" } }, popularIn: ALL, sources: [ILLINOIS_GARLIC, UC_GARLIC] },
   // "As soon as the soil can be worked" (Johnny's), read as for peas. Its autumn sowing is only "where winter
   // lows stay above 10 °F": extreme lows aren't in the normals, so no autumn date is worked out.
   "broad-beans": { timing: { season: "cool", sowWarmC: 1 }, popularIn: ["eu"], sources: [JOHNNYS_FAVA] },
@@ -88,7 +95,9 @@ export const EXTRA: Record<string, { timing?: Timing; popularIn: Region[]; sourc
   lettuce: { timing: { season: "cool", indoorWeeks: [4, 5], plantOut: [-4, -3], succession: true, autumn: true }, popularIn: ALL, sources: [UNH, JOHNNYS_LETTUCE], aka: ["sangchu", "ssam"] },
   chard: { timing: { season: "cool", indoorWeeks: [4, 6], plantOut: [-2, -1], sow: [-4, -2] }, popularIn: ["eu", "us"], sources: [UNH, CSU] },
   radish: { timing: { season: "cool", sow: [-4, -2], autumn: true }, popularIn: ["eu", "us"], sources: [UNH] },
-  chives: { popularIn: ["eu", "us"] },
+  // "Started indoors eight to ten weeks before the last frost date or directly sown in full sun after the last
+  // frost date" (NC State).
+  chives: { timing: { season: "cool", indoorWeeks: [8, 10], plantOut: [0, 2], sow: [0, 2] }, popularIn: ["eu", "us"], sources: [NCSU_CHIVES] },
   mint: { popularIn: ["eu", "us"] },
 };
 
@@ -187,6 +196,7 @@ export const MORE_CROPS: Crop[] = [
     name: "Beetroot",
     aka: ["beets", "beet"],
     kind: "vegetable",
+    difficulty: "easy", // RHS: "a popular and easy-to-grow crop, ideal for beginners"
     sun: "sun-or-part",
     spacingCm: 10,
     pot: { widthCm: 40 },

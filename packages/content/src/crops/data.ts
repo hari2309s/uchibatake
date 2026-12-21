@@ -1,5 +1,5 @@
 import { withJapan } from "./japan.ts";
-import { EXTRA, MORE_CROPS } from "./more.ts";
+import { EXTRA, MORE_CROPS, RHS_FENUGREEK } from "./more.ts";
 import { NEW_CROPS } from "./new.ts";
 import type { Crop, Source, Window } from "./types.ts";
 
@@ -67,6 +67,7 @@ const BASE: Crop[] = [
     name: "Leeks",
     aka: ["leek", "prei"],
     kind: "vegetable",
+    difficulty: "easy", // RHS: "easy to grow"
     sun: "full",
     spacingCm: 18,
     pot: { widthCm: 40 },
@@ -90,7 +91,7 @@ const BASE: Crop[] = [
       { id: "slugs", name: "Slugs and snails", fixes: [] },
     ],
     sources: [rhs("vegetables/leeks", "How to grow leeks")],
-    unsure: ["difficulty", "feeding"],
+    unsure: ["feeding"],
   },
   {
     id: "garlic",
@@ -176,6 +177,7 @@ const BASE: Crop[] = [
     name: "Rhubarb",
     aka: ["rabarber"],
     kind: "vegetable",
+    difficulty: "very-easy", // RHS: "extremely easy to grow"
     sun: "sun-or-part",
     spacingCm: 80,
     pot: { depthCm: 50, widthCm: 50 },
@@ -196,7 +198,7 @@ const BASE: Crop[] = [
       { id: "frost", name: "Late frosts", fixes: [] },
     ],
     sources: [rhs("vegetables/rhubarb", "How to grow rhubarb")],
-    unsure: ["difficulty", "Leaves are poisonous — the app should say so before kids help (wording to check)."],
+    unsure: ["Leaves are poisonous — the app should say so before kids help (wording to check)."],
   },
   {
     id: "lambs-lettuce",
@@ -281,6 +283,12 @@ const BASE: Crop[] = [
     kind: "vegetable",
     // Colorado State: green onions, "typical days to harvest" 60.
     daysToFirstPick: 60,
+    // RHS: "easy to grow", "a sunny planting site", thinned "to about 2.5cm (1in) apart", "a large pot at least
+    // 30cm (1ft) wide".
+    difficulty: "easy",
+    sun: "full",
+    spacingCm: 2.5,
+    pot: { widthCm: 30 },
     start: {
       seed: { ok: true },
       plant: { ok: true },
@@ -294,7 +302,7 @@ const BASE: Crop[] = [
     },
     care: { pick: "Snip the green tops. They grow back." },
     sources: [{ title: "RHS: How to grow salad onions", url: "https://www.rhs.org.uk/vegetables/salad-onions/grow-your-own" }],
-    unsure: ["difficulty (the design calls them very easy)", "sun", "spacing", "regrowing from roots: common practice, no source yet"],
+    unsure: ["regrowing from roots: common practice, no source yet"],
   },
   {
     id: "basil",
@@ -332,6 +340,7 @@ const BASE: Crop[] = [
     name: "Parsley",
     aka: ["peterselie"],
     kind: "herb",
+    difficulty: "easy", // RHS: "easy to grow from seed"
     sun: "sun-or-part",
     spacingCm: 22,
     pot: { depthCm: 25, widthCm: 25 },
@@ -355,7 +364,6 @@ const BASE: Crop[] = [
       { id: "slugs", name: "Slugs and snails", fixes: [] },
     ],
     sources: [rhs("herbs/parsley", "How to grow parsley")],
-    unsure: ["difficulty"],
   },
   {
     id: "coriander",
@@ -451,13 +459,15 @@ const BASE: Crop[] = [
     aka: ["pea tips", "dou miao"],
     kind: "vegetable",
     difficulty: "very-easy",
+    // RHS: in seed trays, seeds "2.5cm (1in) apart", seedlings "in bright light". No pot beyond a tray.
+    spacingCm: 2.5,
     start: { seed: { ok: true }, plant: { ok: false, why: "Grown from dried peas, in a tray." }, scraps: NO_SCRAPS },
     windows: {
       temperate: { sowIndoors: [w("01-01", "12-31")], harvest: [w("01-01", "12-31")] },
     },
     care: { pick: "Snip them three to four weeks after sowing." },
     sources: [rhs("vegetables/peas", "How to grow peas (pea shoots)")],
-    unsure: ["sun"],
+    unsure: ["sun (the RHS says only \"bright light\", for a tray indoors)"],
   },
   {
     id: "mizuna",
@@ -465,13 +475,19 @@ const BASE: Crop[] = [
     name: "Mizuna",
     aka: ["japanese mustard greens"],
     kind: "vegetable",
+    // RHS: "quick and easy to grow from seed in sun or semi-shade"; thinned "10–15cm (4–6in) apart for regular
+    // pickings of small leaves"; "a container that's at least 30cm (1ft) wide".
+    difficulty: "easy",
+    sun: "sun-or-part",
+    spacingCm: 12,
+    pot: { widthCm: 30 },
     start: { seed: { ok: true }, plant: { ok: true }, scraps: NO_SCRAPS },
     windows: {
       temperate: { sow: [w("03-15", "05-31"), w("08-01", "09-30")] },
     },
     care: { pick: "Snip with scissors and it grows back." },
     sources: [{ title: "RHS: How to grow mizuna and mibuna", url: "https://www.rhs.org.uk/vegetables/mizuna-mibuna/grow-your-own" }],
-    unsure: ["difficulty", "sun", "spacing", "harvest window (RHS: almost all year with repeat sowings; winter needs cover)", "\"4 weeks\" to first cut (06 Add plant copy)"],
+    unsure: ["harvest window (RHS: almost all year with repeat sowings; winter needs cover)", "\"4 weeks\" to first cut (06 Add plant copy)"],
   },
   {
     id: "winter-purslane",
@@ -557,6 +573,7 @@ const BASE: Crop[] = [
     name: "Chard",
     aka: ["swiss chard", "snijbiet"],
     kind: "vegetable",
+    difficulty: "easy", // RHS: "easy to grow from seed"
     sun: "sun-or-part",
     spacingCm: 30,
     pot: { depthCm: 40, widthCm: 40 },
@@ -572,7 +589,7 @@ const BASE: Crop[] = [
       { id: "leaf-miner", name: "Beet leaf miner", fixes: [] },
     ],
     sources: [rhs("vegetables/chard", "How to grow chard")],
-    unsure: ["difficulty", "harvest window (RHS gives it on a month grid only)"],
+    unsure: ["harvest window (RHS gives it on a month grid only)"],
   },
   {
     id: "radish",
@@ -580,19 +597,25 @@ const BASE: Crop[] = [
     name: "Radish",
     aka: ["radishes", "radijs"],
     kind: "vegetable",
+    // RHS: "generally easy to grow"; "an open, sunny site, although light shade is acceptable… in midsummer";
+    // "2.5–5cm (1–2in) apart"; "large containers, at least 30cm (1ft) wide and deep".
+    difficulty: "easy",
+    sun: "full",
+    spacingCm: 4,
+    pot: { depthCm: 30, widthCm: 30 },
     start: { seed: { ok: true }, plant: { ok: false, why: "Sow radishes straight where they grow." }, scraps: NO_SCRAPS },
     windows: {
       temperate: { sow: [w("03-15", "05-31"), w("08-01", "09-15")], harvest: [w("04-15", "06-30"), w("09-01", "10-15")] },
     },
     care: { pick: "About four weeks after sowing, while they're small." },
     sources: [{ title: "RHS: How to grow radishes", url: "https://www.rhs.org.uk/vegetables/radishes/grow-your-own" }],
-    unsure: ["difficulty", "sun", "spacing"],
   },
   {
     id: "chives",
     name: "Chives",
     aka: ["bieslook"],
     kind: "herb",
+    difficulty: "easy", // RHS: "easy-to-grow herb"
     sun: "sun-or-part",
     spacingCm: 18,
     pot: { depthCm: 20, widthCm: 20 },
@@ -603,13 +626,13 @@ const BASE: Crop[] = [
     care: { pick: "Snip from late spring until the leaves die back in autumn." },
     problems: [{ id: "aphids", name: "Aphids", fixes: [] }],
     sources: [rhs("herbs/chives", "How to grow chives")],
-    unsure: ["difficulty"],
   },
   {
     id: "mint",
     name: "Mint",
     aka: ["munt", "pudina"],
     kind: "herb",
+    difficulty: "very-easy", // RHS: "Extremely easy to grow"
     sun: "sun-or-part",
     start: { seed: { ok: true, why: "Possible, but a young plant is easier." }, plant: { ok: true }, scraps: { ok: true, why: "A cutting roots in a glass of water." } },
     windows: {
@@ -624,26 +647,23 @@ const BASE: Crop[] = [
       { id: "aphids", name: "Aphids", fixes: [] },
     ],
     sources: [rhs("herbs/mint", "How to grow mint")],
-    unsure: ["difficulty", "spacing", "rooting cuttings in water: RHS mentions cuttings; water-rooting not stated"],
+    // RHS: "Stems also root readily in a jar of water and can then be potted up."
+    unsure: ["spacing and pot size (the RHS says to grow it in a container, and gives no size for a grown plant)"],
   },
-  // Named in the Amsterdam screens ("Next year, let's try…") but not sourced yet:
-  // listed so search and the journal can name them, with no growing facts.
-  ...(
-    [
-      ["methi", "Methi", ["fenugreek"], "herb"],
-    ] as const
-  ).map(
-    ([id, name, aka, kind]): Crop => ({
-      id,
-      name,
-      aka: [...aka],
-      kind,
-      start: { seed: { ok: true }, plant: { ok: true }, scraps: NO_SCRAPS },
-      windows: {},
-      sources: [],
-      unsure: ["everything: no source checked yet"],
-    })
-  ),
+  // Named in the Amsterdam screens ("Next year, let's try…"). The RHS plant profile: a hardy annual for "a sunny
+  // position, on moist but well-drained fertile soil", full sun or partial shade, raised from seed. It gives no
+  // sowing months or time to a picking, and the seed companies' growing pages couldn't be read: no dates (say less).
+  {
+    id: "methi",
+    name: "Methi",
+    aka: ["fenugreek"],
+    kind: "herb",
+    sun: "sun-or-part",
+    start: { seed: { ok: true }, plant: { ok: false, why: "Raised from seed." }, scraps: NO_SCRAPS },
+    windows: {},
+    sources: [RHS_FENUGREEK],
+    unsure: ["sowing months and days to a first picking: the RHS plant profile gives none, and the seed companies' pages couldn't be read"],
+  },
 ];
 
 /** Every crop: the RHS ones with their timing, regions and extra sources, then the newer ones; each with its Japanese dates. */

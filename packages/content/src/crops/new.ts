@@ -1,5 +1,5 @@
 import type { Crop, Source, Window } from "./types.ts";
-import { CSU, JOHNNYS_ARUGULA, PURDUE, UNH, VT_EDAMAME } from "./more.ts";
+import { CSU, JOHNNYS_ARUGULA, NCSU_THYME, PURDUE, UNH, UNH_BLUEBERRIES, VT_EDAMAME } from "./more.ts";
 
 /*
  * Crops added December 2026. UK and Dutch dates and growing facts come from the
@@ -164,6 +164,7 @@ export const NEW_CROPS: Crop[] = [
     name: "Rocket",
     aka: ["arugula", "rucola", "roquette"],
     kind: "vegetable",
+    difficulty: "very-easy", // RHS: "very easy to grow from seed"
     sun: "sun-or-part",
     spacingCm: 15,
     pot: { widthCm: 30 },
@@ -187,6 +188,9 @@ export const NEW_CROPS: Crop[] = [
     name: "Runner beans",
     aka: ["pole beans", "pronkbonen"],
     kind: "vegetable",
+    // RHS: "one of the easiest crops to grow"; climbing canes "15–30cm (6–12in) apart within each row".
+    difficulty: "very-easy",
+    spacingCm: 22,
     sun: "full",
     pot: { depthCm: 45, widthCm: 75 },
     start: { seed: { ok: true, why: "Big seeds, easy to handle." }, plant: { ok: true }, scraps: { ok: false, why: "Not for beans. Try green onions or celery." } },
@@ -201,23 +205,27 @@ export const NEW_CROPS: Crop[] = [
     ],
     popularIn: ["eu"],
     sources: [rhs("vegetables/runner-beans", "How to grow runner beans"), UNH, PURDUE],
-    unsure: ["spacing for climbing kinds (one per cane)", "harvest end (the RHS: about eight weeks or more from midsummer)"],
+    unsure: ["harvest end (the RHS: about eight weeks or more from midsummer)"],
   },
   {
     id: "thyme",
     name: "Thyme",
     aka: ["tijm", "thym"],
     kind: "herb",
+    difficulty: "easy", // RHS: "attractive, compact and easy to grow"
     sun: "full",
     spacingCm: 25,
     pot: { depthCm: 10, widthCm: 15 },
     firstPickYear: 2,
     start: { seed: { ok: true, why: "Slow: about a year to the first picking. A young plant is quicker." }, plant: { ok: true }, scraps: NO_SCRAPS },
     windows: { temperate: { sowIndoors: [w("03-01", "05-31")], plantOut: [w("04-15", "06-14")], harvest: [w("01-01", "12-31")] } },
+    // "Transplanting or dividing is best done in the early spring" (NC State): as for crowns, once the ground can
+    // be worked. NC State finds it "difficult to propagate common thyme from seeds": no sowing date elsewhere.
+    timing: { season: "cool", plantOut: [-4, -2], plantOutWarmC: 1 },
     care: { water: "Little: it likes dry, free-draining soil and rots in the wet.", pick: "Sprigs all year; the new spring and summer growth tastes best." },
     problems: [{ id: "slugs", name: "Slugs and snails", fixes: [] }],
     popularIn: ["eu"],
-    sources: [rhs("herbs/thyme", "How to grow thyme")],
+    sources: [rhs("herbs/thyme", "How to grow thyme"), NCSU_THYME],
   },
   {
     id: "blueberries",
@@ -229,6 +237,8 @@ export const NEW_CROPS: Crop[] = [
     pot: { widthCm: 30 },
     start: { seed: { ok: false, why: "Grown from a bought plant." }, plant: { ok: true }, scraps: { ok: false, why: "Not from scraps." } },
     windows: { temperate: { plantOut: [w("10-15", "03-14")], harvest: [w("07-15", "09-30")] } },
+    // "Set healthy 2 or 3-year old plants in early spring" (UNH): as for crowns, once the ground can be worked.
+    timing: { season: "cool", plantOut: [-4, -2], plantOutWarmC: 1 },
     care: { water: "Keep the soil moist. They need acid (ericaceous) soil, pH 4.5–5.5." },
     problems: [
       { id: "birds", name: "Birds", fixes: [] },
@@ -236,7 +246,7 @@ export const NEW_CROPS: Crop[] = [
       { id: "vine-weevil", name: "Vine weevil (in pots)", fixes: [] },
     ],
     popularIn: ["eu", "jp"],
-    sources: [rhs("fruit/blueberries", "How to grow blueberries")],
+    sources: [rhs("fruit/blueberries", "How to grow blueberries"), UNH_BLUEBERRIES],
     unsure: ["harvest start (the RHS page summary: berries ripen from midsummer)", "a larger plant needs a 45–50 cm pot"],
   },
 ];

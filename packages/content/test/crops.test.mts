@@ -45,7 +45,22 @@ test("garlic: 6–8 weeks before the ground freezes, only where it does", () => 
   assert.equal(sow.length, 1);
   // Illinois Extension: central Illinois "usually late September to early October"; its chart says October.
   assert.ok(doy(sow[0].from) >= doy("09-20") && doy(sow[0].to) <= doy("10-31"), `${sow[0].from}–${sow[0].to}`);
-  assert.equal(datesFrom(cropById("garlic")!, MILD), null, "no frozen ground: no date worked out (say less)");
+  // No frozen ground but a cool winter: UC IPM's "October–December"; half a year on in the south.
+  assert.deepEqual(windowsFor(cropById("garlic")!, MILD)!.sow, [{ from: "10-01", to: "12-31" }]);
+  const south = { ...MILD, grow: { ...MILD.grow, meanTemp: [...MILD.grow.meanTemp.slice(6), ...MILD.grow.meanTemp.slice(0, 6)], meanMin: [...MILD.grow.meanMin.slice(6), ...MILD.grow.meanMin.slice(0, 6)], lastFrost: "09-16", firstFrost: "06-16" } };
+  assert.deepEqual(windowsFor(cropById("garlic")!, south)!.sow, [{ from: "04-01", to: "07-01" }]);
+  // Too warm a winter (the tropics, the desert): no date.
+  const tropical = { ...MILD, grow: { ...MILD.grow, lastFrost: null, firstFrost: null, meanTemp: Array(12).fill(26), meanMin: Array(12).fill(22) } };
+  assert.equal(datesFrom(cropById("garlic")!, tropical), null);
+});
+
+test("chives, thyme and blueberries have dates beyond the UK and Japan; methi is sourced but says less", () => {
+  for (const id of ["chives", "thyme", "blueberries"]) assert.equal(datesFrom(cropById(id)!, ILLINOIS), "worked-out", id);
+  // Chives: raised 8–10 weeks before the last frost (10 April), set out after it.
+  assert.ok(inWindows("02-01", windowsFor(cropById("chives")!, ILLINOIS)!.sowIndoors));
+  const methi = cropById("methi")!;
+  assert.ok(methi.sources.length && methi.sun, "the RHS profile: sun, hardy, from seed");
+  assert.equal(windowsFor(methi, ILLINOIS), undefined, "no sowing months in any source read: no dates");
 });
 
 test("crowns and runners: not before the ground can be worked, nor more than 4 weeks before the last frost", () => {
