@@ -53,8 +53,9 @@ export function growthStatus(p: Planting, today: string, opts: { indoors?: boole
   }
 
   const md = today.slice(5);
-  // Sown here: the source's days to a first picking, when it gives one. Otherwise we can't say how ready it is.
-  const toPick = p.start_method === "seed" ? crop?.daysToFirstPick : undefined;
+  // Sown here: the source's days to a first picking, when it gives one; a plant set out: its days from planting,
+  // where the source counts them. Otherwise we can't say how ready it is.
+  const toPick = p.start_method === "seed" ? crop?.daysToFirstPick : p.start_method === "plant" ? crop?.daysFromPlanting : undefined;
   const waitForGrowth = toPick !== undefined ? Math.max(0, toPick - age) : null;
 
   if (inWindows(md, harvest)) {

@@ -150,24 +150,27 @@ export function computeWindows(crop: Crop, grow: GrowClimate): ClimateWindows | 
   const lf = grow.lastFrost ? mdToDoy(grow.lastFrost) : null;
   const ff = grow.firstFrost ? mdToDoy(grow.firstFrost) : null;
   const grows = crop.daysToFirstPick ?? 42;
+  // From setting out: the source's own count, or the days from sowing less the shortest time raised indoors.
+  const fromPlanting = crop.daysFromPlanting ?? (t.indoorWeeks ? Math.max(0, grows - t.indoorWeeks[0] * 7) : grows);
   // Days from the last frost to a day (0–364), so ranges never wrap in the middle of the season.
   const afterLf = (d: number) => (lf === null ? 0 : mod(d - lf));
   const frostFreeDays = lf !== null && ff !== null ? mod(ff - lf) : 365;
 
-  const coolOk = (d: number) => {
+  // `g`: days from this day to a first picking (from sowing, or from setting out).
+  const coolOk = (d: number, g = grows) => {
     if (low[d] < COOL_MIN_C && lf === null) return false;
     // Late in the season, the first picking should come before the first frost.
-    if (lf !== null && ff !== null && afterLf(d) > frostFreeDays / 2 && afterLf(d) <= frostFreeDays && afterLf(d) + grows > frostFreeDays) return false;
-    const heatDays = crop.problems?.some((p) => p.id === "bolting") ? grows : 21;
+    if (lf !== null && ff !== null && afterLf(d) > frostFreeDays / 2 && afterLf(d) <= frostFreeDays && afterLf(d) + g > frostFreeDays) return false;
+    const heatDays = crop.problems?.some((p) => p.id === "bolting") ? g : 21;
     const heat = t.heatC ?? COOL_HEAT_C;
     for (let k = 0; k <= heatDays; k++) if (mean[mod(d + k)] > heat) return false;
     return true;
   };
-  const warmOk = (d: number) => {
+  const warmOk = (d: number, g = grows) => {
     if (low[d] < WARM_MIN_C) return false;
     // Picking has to start before the first frost.
-    if (lf !== null && afterLf(d) + grows > frostFreeDays) return false;
-    if (lf === null) for (let k = 0; k <= grows; k++) if (low[mod(d + k)] < WARM_MIN_C) return false;
+    if (lf !== null && afterLf(d) + g > frostFreeDays) return false;
+    if (lf === null) for (let k = 0; k <= g; k++) if (low[mod(d + k)] < WARM_MIN_C) return false;
     return true;
   };
   const ok = t.season === "cool" ? coolOk : warmOk;
@@ -176,18 +179,19 @@ export function computeWindows(crop: Crop, grow: GrowClimate): ClimateWindows | 
   const sow = empty();
   const plantOut = empty();
   const sowIndoors = empty();
-  const starts = empty(); // when plants start growing outside (for the harvest)
 
   /** A range relative to the last frost; with `succession`, it carries on while the weather allows. */
   const mark = (into: boolean[], range: [number, number], extend: boolean, extra?: (d: number) => boolean) => {
     if (lf === null) return;
     const from = lf + range[0] * 7;
     const to = lf + range[1] * 7;
+    // A plant set out picks sooner than a seed sown the same day.
+    const g = into === plantOut ? fromPlanting : grows;
     let first: number | null = null;
     // The UNH weeks, but never before the weather allows: the start moves later if needed.
     for (let d = from; d <= lf + 365 - 1; d++) {
       const day = mod(d);
-      const fits = ok(day) && (!extra || extra(day));
+      const fits = ok(day, g) && (!extra || extra(day));
       if (first === null) {
         if (fits) first = d;
         // Keep looking until the frost-free season is over (a late spring moves the start later).
@@ -196,12 +200,8 @@ export function computeWindows(crop: Crop, grow: GrowClimate): ClimateWindows | 
       }
       if (!fits || (!extend && d > first + (to - from))) break;
       into[day] = true;
-      starts[day] = true;
     }
-    if (first !== null) {
-      into[mod(first)] = true;
-      starts[mod(first)] = true;
-    }
+    if (first !== null) into[mod(first)] = true;
   };
 
   if (t.whenever) {
@@ -210,7 +210,6 @@ export function computeWindows(crop: Crop, grow: GrowClimate): ClimateWindows | 
       if (!ok(d) || (t.season === "cool" && low[d] < COOL_MIN_C)) continue;
       if (lf !== null && afterLf(d) > frostFreeDays) continue;
       sow[d] = true;
-      starts[d] = true;
     }
   } else if (lf !== null) {
     const warmSoil = t.sowWarmC !== undefined ? (d: number) => mean[d] >= t.sowWarmC! : undefined;
@@ -224,38 +223,27 @@ export function computeWindows(crop: Crop, grow: GrowClimate): ClimateWindows | 
     if (t.autumn && t.season === "cool" && ff !== null && crop.daysToFirstPick) {
       for (let k = 0; k <= 42; k++) {
         const d = mod(ff - crop.daysToFirstPick - k);
-        if (coolOk(d) && afterLf(d) > 60) {
-          sow[d] = true;
-          starts[d] = true;
-        }
+        if (coolOk(d) && afterLf(d) > 60) sow[d] = true;
       }
     }
   } else {
     // No frost: whenever the temperatures suit it.
     for (let d = 0; d < 365; d++) {
-      if (!ok(d)) continue;
-      if (t.sow || t.sowWarmC !== undefined) sow[d] = true;
-      if (t.plantOut) plantOut[d] = true;
-      starts[d] = true;
+      if ((t.sow || t.sowWarmC !== undefined) && ok(d)) sow[d] = true;
+      if (t.plantOut && ok(d, fromPlanting)) plantOut[d] = true;
     }
   }
 
   // Before the ground freezes (garlic): counted back from the first autumn day whose normal night low is 0 °C
   // or lower (read from the warmest day on, so it's the coming winter's). That matches Illinois's own example
   // (central Illinois: late September to early October); the daily mean reaching 0 °C came weeks too late.
-  // A place where it never is: no date.
   // Only where the ground really freezes: the coldest month's normal mean at 0 °C or below (Tokyo's nights
   // touch 0 °C, its ground doesn't freeze; there, as in Madrid, no date is worked out).
   if (t.beforeFreeze && Math.min(...grow.meanTemp) <= 0) {
     const warmest = mean.indexOf(Math.max(...mean));
     let freeze: number | null = null;
     for (let k = 1; k < 365 && freeze === null; k++) if (low[mod(warmest + k)] <= 0) freeze = warmest + k;
-    if (freeze !== null) {
-      for (let d = freeze - t.beforeFreeze[0] * 7; d <= freeze - t.beforeFreeze[1] * 7; d++) {
-        sow[mod(d)] = true;
-        starts[mod(d)] = true;
-      }
-    }
+    if (freeze !== null) for (let d = freeze - t.beforeFreeze[0] * 7; d <= freeze - t.beforeFreeze[1] * 7; d++) sow[mod(d)] = true;
   }
 
   // Sow indoors this many weeks before each setting-out day.
@@ -266,15 +254,20 @@ export function computeWindows(crop: Crop, grow: GrowClimate): ClimateWindows | 
     }
   }
 
-  // Harvest: warm crops pick from the first picking until the first frost. Cool crops' picking
-  // seasons vary too much (radishes weeks, leeks months) and aren't in the sources: say less.
+  // Harvest: warm crops pick from the first picking until the first frost, counted from sowing outside or from
+  // setting plants out. Cool crops' picking seasons vary too much (radishes weeks, leeks months) and aren't in
+  // the sources: say less.
   const harvest = empty();
-  if (crop.daysToFirstPick && t.season === "warm" && ff !== null) {
+  const pickFrom = (days: boolean[], g: number) => {
     for (let d = 0; d < 365; d++) {
-      if (!starts[d]) continue;
-      const from = d + crop.daysToFirstPick;
-      for (let x = 0; x <= Math.min(mod(ff - from), 200); x++) harvest[mod(from + x)] = true;
+      if (!days[d]) continue;
+      const from = d + g;
+      for (let x = 0; x <= Math.min(mod(ff! - from), 200); x++) harvest[mod(from + x)] = true;
     }
+  };
+  if (t.season === "warm" && ff !== null) {
+    if (crop.daysToFirstPick) pickFrom(sow, crop.daysToFirstPick);
+    if (crop.daysToFirstPick || crop.daysFromPlanting) pickFrom(plantOut, fromPlanting);
   }
 
   const out: ClimateWindows = {};

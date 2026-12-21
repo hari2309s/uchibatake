@@ -77,6 +77,12 @@ export interface Crop {
   start: { seed: Applies; plant: Applies; scraps: Applies };
   /** Days from sowing to the first picking, the shortest the source gives. Unset when the source doesn't say. */
   daysToFirstPick?: number;
+  /**
+   * Days from setting a plant out to the first picking, where the source counts from transplants (Colorado
+   * State's tomatoes, peppers, aubergines and cole crops). Used for plants bought or raised elsewhere, and
+   * for picking dates after planting out. Unset: worked out from the days from sowing, less the weeks raised.
+   */
+  daysFromPlanting?: number;
   /** The year after planting that picking starts, when it isn't the first (rhubarb: nothing in year one, so 2). */
   firstPickYear?: number;
   /** The verb for starting it, when "Sow" is wrong ("Plant the cloves of" → "Plant garlic"). */

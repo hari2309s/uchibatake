@@ -154,6 +154,9 @@ test("growth: ready in the harvest window, just sown when young, 'ready from' ot
   assert.notEqual(spinach.label, "Ready to pick");
   assert.equal(spinach.readyInDays, 15);
   assert.equal(growthStatus({ ...base, crop_id: "spinach", start_method: "seed", started_on: "2026-10-01" }, "2026-11-02", { place: NL }).label, "Ready to pick");
+  // A tomato plant bought and set out: Colorado State's 65 days from transplants (it said nothing before).
+  const tomato = growthStatus({ ...base, crop_id: "tomatoes", start_method: "plant", started_on: "2026-07-01" }, "2026-07-21", { place: NL });
+  assert.equal(tomato.readyInDays, 45);
   // Without a climate we say less.
   assert.equal(growthStatus({ ...base, crop_id: "garlic", start_method: "seed", started_on: "2026-10-25" }, "2026-11-23", { place: null }).label, "Growing");
   const own = growthStatus({ ...base, crop_id: null, start_method: "plant", started_on: "2026-10-01" }, "2026-11-23", { place: NL });

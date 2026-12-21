@@ -279,6 +279,8 @@ const BASE: Crop[] = [
     name: "Green onions",
     aka: ["spring onions", "salad onions", "scallions", "lente-ui"],
     kind: "vegetable",
+    // Colorado State: green onions, "typical days to harvest" 60.
+    daysToFirstPick: 60,
     start: {
       seed: { ok: true },
       plant: { ok: true },
@@ -494,6 +496,9 @@ const BASE: Crop[] = [
     sun: "full",
     spacingCm: 52,
     pot: { depthCm: 30, widthCm: 30 },
+    // Colorado State: 65 days "from transplants", plants 5–7 weeks old: 65 + 35 from sowing at the soonest.
+    daysToFirstPick: 100,
+    daysFromPlanting: 65,
     start: { seed: { ok: true }, plant: { ok: true }, scraps: NO_SCRAPS },
     windows: {
       temperate: {
@@ -555,6 +560,8 @@ const BASE: Crop[] = [
     sun: "sun-or-part",
     spacingCm: 30,
     pot: { depthCm: 40, widthCm: 40 },
+    // Colorado State: Swiss chard, "typical days to harvest" 60.
+    daysToFirstPick: 60,
     start: { seed: { ok: true }, plant: { ok: true }, scraps: NO_SCRAPS },
     windows: {
       temperate: { sowIndoors: [w("03-01", "04-14")], sow: [w("04-01", "07-31")] },

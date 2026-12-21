@@ -56,6 +56,16 @@ test("crowns and runners: not before the ground can be worked, nor more than 4 w
   }
 });
 
+test("picking after planting out counts from planting (Colorado State: tomatoes 65 days from transplants)", () => {
+  const w = windowsFor(cropById("tomatoes")!, ILLINOIS)!;
+  const out = doy(w.plantOut![0].from);
+  const pick = doy(w.harvest![0].from);
+  assert.equal(pick - out, 65, `planted ${w.plantOut![0].from}, first picking ${w.harvest![0].from}`);
+  // Warm crops sown where they grow count from sowing: cucumbers 55 days.
+  assert.equal(cropById("cucumbers")!.daysToFirstPick, 55);
+  assert.ok(windowsFor(cropById("cucumbers")!, ILLINOIS)!.harvest?.length, "cucumbers now have picking dates there");
+});
+
 test("lamb's lettuce: never sown where it's over 20 °C (Johnny's: the seed goes dormant)", () => {
   const sow = windowsFor(cropById("lambs-lettuce")!, ILLINOIS)!.sow!;
   assert.ok(sow.length >= 2, "spring and late summer");
