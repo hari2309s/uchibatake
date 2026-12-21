@@ -32,6 +32,8 @@ import type { ClimateWindows, Crop, Window } from "./types.ts";
  *   autumn day whose daily normal low is 0 °C or lower. Where it never is, no date.
  * - "As soon as the ground can be prepared / worked" (strawberries, broad beans):
  *   read as the soil having thawed, as UNH's "as soon as soil thaws" for peas.
+ * - Where the ground doesn't freeze but winter is cool (coldest month 0–12 °C),
+ *   a crop's source may give months instead (garlic, UC IPM: October–December).
  * - A crop's own heat limit, where its source gives one (mâche, Johnny's: seed
  *   goes dormant above 70 °F / 21 °C; don't sow above 68 °F / 20 °C).
  * Places without frost use the temperature rules alone.
@@ -73,6 +75,11 @@ export interface Timing {
   beforeFreeze?: [number, number];
   /** The crop's own heat limit for sowing (°C), where its source gives one; otherwise 24 °C for cool crops. */
   heatC?: number;
+  /**
+   * Where the ground doesn't freeze but winter is cool (coldest month above 0 °C, at most 12 °C): plant in these
+   * months (the northern hemisphere's; half a year on in the south). Garlic: UC IPM's "October–December".
+   */
+  mildWinter?: Window;
   /** Sources say sow little and often (UNH "sequence plantings", Johnny's "spring through midsummer"). */
   succession?: boolean;
   /** The crop's source gives a late-summer / autumn sowing. */
@@ -87,6 +94,8 @@ export interface Timing {
 const COOL_MIN_C = 4.4;
 const WARM_MIN_C = 10;
 const COOL_HEAT_C = 24;
+/** A cool winter, for `mildWinter`: California's non-desert regions, which UC IPM's garlic months cover, stay under it. */
+const MILD_WINTER_C = 12;
 const MID = [15, 45, 74, 105, 135, 166, 196, 227, 258, 288, 319, 349];
 
 /** A monthly series as 365 daily values (day 0 = 1 Jan). */
@@ -244,6 +253,17 @@ export function computeWindows(crop: Crop, grow: GrowClimate): ClimateWindows | 
     let freeze: number | null = null;
     for (let k = 1; k < 365 && freeze === null; k++) if (low[mod(warmest + k)] <= 0) freeze = warmest + k;
     if (freeze !== null) for (let d = freeze - t.beforeFreeze[0] * 7; d <= freeze - t.beforeFreeze[1] * 7; d++) sow[mod(d)] = true;
+  }
+
+  // Where the ground doesn't freeze but winter is cool: the source's own months (garlic, UC IPM: October–December
+  // in every California region but the desert valleys, whose winters are warmer than 12 °C). Half a year on south
+  // of the equator (the warmest days fall around January there). Warmer winters (tropics, deserts): no date.
+  const coldest = Math.min(...grow.meanTemp);
+  if (t.mildWinter && coldest > 0 && coldest <= MILD_WINTER_C) {
+    const warmestDay = mean.indexOf(Math.max(...mean));
+    const shift = warmestDay < 90 || warmestDay > 330 ? 182 : 0;
+    const from = mdToDoy(t.mildWinter.from);
+    for (let k = 0; k <= mod(mdToDoy(t.mildWinter.to) - from); k++) sow[mod(from + shift + k)] = true;
   }
 
   // Sow indoors this many weeks before each setting-out day.

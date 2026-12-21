@@ -44,7 +44,8 @@ test("first season on 23 November in Amsterdam: three gentle plants, one per spa
   assert.equal(garden.line, "Plant before mid-December. Ready from late May.");
   assert.deepEqual(plan.items.map((i) => i.space.key), ["sill", "garden", "balcony"], "windowsill, garden, balcony, as the design lists them");
   const sill = plan.items.find((i) => i.space.key === "sill")!;
-  assert.ok(["pea-shoots", "green-onions"].includes(sill.crop.id), sill.crop.id);
+  // RHS: mint stems root in a jar of water, and "indoors in November you can have fresh mint for Christmas".
+  assert.ok(["pea-shoots", "green-onions", "mint"].includes(sill.crop.id), sill.crop.id);
   // Nothing suggested out of season: lamb's lettuce sowing ended mid-October.
   assert.ok(!plan.items.some((i) => i.crop.id === "lambs-lettuce"));
 });
