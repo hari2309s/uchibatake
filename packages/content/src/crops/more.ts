@@ -74,7 +74,7 @@ export const EXTRA: Record<string, { timing?: Timing; popularIn: Region[]; sourc
   // Plants "as soon as the ground can be prepared in the spring… best done in March or April in Illinois":
   // from the thaw, but no sooner than 4 weeks before the last frost (as rhubarb), which keeps to Illinois's months.
   strawberries: { timing: { season: "cool", plantOut: [-4, -2], plantOutWarmC: 1 }, popularIn: ALL, sources: [ILLINOIS_STRAWBERRIES] },
-  "green-onions": { timing: { season: "cool", indoorWeeks: [8, 10], plantOut: [-4, -2] }, popularIn: ALL, sources: [UNH], aka: ["negi", "pa", "bunching onion"] },
+  "green-onions": { timing: { season: "cool", indoorWeeks: [8, 10], plantOut: [-4, -2] }, popularIn: ALL, sources: [UNH, CSU], aka: ["negi", "pa", "bunching onion"] },
   basil: { timing: { season: "warm", indoorWeeks: [6, 8], plantOut: [2, 4], succession: true }, popularIn: ["eu", "us"], sources: [UNH] },
   parsley: { timing: { season: "cool", indoorWeeks: [9, 10], plantOut: [-3, -2] }, popularIn: ["eu", "us"], sources: [UNH] },
   coriander: { timing: { season: "cool", whenever: true }, popularIn: ["us", "eu"], sources: [JOHNNYS_CILANTRO] },
@@ -84,9 +84,9 @@ export const EXTRA: Record<string, { timing?: Timing; popularIn: Region[]; sourc
   mizuna: { timing: { season: "cool", whenever: true }, popularIn: ["jp", "eu"], sources: [JOHNNYS_ASIAN] },
   // "Any time midspring through late summer" (Johnny's).
   "winter-purslane": { timing: { season: "cool", whenever: true }, popularIn: ["eu"], sources: [JOHNNYS_CLAYTONIA] },
-  tomatoes: { timing: { season: "warm", indoorWeeks: [6, 8], plantOut: [1, 2] }, popularIn: ALL, sources: [UNH] },
+  tomatoes: { timing: { season: "warm", indoorWeeks: [6, 8], plantOut: [1, 2] }, popularIn: ALL, sources: [UNH, CSU] },
   lettuce: { timing: { season: "cool", indoorWeeks: [4, 5], plantOut: [-4, -3], succession: true, autumn: true }, popularIn: ALL, sources: [UNH, JOHNNYS_LETTUCE], aka: ["sangchu", "ssam"] },
-  chard: { timing: { season: "cool", indoorWeeks: [4, 6], plantOut: [-2, -1], sow: [-4, -2] }, popularIn: ["eu", "us"], sources: [UNH] },
+  chard: { timing: { season: "cool", indoorWeeks: [4, 6], plantOut: [-2, -1], sow: [-4, -2] }, popularIn: ["eu", "us"], sources: [UNH, CSU] },
   radish: { timing: { season: "cool", sow: [-4, -2], autumn: true }, popularIn: ["eu", "us"], sources: [UNH] },
   chives: { popularIn: ["eu", "us"] },
   mint: { popularIn: ["eu", "us"] },
@@ -105,6 +105,8 @@ export const MORE_CROPS: Crop[] = [
     sun: "full",
     spacingCm: 90,
     pot: { widthCm: 45 },
+    // Colorado State: summer squash, "typical days to harvest" 50.
+    daysToFirstPick: 50,
     start: { seed: { ok: true }, plant: { ok: true }, scraps: NO_SCRAPS },
     // Harvest: Gardeners' World, "July to October: harvest fruits" (the RHS page's calendar isn't readable as text).
     windows: { temperate: { sowIndoors: [w("04-01", "05-14")], sow: [w("05-21", "06-14")], plantOut: [w("06-01", "06-30")], harvest: [w("07-01", "10-31")] } },
@@ -121,8 +123,7 @@ export const MORE_CROPS: Crop[] = [
       { id: "slugs", name: "Slugs and snails", fixes: [] },
     ],
     popularIn: ["eu", "us"],
-    sources: [rhs("courgettes", "How to grow courgettes"), { title: "BBC Gardeners' World: How to grow courgettes", url: "https://www.gardenersworld.com/how-to/grow-plants/how-to-grow-courgettes/" }, UNH, TEMPERATURE_RULES],
-    unsure: ["days to a first picking (neither page gives one)"],
+    sources: [rhs("courgettes", "How to grow courgettes"), { title: "BBC Gardeners' World: How to grow courgettes", url: "https://www.gardenersworld.com/how-to/grow-plants/how-to-grow-courgettes/" }, UNH, TEMPERATURE_RULES, CSU],
   },
   {
     id: "french-beans",
@@ -160,6 +161,8 @@ export const MORE_CROPS: Crop[] = [
     sun: "full",
     spacingCm: 30,
     pot: { depthCm: 30, widthCm: 30 },
+    // Colorado State: "typical days to harvest" 55 (vine crops are best sown where they grow).
+    daysToFirstPick: 55,
     start: { seed: { ok: true }, plant: { ok: true }, scraps: NO_SCRAPS },
     windows: { temperate: { sowIndoors: [w("04-21", "05-14")], sow: [w("05-21", "06-14")], plantOut: [w("06-01", "06-30")] } },
     timing: { season: "warm", indoorWeeks: [3, 4], plantOut: [1, 2], sowWarmC: 21 },
@@ -176,8 +179,8 @@ export const MORE_CROPS: Crop[] = [
       { id: "slugs", name: "Slugs and snails", fixes: [] },
     ],
     popularIn: ALL,
-    sources: [rhs("cucumbers", "How to grow cucumbers"), UNH, TEMPERATURE_RULES],
-    unsure: ["outdoor harvest months (the RHS page gives greenhouse ones)", "days to a first picking"],
+    sources: [rhs("cucumbers", "How to grow cucumbers"), UNH, TEMPERATURE_RULES, CSU],
+    unsure: ["outdoor harvest months (the RHS page gives greenhouse ones)"],
   },
   {
     id: "beetroot",
@@ -232,7 +235,7 @@ export const MORE_CROPS: Crop[] = [
     ],
     popularIn: ALL,
     sources: [rhs("carrots", "How to grow carrots"), PURDUE, CSU],
-    unsure: ["pot size (the RHS says 'deep containers' for long kinds; 25 cm depth is our minimum for short kinds, to check)", "dates outside mild maritime climates (needs a better source than UNH's soil figure)"],
+    unsure: ["pot size (the RHS says 'deep containers' for long kinds; 25 cm depth is our minimum for short kinds, to check)"],
   },
   {
     id: "potatoes",
@@ -272,6 +275,7 @@ export const MORE_CROPS: Crop[] = [
     spacingCm: 60,
     pot: { widthCm: 30 },
     daysToFirstPick: 150, // RHS: at least five months from sowing to harvesting
+    daysFromPlanting: 60, // Colorado State: eggplant, 60 days "from transplants"
     start: { seed: { ok: true }, plant: { ok: true }, scraps: NO_SCRAPS },
     windows: { temperate: { sowIndoors: [w("03-01", "03-31")], plantOut: [w("05-21", "06-14")] } },
     timing: { season: "warm", indoorWeeks: [8, 10], plantOut: [2, 3] },
@@ -286,7 +290,7 @@ export const MORE_CROPS: Crop[] = [
       { id: "whitefly", name: "Whitefly", fixes: [] },
     ],
     popularIn: ["jp", "eu", "us"],
-    sources: [rhs("aubergines", "How to grow aubergines"), UNH, TEMPERATURE_RULES],
+    sources: [rhs("aubergines", "How to grow aubergines"), UNH, TEMPERATURE_RULES, CSU],
     unsure: ["outdoor harvest end (the RHS says 'from August onwards')"],
   },
   {
@@ -298,6 +302,8 @@ export const MORE_CROPS: Crop[] = [
     sun: "full",
     spacingCm: 90,
     pot: { widthCm: 45 },
+    // Colorado State: winter squash, "typical days to harvest" 100.
+    daysToFirstPick: 100,
     start: { seed: { ok: true }, plant: { ok: true }, scraps: NO_SCRAPS },
     windows: { temperate: { sowIndoors: [w("04-15", "04-30")], sow: [w("05-21", "06-14")], plantOut: [w("05-21", "06-14")], harvest: [w("09-01", "11-30")] } },
     timing: { season: "warm", indoorWeeks: [3, 4], plantOut: [2, 4], sowWarmC: 21 },
@@ -313,8 +319,7 @@ export const MORE_CROPS: Crop[] = [
       { id: "slugs", name: "Slugs and snails", fixes: [] },
     ],
     popularIn: ["us", "jp", "eu"],
-    sources: [rhs("pumpkins", "How to grow pumpkins"), UNH, TEMPERATURE_RULES],
-    unsure: ["days to a first picking"],
+    sources: [rhs("pumpkins", "How to grow pumpkins"), UNH, TEMPERATURE_RULES, CSU],
   },
   {
     id: "peppers",
@@ -326,6 +331,9 @@ export const MORE_CROPS: Crop[] = [
     sun: "full",
     spacingCm: 40,
     pot: { widthCm: 30 },
+    // Colorado State: 70 days "from transplants", plants 6–8 weeks old: 70 + 42 from sowing at the soonest.
+    daysToFirstPick: 112,
+    daysFromPlanting: 70,
     start: { seed: { ok: true }, plant: { ok: true }, scraps: NO_SCRAPS },
     windows: { temperate: { sowIndoors: [w("03-21", "04-07")], plantOut: [w("05-21", "06-30")], harvest: [w("08-01", "09-30")] } },
     timing: { season: "warm", indoorWeeks: [8, 10], plantOut: [2, 4] },
@@ -342,8 +350,8 @@ export const MORE_CROPS: Crop[] = [
       { id: "whitefly", name: "Whitefly", fixes: [] },
     ],
     popularIn: ALL,
-    sources: [rhs("peppers", "How to grow sweet peppers"), UNH, TEMPERATURE_RULES],
-    unsure: ["care is from the RHS sweet-pepper page; chillies (gochu, jalapeño) are close relatives but not covered there", "days to a first picking"],
+    sources: [rhs("peppers", "How to grow sweet peppers"), UNH, TEMPERATURE_RULES, CSU],
+    unsure: ["care is from the RHS sweet-pepper page; chillies (gochu, jalapeño) are close relatives but not covered there"],
   },
   {
     id: "pak-choi",

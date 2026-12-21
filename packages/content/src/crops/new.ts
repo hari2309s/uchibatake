@@ -70,6 +70,7 @@ export const NEW_CROPS: Crop[] = [
     sun: "sun-or-part",
     spacingCm: 30,
     daysToFirstPick: 90,
+    daysFromPlanting: 65, // Colorado State: 65 days "from transplants"
     start: { seed: { ok: true }, plant: { ok: true }, scraps: NO_SCRAPS },
     windows: { temperate: { sowIndoors: [w("03-01", "04-30")], sow: [w("04-01", "06-30")], harvest: [w("07-01", "10-31")] } },
     // Raised 4–6 weeks, set out 2–4 weeks before the last frost (UNH); sown in midsummer for autumn (Colorado State).
@@ -94,6 +95,9 @@ export const NEW_CROPS: Crop[] = [
     sun: "full",
     spacingCm: 12,
     pot: { depthCm: 45, widthCm: 45 },
+    // Colorado State: dry onions, "typical days to harvest" 110, from seed and from sets alike.
+    daysToFirstPick: 110,
+    daysFromPlanting: 110,
     start: { seed: { ok: true, why: "Possible indoors in late winter; sets are easier." }, plant: { ok: true, why: "Small bulbs called sets." }, scraps: NO_SCRAPS },
     windows: { temperate: { sowIndoors: [w("01-15", "03-14")], plantOut: [w("03-01", "04-14"), w("09-01", "11-30")], harvest: [w("06-01", "10-31")] } },
     // Raised 8–10 weeks, set out about 4 weeks before the last frost (UNH; Purdue: hardy, 4–6 weeks before).
@@ -105,7 +109,7 @@ export const NEW_CROPS: Crop[] = [
       { id: "bolting", name: "Running to flower (bolting)", fixes: [] },
     ],
     popularIn: ["eu", "jp"],
-    sources: [rhs("vegetables/onions", "How to grow onions"), UNH, PURDUE],
+    sources: [rhs("vegetables/onions", "How to grow onions"), UNH, PURDUE, CSU],
     unsure: ["autumn planting needs overwintering sets; the RHS gives no exact months"],
   },
   {
