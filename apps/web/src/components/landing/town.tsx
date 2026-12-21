@@ -50,6 +50,8 @@ export function YourTown() {
   const [results, setResults] = useState<Place[]>([]);
   const [state, setState] = useState<"idle" | "reading" | "failed">("idle");
   const [reading, setReading] = useState<Reading | null>(null);
+  // The town being read, named while it loads.
+  const [readingName, setReadingName] = useState("");
   // Why a reading is taking a while: a slow first read, or Open-Meteo's minute between towns.
   const [note, setNote] = useState<"slow" | "wait" | null>(null);
   const aborter = useRef<AbortController | null>(null);
@@ -80,6 +82,7 @@ export function YourTown() {
     setResults([]);
     setQ("");
     setReading(null);
+    setReadingName(town.name);
     setState("reading");
     setNote(null);
     // A town nobody has asked about lately can take Open-Meteo most of a minute to read.
@@ -135,8 +138,8 @@ export function YourTown() {
       <div aria-live="polite" className="min-h-[320px] border-l border-rule pl-[clamp(20px,3vw,40px)]">
         {state === "reading" ? (
           <div className="flex flex-col items-start gap-3 pt-2">
-            <span className="text-[16px] text-ink-soft">Reading thirty years of weather…</span>
-            <InkDropLoader label="Reading thirty years of weather" className="fade-in" />
+            <span className="text-[16px] text-ink-soft">Reading thirty years of weather for {readingName}…</span>
+            <InkDropLoader label={`Reading thirty years of weather for ${readingName}`} className="fade-in" />
             {note ? (
               <p className="fade-in max-w-[26em] pt-2 text-[16px] leading-normal text-ink-soft">
                 {note === "wait"
