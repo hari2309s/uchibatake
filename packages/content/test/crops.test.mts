@@ -1,9 +1,19 @@
 import { assert, test } from "./t.mts";
-import { clashes, CROPS, cropById, datesFrom, inWindows, japanZone, neighbours, searchCrops, windowMicroseasons, windowMonths, windowsFor } from "../src/crops/index.ts";
+import { byRegion, clashes, CROPS, cropById, regionOf, datesFrom, inWindows, japanZone, neighbours, searchCrops, windowMicroseasons, windowMonths, windowsFor } from "../src/crops/index.ts";
 
 const MD = /^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 
 const NORTH = { climate: "temperate", hemisphere: 1, grow: null } as const;
+
+test("regions: Europe with the UK, the US and Japan; popular crops first in each", () => {
+  assert.deepEqual(["NL", "GB", "US", "JP", "KR", "AU", null].map((c) => regionOf(c)), ["eu", "eu", "us", "jp", null, null, null]);
+  for (const region of ["eu", "us", "jp"] as const) {
+    const ranked = byRegion(CROPS, region);
+    const popular = CROPS.filter((c) => c.popularIn?.includes(region)).length;
+    assert.ok(popular > 0, `some crops are popular in ${region}`);
+    assert.ok(ranked.slice(0, popular).every((c) => c.popularIn?.includes(region)), `${region}'s popular crops come first`);
+  }
+});
 
 test("crop ids are unique", () => {
   assert.equal(new Set(CROPS.map((c) => c.id)).size, CROPS.length);
