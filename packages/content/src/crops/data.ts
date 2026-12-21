@@ -28,6 +28,7 @@ const BASE: Crop[] = [
     name: "Kale",
     aka: ["boerenkool", "borecole"],
     kind: "vegetable",
+    difficulty: "easy", // RHS: "it's easy to grow, productive and looks great"
     sun: "sun-or-part",
     spacingCm: 45,
     pot: { depthCm: 30, widthCm: 30 },
@@ -59,7 +60,7 @@ const BASE: Crop[] = [
       { id: "club-root", name: "Club root", fixes: [] },
     ],
     sources: [rhs("vegetables/kale", "How to grow kale")],
-    unsure: ["difficulty", "Bt spray as a third fix for caterpillars (shown in 07b) — not yet checked for the Netherlands"],
+    unsure: ["Bt spray as a third fix for caterpillars (shown in 07b) — not yet checked for the Netherlands"],
   },
   {
     id: "leeks",
@@ -145,6 +146,7 @@ const BASE: Crop[] = [
     name: "Broad beans",
     aka: ["fava beans", "tuinbonen"],
     kind: "vegetable",
+    difficulty: "easy", // RHS: "Broad beans are an easy and productive crop"
     sun: "full",
     spacingCm: 20,
     pot: { widthCm: 40 },
@@ -170,7 +172,7 @@ const BASE: Crop[] = [
       { id: "mice", name: "Mice", fixes: [] },
     ],
     sources: [rhs("vegetables/broad-beans", "How to grow broad beans")],
-    unsure: [COMPANIONS, "difficulty", "Autumn sowing is for mild areas with hardy varieties (e.g. Aquadulce) — fine for Amsterdam, not for colder places."],
+    unsure: [COMPANIONS, "Autumn sowing is for mild areas with hardy varieties (e.g. Aquadulce) — fine for Amsterdam, not for colder places."],
   },
   {
     id: "rhubarb",
@@ -206,6 +208,8 @@ const BASE: Crop[] = [
     name: "Lamb's lettuce",
     aka: ["corn salad", "veldsla", "mâche"],
     kind: "vegetable",
+    // RHS plant profile: "Full sun, Partial shade"; lists "Patio/Container Plants", with no pot size.
+    sun: "sun-or-part",
     start: { seed: { ok: true }, plant: { ok: true }, scraps: NO_SCRAPS },
     windows: {
       temperate: {
@@ -214,8 +218,8 @@ const BASE: Crop[] = [
       },
     },
     care: { pick: "Cut and come again, through autumn, and into winter under a cloche." },
-    sources: [RHS_WINTER],
-    unsure: ["difficulty", "sun", "spacing", "pot size", "spring sowing"],
+    sources: [RHS_WINTER, { title: "RHS: Valerianella locusta (lamb's lettuce)", url: "https://www.rhs.org.uk/plants/67250/valerianella-locusta/details" }],
+    unsure: ["difficulty", "spacing", "pot size (the RHS lists it for containers, with no size)", "spring sowing"],
   },
   {
     id: "spinach",
@@ -223,6 +227,7 @@ const BASE: Crop[] = [
     name: "Spinach",
     aka: ["spinazie"],
     kind: "vegetable",
+    difficulty: "easy", // RHS: "Spinach is generally easy and quick to grow"
     sun: "sun-or-part",
     spacingCm: 15,
     pot: { depthCm: 30, widthCm: 30 },
@@ -244,13 +249,13 @@ const BASE: Crop[] = [
       { id: "downy-mildew", name: "Downy mildew", fixes: [] },
     ],
     sources: [rhs("vegetables/spinach", "How to grow spinach")],
-    unsure: ["difficulty"],
   },
   {
     id: "strawberries",
     name: "Strawberries",
     aka: ["strawberry", "aardbeien"],
     kind: "fruit",
+    difficulty: "easy", // RHS: "easy and rewarding to grow"
     sun: "full",
     spacingCm: 38,
     start: { seed: { ok: false, why: "Only alpine kinds grow from seed. Start from a young plant." }, plant: { ok: true }, scraps: NO_SCRAPS },
@@ -273,7 +278,7 @@ const BASE: Crop[] = [
       { id: "vine-weevil", name: "Vine weevil (in pots)", fixes: [] },
     ],
     sources: [rhs("fruit/strawberries", "How to grow strawberries")],
-    unsure: [COMPANIONS, "difficulty", "pot size"],
+    unsure: [COMPANIONS, "pot size (the RHS says only \"a large container\")"],
   },
   {
     id: "green-onions",
@@ -309,6 +314,7 @@ const BASE: Crop[] = [
     name: "Basil",
     aka: ["basilicum"],
     kind: "herb",
+    difficulty: "easy", // RHS: "Basil is generally easy to grow"
     sun: "full",
     spacingCm: 15,
     pot: { depthCm: 20, widthCm: 20 },
@@ -333,7 +339,7 @@ const BASE: Crop[] = [
       { id: "slugs", name: "Slugs and snails", fixes: [] },
     ],
     sources: [rhs("herbs/basil", "How to grow basil")],
-    unsure: [COMPANIONS, "difficulty", "Cold glass / nights under 10° (M11 copy): RHS says sow outdoors only once nights stay above 10°C — consistent, but indoor cold damage wording is unchecked."],
+    unsure: [COMPANIONS, "Cold glass / nights under 10° (M11 copy): RHS says sow outdoors only once nights stay above 10°C — consistent, but indoor cold damage wording is unchecked."],
   },
   {
     id: "parsley",
@@ -372,6 +378,7 @@ const BASE: Crop[] = [
     name: "Coriander",
     aka: ["cilantro", "koriander", "dhania"],
     kind: "herb",
+    difficulty: "easy", // RHS: "Coriander is generally easy to grow and trouble free."
     sun: "sun-or-part",
     spacingCm: 5,
     start: { seed: { ok: true }, plant: { ok: true }, scraps: NO_SCRAPS },
@@ -391,7 +398,7 @@ const BASE: Crop[] = [
       { id: "aphids", name: "Aphids", fixes: [] },
     ],
     sources: [rhs("herbs/coriander", "How to grow coriander")],
-    unsure: ["difficulty", "pot size"],
+    unsure: ["pot size (the RHS says it \"grows particularly well in containers\", with no size)"],
   },
   {
     id: "garden-pea",
@@ -509,6 +516,8 @@ const BASE: Crop[] = [
     name: "Tomatoes",
     aka: ["tomato", "cherry tomatoes", "tomaten"],
     kind: "vegetable",
+    // RHS: "Tomatoes do need some attention to grow well, including protection from frost and a steady supply of moisture."
+    difficulty: "some-care",
     sun: "full",
     spacingCm: 52,
     pot: { depthCm: 30, widthCm: 30 },
@@ -535,7 +544,7 @@ const BASE: Crop[] = [
       { id: "whitefly", name: "Whitefly", fixes: [] },
     ],
     sources: [rhs("vegetables/tomatoes", "How to grow tomatoes")],
-    unsure: [COMPANIONS, "difficulty"],
+    unsure: [COMPANIONS],
   },
   {
     id: "lettuce",
@@ -543,6 +552,7 @@ const BASE: Crop[] = [
     name: "Lettuce",
     aka: ["little gem", "butter lettuce", "winter lettuce", "sla"],
     kind: "vegetable",
+    difficulty: "easy", // RHS: "Lettuces are easy to grow"
     sun: "sun-or-part",
     spacingCm: 22,
     pot: { depthCm: 30, widthCm: 30 },
@@ -565,7 +575,6 @@ const BASE: Crop[] = [
       { id: "bolting", name: "Running to seed", fixes: [] },
     ],
     sources: [rhs("vegetables/lettuce", "How to grow lettuce")],
-    unsure: ["difficulty"],
   },
   {
     id: "chard",
