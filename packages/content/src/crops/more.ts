@@ -27,33 +27,33 @@ const JOHNNYS_LETTUCE: Source = { title: "Johnny's Selected Seeds: Lettuce, key 
 const JOHNNYS_CILANTRO: Source = { title: "Johnny's Selected Seeds: Cilantro, key growing information", url: "https://www.johnnyseeds.com/growers-library/herbs/cilantro-coriander/cilantro-coriander-key-growing-information.html" };
 const TEMPERATURE_RULES: Source = { title: "Purdue Vegetable Crops Hotline: Setting your transplants up for success", url: "https://vegcropshotline.org/?p=13666" };
 
-const ALL: Region[] = ["eu", "jp"];
+const ALL: Region[] = ["eu", "us", "jp"];
 
 /** Timing, regions and extra sources for the crops in data.ts. */
 export const EXTRA: Record<string, { timing?: Timing; popularIn: Region[]; sources?: Source[]; aka?: string[] }> = {
-  kale: { timing: { season: "cool", indoorWeeks: [4, 6], plantOut: [-4, -2] }, popularIn: ["eu"], sources: [UNH] },
+  kale: { timing: { season: "cool", indoorWeeks: [4, 6], plantOut: [-4, -2] }, popularIn: ["eu", "us"], sources: [UNH] },
   leeks: { timing: { season: "cool", indoorWeeks: [8, 10], plantOut: [-4, -2] }, popularIn: ["eu"], sources: [UNH] },
   garlic: { popularIn: ALL },
   "broad-beans": { popularIn: ["eu"] },
-  rhubarb: { popularIn: ["eu"] },
+  rhubarb: { popularIn: ["eu", "us"] },
   "lambs-lettuce": { popularIn: ["eu"] },
   spinach: { timing: { season: "cool", indoorWeeks: [4, 6], plantOut: [-6, -3], autumn: true }, popularIn: ALL, sources: [UNH], aka: ["horenso", "sigeumchi"] },
   strawberries: { popularIn: ALL },
   "green-onions": { timing: { season: "cool", indoorWeeks: [8, 10], plantOut: [-4, -2] }, popularIn: ALL, sources: [UNH], aka: ["negi", "pa", "bunching onion"] },
-  basil: { timing: { season: "warm", indoorWeeks: [6, 8], plantOut: [2, 4], succession: true }, popularIn: ["eu"], sources: [UNH] },
-  parsley: { timing: { season: "cool", indoorWeeks: [9, 10], plantOut: [-3, -2] }, popularIn: ["eu"], sources: [UNH] },
-  coriander: { timing: { season: "cool", whenever: true }, popularIn: ["eu"], sources: [JOHNNYS_CILANTRO] },
-  "garden-pea": { timing: { season: "cool", sowWarmC: 1 }, popularIn: ["eu"], sources: [UNH] },
-  "sugar-snap": { timing: { season: "cool", sowWarmC: 1 }, popularIn: ["jp", "eu"], sources: [UNH] },
-  "pea-shoots": { popularIn: ["eu"] },
+  basil: { timing: { season: "warm", indoorWeeks: [6, 8], plantOut: [2, 4], succession: true }, popularIn: ["eu", "us"], sources: [UNH] },
+  parsley: { timing: { season: "cool", indoorWeeks: [9, 10], plantOut: [-3, -2] }, popularIn: ["eu", "us"], sources: [UNH] },
+  coriander: { timing: { season: "cool", whenever: true }, popularIn: ["us", "eu"], sources: [JOHNNYS_CILANTRO] },
+  "garden-pea": { timing: { season: "cool", sowWarmC: 1 }, popularIn: ["eu", "us"], sources: [UNH] },
+  "sugar-snap": { timing: { season: "cool", sowWarmC: 1 }, popularIn: ["us", "jp", "eu"], sources: [UNH] },
+  "pea-shoots": { popularIn: ["eu", "us"] },
   mizuna: { timing: { season: "cool", whenever: true }, popularIn: ["jp", "eu"], sources: [JOHNNYS_ASIAN] },
   "winter-purslane": { popularIn: ["eu"] },
   tomatoes: { timing: { season: "warm", indoorWeeks: [6, 8], plantOut: [1, 2] }, popularIn: ALL, sources: [UNH] },
   lettuce: { timing: { season: "cool", indoorWeeks: [4, 5], plantOut: [-4, -3], succession: true, autumn: true }, popularIn: ALL, sources: [UNH, JOHNNYS_LETTUCE], aka: ["sangchu", "ssam"] },
-  chard: { timing: { season: "cool", indoorWeeks: [4, 6], plantOut: [-2, -1], sow: [-4, -2] }, popularIn: ["eu"], sources: [UNH] },
-  radish: { timing: { season: "cool", sow: [-4, -2], autumn: true }, popularIn: ["eu"], sources: [UNH] },
-  chives: { popularIn: ["eu"] },
-  mint: { popularIn: ["eu"] },
+  chard: { timing: { season: "cool", indoorWeeks: [4, 6], plantOut: [-2, -1], sow: [-4, -2] }, popularIn: ["eu", "us"], sources: [UNH] },
+  radish: { timing: { season: "cool", sow: [-4, -2], autumn: true }, popularIn: ["eu", "us"], sources: [UNH] },
+  chives: { popularIn: ["eu", "us"] },
+  mint: { popularIn: ["eu", "us"] },
 };
 
 const NO_SCRAPS = { ok: false, why: "Not from scraps." };
@@ -84,7 +84,7 @@ export const MORE_CROPS: Crop[] = [
       { id: "grey-mould", name: "Grey mould", fixes: [] },
       { id: "slugs", name: "Slugs and snails", fixes: [] },
     ],
-    popularIn: ["eu"],
+    popularIn: ["eu", "us"],
     sources: [rhs("courgettes", "How to grow courgettes"), { title: "BBC Gardeners' World: How to grow courgettes", url: "https://www.gardenersworld.com/how-to/grow-plants/how-to-grow-courgettes/" }, UNH, TEMPERATURE_RULES],
     unsure: ["days to a first picking (neither page gives one)"],
   },
@@ -112,7 +112,7 @@ export const MORE_CROPS: Crop[] = [
       { id: "bean-rust", name: "Bean rust", fixes: [] },
       { id: "slugs", name: "Slugs and snails", fixes: [] },
     ],
-    popularIn: ["eu", "jp"],
+    popularIn: ["eu", "us", "jp"],
     sources: [rhs("french-beans", "How to grow French beans"), UNH],
   },
   {
@@ -165,7 +165,7 @@ export const MORE_CROPS: Crop[] = [
       { id: "leaf-miner", name: "Beet leaf miner", fixes: [] },
       { id: "downy-mildew", name: "Downy mildew", fixes: [] },
     ],
-    popularIn: ["eu"],
+    popularIn: ["eu", "us"],
     sources: [rhs("beetroot", "How to grow beetroot"), UNH],
   },
   {
@@ -247,7 +247,7 @@ export const MORE_CROPS: Crop[] = [
       { id: "red-spider-mite", name: "Red spider mite", fixes: [] },
       { id: "whitefly", name: "Whitefly", fixes: [] },
     ],
-    popularIn: ["jp", "eu"],
+    popularIn: ["jp", "eu", "us"],
     sources: [rhs("aubergines", "How to grow aubergines"), UNH, TEMPERATURE_RULES],
     unsure: ["outdoor harvest end (the RHS says 'from August onwards')"],
   },
@@ -274,7 +274,7 @@ export const MORE_CROPS: Crop[] = [
       { id: "grey-mould", name: "Grey mould", fixes: [] },
       { id: "slugs", name: "Slugs and snails", fixes: [] },
     ],
-    popularIn: ["jp", "eu"],
+    popularIn: ["us", "jp", "eu"],
     sources: [rhs("pumpkins", "How to grow pumpkins"), UNH, TEMPERATURE_RULES],
     unsure: ["days to a first picking"],
   },
@@ -329,7 +329,7 @@ export const MORE_CROPS: Crop[] = [
       { id: "slugs", name: "Slugs and snails", fixes: [] },
       { id: "caterpillars", name: "Cabbage caterpillars", fixes: [] },
     ],
-    popularIn: ["jp", "eu"],
+    popularIn: ["jp", "us", "eu"],
     sources: [{ title: "RHS: How to grow pak choi", url: "https://www.rhs.org.uk/vegetables/pak-choi/grow-your-own" }, JOHNNYS_ASIAN, TEMPERATURE_RULES],
   },
   {
@@ -356,7 +356,7 @@ export const MORE_CROPS: Crop[] = [
       { id: "flea-beetles", name: "Flea beetles", fixes: ["Cover with fleece or fine mesh from the day you sow."] },
       { id: "slugs", name: "Slugs and snails", fixes: [] },
     ],
-    popularIn: ["jp"],
+    popularIn: ["jp", "us"],
     sources: [{ title: "RHS: How to grow Chinese cabbage", url: "https://www.rhs.org.uk/vegetables/chinese-cabbage/grow-your-own" }, JOHNNYS_ASIAN, TEMPERATURE_RULES],
   },
   {

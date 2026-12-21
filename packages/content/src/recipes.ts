@@ -95,7 +95,7 @@ export const RECIPES: Recipe[] = [
     shop: ["Eggs, one or two each", "Butter or oil", "Bread for the table"],
     method: ["Soften the sliced green onions in butter.", "Add the spinach and let it wilt down.", "Make little wells and crack the eggs in; cover until set."],
     mottainai: "Thick spinach stems chop into the pan first: they cook a little longer.",
-    popularIn: ["eu"],
+    popularIn: ["eu", "us"],
     suits: { vegetarian: "", "gluten-free": "Serve with gluten-free bread." },
   },
   {
@@ -111,7 +111,7 @@ export const RECIPES: Recipe[] = [
     shop: ["Good bread", "Olive oil, salt", "A clove of garlic"],
     method: ["Toast the bread and rub it with the cut garlic.", "Halve the tomatoes and salt them.", "Pile them on, tear the basil over, and finish with oil."],
     mottainai: "Stale bread and soft tomatoes make a good panzanella.",
-    popularIn: ["eu"],
+    popularIn: ["eu", "us"],
     kids: "Tearing the basil.",
     suits: { vegetarian: "", vegan: "", "gluten-free": "Use gluten-free bread." },
   },
@@ -141,7 +141,7 @@ export const RECIPES: Recipe[] = [
     mottainai: "Only the stalks are eaten: the leaves go on the compost, never in the pot.",
     kids: "Rubbing butter into flour with their fingertips.",
     suits: { vegetarian: "", vegan: "Use a plant butter.", "gluten-free": "Use a gluten-free flour mix and gluten-free oats." },
-    popularIn: ["eu"],
+    popularIn: ["eu", "us"],
   },
   {
     id: "strawberries-mint-yoghurt",
@@ -157,7 +157,7 @@ export const RECIPES: Recipe[] = [
     method: ["Hull and halve the strawberries.", "Tear the mint over them.", "Spoon onto yoghurt and drizzle with a little honey."],
     kids: "Picking the strawberries and tearing the mint.",
     suits: { vegetarian: "", vegan: "Use a plant yoghurt and maple syrup instead of honey.", "gluten-free": "" },
-    popularIn: ["eu", "jp"],
+    popularIn: ["eu", "us", "jp"],
   },
   {
     id: "pea-mint-soup",
@@ -175,7 +175,7 @@ export const RECIPES: Recipe[] = [
     mottainai: "Pea pods simmered in water make a sweet stock for next time.",
     kids: "Podding the peas (and eating a few).",
     suits: { vegetarian: "", vegan: "", "gluten-free": "Check the stock's label." },
-    popularIn: ["eu"],
+    popularIn: ["eu", "us"],
   },
   {
     id: "chard-cheese-toastie",
@@ -191,7 +191,7 @@ export const RECIPES: Recipe[] = [
     method: ["Chop the chard stems and leaves; soften the stems with the garlic in a pan, then wilt the leaves.", "Squeeze out any water.", "Fill the bread with cheese and chard, butter the outsides, and toast in the pan until golden on both sides."],
     mottainai: "The colourful stems are the best part: never throw them away.",
     suits: { vegetarian: "Use a cheese made without animal rennet.", "gluten-free": "Use gluten-free bread." },
-    popularIn: ["eu"],
+    popularIn: ["eu", "us"],
   },
   {
     id: "courgette-fritters",
@@ -208,7 +208,7 @@ export const RECIPES: Recipe[] = [
     mottainai: "A courgette that got away and grew huge is perfect for fritters.",
     kids: "Grating (with a grown-up) and squeezing the courgette dry.",
     suits: { vegetarian: "Leave out the feta, or use one made without animal rennet.", "gluten-free": "Use rice flour or chickpea flour." },
-    popularIn: ["eu"],
+    popularIn: ["eu", "us"],
   },
   {
     id: "green-beans-garlic",
@@ -224,7 +224,7 @@ export const RECIPES: Recipe[] = [
     method: ["Top the beans and boil them for four minutes; drain.", "Warm the sliced garlic in olive oil until it just turns pale gold.", "Toss the beans through with a squeeze of lemon and salt."],
     kids: "Snapping the stalk ends off the beans.",
     suits: { vegetarian: "", vegan: "", "gluten-free": "" },
-    popularIn: ["eu"],
+    popularIn: ["eu", "us"],
   },
   {
     id: "salsa-fresca",
@@ -242,6 +242,7 @@ export const RECIPES: Recipe[] = [
     method: ["Chop the tomatoes, pepper and onions small.", "Add the chopped coriander, lime juice and salt.", "Leave it for ten minutes so the flavours meet."],
     kids: "Picking coriander leaves off the stems.",
     suits: { vegetarian: "", vegan: "", "gluten-free": "" },
+    popularIn: ["us"],
   },
   {
     id: "potato-salad-chives",
@@ -257,7 +258,7 @@ export const RECIPES: Recipe[] = [
     method: ["Boil the potatoes in their skins until tender, about 15 minutes.", "Whisk mustard, vinegar, oil and salt.", "Halve the warm potatoes into the dressing and snip the chives over."],
     kids: "Snipping chives with safe scissors.",
     suits: { vegetarian: "", vegan: "", "gluten-free": "Check the mustard's label." },
-    popularIn: ["eu"],
+    popularIn: ["eu", "us"],
   },
   {
     id: "roast-carrots-beetroot",
@@ -274,7 +275,7 @@ export const RECIPES: Recipe[] = [
     method: ["Heat the oven to 200 °C. Scrub the roots; cut the beetroot into wedges and the carrots in half.", "Toss with oil and salt and roast for 35 minutes, turning once.", "Drizzle with a little honey or maple syrup and scatter the parsley."],
     mottainai: "Young beetroot leaves wilt like spinach.",
     suits: { vegetarian: "", vegan: "Use maple syrup.", "gluten-free": "" },
-    popularIn: ["eu"],
+    popularIn: ["eu", "us"],
   },
   {
     id: "oi-muchim",
@@ -418,7 +419,7 @@ export const RECIPES: Recipe[] = [
     shop: ["Oil", "Flaky salt", "Lemon, or a splash of soy sauce"],
     method: ["Heat a little oil in a heavy pan until very hot.", "Add the peppers whole and turn them until blistered all over, about five minutes.", "Salt well and squeeze over lemon (or add a splash of soy)."],
     suits: { vegetarian: "", vegan: "", "gluten-free": "Use lemon, or tamari instead of soy sauce." },
-    popularIn: ["jp", "eu"],
+    popularIn: ["jp", "us", "eu"],
   },
   {
     id: "herb-omelette",
@@ -435,7 +436,7 @@ export const RECIPES: Recipe[] = [
     method: ["Chop the herbs and beat them into the eggs with salt.", "Melt butter in a pan and pour in the eggs; stir gently, then let it set.", "Fold and slide onto a plate while still soft in the middle."],
     kids: "Picking and tearing the herbs; cracking the eggs.",
     suits: { vegetarian: "", "gluten-free": "" },
-    popularIn: ["eu"],
+    popularIn: ["eu", "us"],
   },
   {
     id: "pak-choi-garlic",
@@ -450,7 +451,7 @@ export const RECIPES: Recipe[] = [
     shop: ["Oil", "Soy sauce or oyster sauce", "Sesame oil"],
     method: ["Halve the pak choi and rinse out any grit.", "Sear cut-side down in a hot oiled pan with the garlic, one minute.", "Add a splash of water and the sauce, cover for a minute, then finish with sesame oil."],
     suits: { vegetarian: "Use soy sauce, not oyster sauce.", vegan: "Use soy sauce, not oyster sauce.", "gluten-free": "Use tamari." },
-    popularIn: ["jp"],
+    popularIn: ["jp", "us"],
   },
   {
     id: "sugar-snap-sesame",
@@ -463,7 +464,7 @@ export const RECIPES: Recipe[] = [
     method: ["Pull the strings off the pods.", "Boil for one minute; drain and cool in cold water.", "Toss with a few drops of sesame oil, seeds and salt."],
     kids: "Pulling the strings off the pods.",
     suits: { vegetarian: "", vegan: "", "gluten-free": "" },
-    popularIn: ["jp"],
+    popularIn: ["us", "jp"],
   },
   {
     id: "windowsill-leaf-salad",

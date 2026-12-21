@@ -152,7 +152,7 @@ export function Landing() {
             <DemoLink />
           </div>
           {/* Said plainly: what it doesn't do yet (the FAQ says the same). */}
-          <p className="max-w-[34em] text-[15px] text-ink-soft text-pretty">This is the first version. It&apos;s in English, for Europe, the UK and Japan, and payments aren&apos;t open yet, so for now it&apos;s free.</p>
+          <p className="max-w-[34em] text-[15px] text-ink-soft text-pretty">This is the first version. It&apos;s in English, for Europe, the UK, the US and Japan, and payments aren&apos;t open yet, so for now it&apos;s free.</p>
         </section>
       </main>
 

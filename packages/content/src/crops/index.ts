@@ -155,6 +155,7 @@ const EU = "AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO
 export function regionOf(country: string | null | undefined): Region | null {
   const c = (country ?? "").toUpperCase();
   if (c === "JP") return "jp";
+  if (c === "US") return "us";
   return EU.includes(c) ? "eu" : null;
 }
 

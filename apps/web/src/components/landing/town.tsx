@@ -183,7 +183,7 @@ export function YourTown() {
             )}
             {reading.plan.later ? <p className="text-[16px] text-ink-soft">{reading.plan.later.line}</p> : null}
             {reading.sources.length ? <p className="text-[15px] text-ink-soft">{reading.sources.join(" ")}</p> : null}
-            {outside ? <p className="text-[15px] text-ink-soft">Uchibatake is made for Europe, the UK and Japan for now, so check these with a local grower.</p> : null}
+            {outside ? <p className="text-[15px] text-ink-soft">Uchibatake is made for Europe, the UK, the US and Japan for now, so check these with a local grower.</p> : null}
           </div>
         ) : (
           <TownEmpty />
