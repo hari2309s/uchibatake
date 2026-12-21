@@ -135,6 +135,14 @@ const japan = (mean: number, country = "JP") => ({
   grow: { lastFrost: null, firstFrost: null, meanTemp: Array(12).fill(mean), meanMin: Array(12).fill(mean - 5), meanMax: Array(12).fill(mean + 5) },
 });
 
+test("Japan: strawberries and basil follow Sakata's dates in the general and warm zones", () => {
+  const straw = windowsFor(cropById("strawberries")!, japan(14))!;
+  assert.deepEqual(straw.plantOut, [{ from: "03-01", to: "04-30" }, { from: "09-01", to: "10-31" }], "spring or autumn planting");
+  assert.equal(datesFrom(cropById("basil")!, japan(16)), "japan");
+  assert.ok(inWindows("05-10", windowsFor(cropById("basil")!, japan(16))!.sow), "basil is sown in May");
+  assert.notEqual(datesFrom(cropById("basil")!, japan(10)), "japan", "the cold zone has no Sakata dates for it");
+});
+
 test("Japan: the zone follows the mean yearly temperature, as on seed packets", () => {
   assert.equal(japanZone(japan(7)), "coldest");
   assert.equal(japanZone(japan(10)), "cold");
