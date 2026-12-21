@@ -13,6 +13,23 @@ import type { Timing } from "./timing.ts";
  *   spring through midsummer, into late fall in mild climates. Shiso: Johnny's
  *   "Shiso – Key Growing Information": sow after the last frost; thin to 6–12".
  * - Lettuce and coriander heat: Johnny's Key Growing Information pages.
+ * - Added December 2026, for crops UNH doesn't list (read Dec 2026):
+ *   Purdue HO-186 (groups: hardy "plant 4-6 weeks before last spring frost",
+ *   semi-hardy "2-4 weeks before", tender "after average last spring frost",
+ *   cool-season fall planting "at least 4-8 weeks before first fall frost";
+ *   warm-season crops wait for soil of 60 °F): rhubarb, carrots, turnips, beans,
+ *   radish in autumn. Purdue's frost dates are "a 10% chance" of a later frost,
+ *   "about two weeks earlier for a 50% chance"; ours are the typical (50%) date,
+ *   so its spring weeks are read two weeks later (hardy: 2–4 weeks before ours). Colorado State's vegetable planting guide: days to harvest
+ *   (sweetcorn 60–90), broccoli sown in midsummer for autumn. Illinois Extension:
+ *   garlic "6 to 8 weeks before the ground is expected to freeze", strawberries
+ *   "as soon as the ground can be prepared in the spring", rhubarb roots "in early
+ *   spring while the plants are dormant". Virginia Tech SPES-455: edamame "in warm
+ *   soil after the last frost… when soil temperatures have reached 65 F".
+ *   Johnny's: fava "early spring as soon as the soil can be worked"; mâche sown
+ *   when the soil is 41–68 °F, dormant above 70 °F; claytonia "any time
+ *   midspring through late summer"; arugula "from early spring onward… every 2
+ *   weeks until 2-3 weeks before the first frost".
  * - New crops' UK dates, spacing, pots, care and problems: the RHS "How to
  *   grow" pages (read Nov 2026), month words turned into dates as in data.ts.
  * Nothing here is model output; blanks are left blank.
@@ -26,6 +43,16 @@ const JOHNNYS_SHISO: Source = { title: "Johnny's Selected Seeds: Shiso, key grow
 const JOHNNYS_LETTUCE: Source = { title: "Johnny's Selected Seeds: Lettuce, key growing information", url: "https://www.johnnyseeds.com/growers-library/vegetables/lettuce/lettuce-key-growing-information.html" };
 const JOHNNYS_CILANTRO: Source = { title: "Johnny's Selected Seeds: Cilantro, key growing information", url: "https://www.johnnyseeds.com/growers-library/herbs/cilantro-coriander/cilantro-coriander-key-growing-information.html" };
 const TEMPERATURE_RULES: Source = { title: "Purdue Vegetable Crops Hotline: Setting your transplants up for success", url: "https://vegcropshotline.org/?p=13666" };
+export const PURDUE: Source = { title: "Purdue Extension HO-186: Vegetable planting calendar", url: "https://ag.purdue.edu/department/hla/extension/extension-publications-library/ext-pubs/ho-186-w.html" };
+export const CSU: Source = { title: "Colorado State University Extension: Vegetable planting guide", url: "https://extension.colostate.edu/resource/vegetable-planting-guide" };
+const ILLINOIS_GARLIC: Source = { title: "Illinois Extension: Growing garlic", url: "https://extension.illinois.edu/blogs/2019-09-17-growing-garlic" };
+const ILLINOIS_RHUBARB: Source = { title: "Illinois Extension: Rhubarb", url: "https://extension.illinois.edu/gardening/rhubarb" };
+const ILLINOIS_STRAWBERRIES: Source = { title: "Illinois Extension: Growing strawberries", url: "https://extension.illinois.edu/small-fruits/growing-strawberries" };
+export const VT_EDAMAME: Source ={ title: "Virginia Tech Extension SPES-455: Edamame", url: "https://www.pubs.ext.vt.edu/content/pubs_ext_vt_edu/en/SPES/spes-455/spes-455.html" };
+const JOHNNYS_FAVA: Source = { title: "Johnny's Selected Seeds: Fava beans, key growing information", url: "https://www.johnnyseeds.com/growers-library/vegetables/fava-beans/fava-bean-key-growing-information.html" };
+const JOHNNYS_MACHE: Source = { title: "Johnny's Selected Seeds: Mâche, key growing information", url: "https://www.johnnyseeds.com/growers-library/vegetables/greens/mache-key-growing-information.html" };
+const JOHNNYS_CLAYTONIA: Source = { title: "Johnny's Selected Seeds: Claytonia, key growing information", url: "https://www.johnnyseeds.com/growers-library/vegetables/greens/claytonia-key-growing-information.html" };
+export const JOHNNYS_ARUGULA: Source ={ title: "Johnny's Selected Seeds: Arugula, key growing information", url: "https://www.johnnyseeds.com/growers-library/vegetables/greens/arugula-key-growing-information.html" };
 
 const ALL: Region[] = ["eu", "us", "jp"];
 
@@ -33,12 +60,20 @@ const ALL: Region[] = ["eu", "us", "jp"];
 export const EXTRA: Record<string, { timing?: Timing; popularIn: Region[]; sources?: Source[]; aka?: string[] }> = {
   kale: { timing: { season: "cool", indoorWeeks: [4, 6], plantOut: [-4, -2] }, popularIn: ["eu", "us"], sources: [UNH] },
   leeks: { timing: { season: "cool", indoorWeeks: [8, 10], plantOut: [-4, -2] }, popularIn: ["eu"], sources: [UNH] },
-  garlic: { popularIn: ALL },
-  "broad-beans": { popularIn: ["eu"] },
-  rhubarb: { popularIn: ["eu", "us"] },
-  "lambs-lettuce": { popularIn: ["eu"] },
+  // Cloves 6–8 weeks before the ground freezes (Illinois). Spring planting is less reliable there: not given.
+  garlic: { timing: { season: "cool", beforeFreeze: [8, 6] }, popularIn: ALL, sources: [ILLINOIS_GARLIC] },
+  // "As soon as the soil can be worked" (Johnny's), read as for peas. Its autumn sowing is only "where winter
+  // lows stay above 10 °F": extreme lows aren't in the normals, so no autumn date is worked out.
+  "broad-beans": { timing: { season: "cool", sowWarmC: 1 }, popularIn: ["eu"], sources: [JOHNNYS_FAVA] },
+  // Crowns in the hardy group (Purdue: 4–6 weeks before its 10% frost date, so 2–4 before ours), not before
+  // the ground can be worked: "in early spring while the plants are dormant" (Illinois).
+  rhubarb: { timing: { season: "cool", plantOut: [-4, -2], plantOutWarmC: 1 }, popularIn: ["eu", "us"], sources: [PURDUE, ILLINOIS_RHUBARB] },
+  // Whenever the soil is 5–20 °C (Johnny's): sown in cool spells, never above 20 °C.
+  "lambs-lettuce": { timing: { season: "cool", whenever: true, heatC: 20 }, popularIn: ["eu"], sources: [JOHNNYS_MACHE] },
   spinach: { timing: { season: "cool", indoorWeeks: [4, 6], plantOut: [-6, -3], autumn: true }, popularIn: ALL, sources: [UNH], aka: ["horenso", "sigeumchi"] },
-  strawberries: { popularIn: ALL },
+  // Plants "as soon as the ground can be prepared in the spring… best done in March or April in Illinois":
+  // from the thaw, but no sooner than 4 weeks before the last frost (as rhubarb), which keeps to Illinois's months.
+  strawberries: { timing: { season: "cool", plantOut: [-4, -2], plantOutWarmC: 1 }, popularIn: ALL, sources: [ILLINOIS_STRAWBERRIES] },
   "green-onions": { timing: { season: "cool", indoorWeeks: [8, 10], plantOut: [-4, -2] }, popularIn: ALL, sources: [UNH], aka: ["negi", "pa", "bunching onion"] },
   basil: { timing: { season: "warm", indoorWeeks: [6, 8], plantOut: [2, 4], succession: true }, popularIn: ["eu", "us"], sources: [UNH] },
   parsley: { timing: { season: "cool", indoorWeeks: [9, 10], plantOut: [-3, -2] }, popularIn: ["eu", "us"], sources: [UNH] },
@@ -47,7 +82,8 @@ export const EXTRA: Record<string, { timing?: Timing; popularIn: Region[]; sourc
   "sugar-snap": { timing: { season: "cool", sowWarmC: 1 }, popularIn: ["us", "jp", "eu"], sources: [UNH] },
   "pea-shoots": { popularIn: ["eu", "us"] },
   mizuna: { timing: { season: "cool", whenever: true }, popularIn: ["jp", "eu"], sources: [JOHNNYS_ASIAN] },
-  "winter-purslane": { popularIn: ["eu"] },
+  // "Any time midspring through late summer" (Johnny's).
+  "winter-purslane": { timing: { season: "cool", whenever: true }, popularIn: ["eu"], sources: [JOHNNYS_CLAYTONIA] },
   tomatoes: { timing: { season: "warm", indoorWeeks: [6, 8], plantOut: [1, 2] }, popularIn: ALL, sources: [UNH] },
   lettuce: { timing: { season: "cool", indoorWeeks: [4, 5], plantOut: [-4, -3], succession: true, autumn: true }, popularIn: ALL, sources: [UNH, JOHNNYS_LETTUCE], aka: ["sangchu", "ssam"] },
   chard: { timing: { season: "cool", indoorWeeks: [4, 6], plantOut: [-2, -1], sow: [-4, -2] }, popularIn: ["eu", "us"], sources: [UNH] },
@@ -179,8 +215,10 @@ export const MORE_CROPS: Crop[] = [
     daysToFirstPick: 84, // RHS: about 12–16 weeks after sowing
     start: { seed: { ok: true }, plant: { ok: false, why: "Carrots are sown where they grow; they don't like being moved." }, scraps: NO_SCRAPS },
     windows: { temperate: { sow: [w("04-01", "07-07")] } },
-    // No timing elsewhere: UNH's "soil warms to 60 °F" would mean June sowings in a cold-winter place,
-    // which doesn't match common practice, and we have no better source yet. Say less.
+    // Semi-hardy: Colorado State "as early as 0-2 weeks before" the last frost, seed germinating from 40 °F;
+    // Purdue's 2–4 weeks before its 10% date is the same. Not UNH's "soil warms to 60 °F", which would mean
+    // June sowings in a cold winter.
+    timing: { season: "cool", sow: [-2, 0] },
     care: {
       water: "They cope with dry weather; in a long dry spell, a soak every two weeks. Pots need more.",
       pick: "Lift a few at a time as you need them.",
@@ -193,7 +231,7 @@ export const MORE_CROPS: Crop[] = [
       { id: "wireworms", name: "Wireworms", fixes: [] },
     ],
     popularIn: ALL,
-    sources: [rhs("carrots", "How to grow carrots"), UNH],
+    sources: [rhs("carrots", "How to grow carrots"), PURDUE, CSU],
     unsure: ["pot size (the RHS says 'deep containers' for long kinds; 25 cm depth is our minimum for short kinds, to check)", "dates outside mild maritime climates (needs a better source than UNH's soil figure)"],
   },
   {

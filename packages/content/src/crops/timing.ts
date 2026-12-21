@@ -27,6 +27,13 @@ import type { ClimateWindows, Crop, Window } from "./types.ts";
  *   frost where frost happens.
  * - Autumn sowing (where the crop's source gives one): counted back from the
  *   typical first autumn frost by the days to a first picking.
+ * - "Before the ground freezes" (garlic, Illinois Extension: "6 to 8 weeks before
+ *   the ground is expected to freeze"): the ground's freeze is read as the first
+ *   autumn day whose daily normal low is 0 °C or lower. Where it never is, no date.
+ * - "As soon as the ground can be prepared / worked" (strawberries, broad beans):
+ *   read as the soil having thawed, as UNH's "as soon as soil thaws" for peas.
+ * - A crop's own heat limit, where its source gives one (mâche, Johnny's: seed
+ *   goes dormant above 70 °F / 21 °C; don't sow above 68 °F / 20 °C).
  * Places without frost use the temperature rules alone.
  * When a crop has no timing and the place isn't maritime: no dates (say less).
  */
@@ -60,6 +67,12 @@ export interface Timing {
   sow?: [number, number];
   /** UNH: sow outside once the soil warms to this (°C). */
   sowWarmC?: number;
+  /** Set plants (crowns, runners) out once the soil is this warm (°C): 1 = "as soon as the ground can be prepared". */
+  plantOutWarmC?: number;
+  /** Plant this many weeks before the ground freezes, [most, least] (garlic: [8, 6]); counted from the normals. */
+  beforeFreeze?: [number, number];
+  /** The crop's own heat limit for sowing (°C), where its source gives one; otherwise 24 °C for cool crops. */
+  heatC?: number;
   /** Sources say sow little and often (UNH "sequence plantings", Johnny's "spring through midsummer"). */
   succession?: boolean;
   /** The crop's source gives a late-summer / autumn sowing. */
@@ -146,7 +159,8 @@ export function computeWindows(crop: Crop, grow: GrowClimate): ClimateWindows | 
     // Late in the season, the first picking should come before the first frost.
     if (lf !== null && ff !== null && afterLf(d) > frostFreeDays / 2 && afterLf(d) <= frostFreeDays && afterLf(d) + grows > frostFreeDays) return false;
     const heatDays = crop.problems?.some((p) => p.id === "bolting") ? grows : 21;
-    for (let k = 0; k <= heatDays; k++) if (mean[mod(d + k)] > COOL_HEAT_C) return false;
+    const heat = t.heatC ?? COOL_HEAT_C;
+    for (let k = 0; k <= heatDays; k++) if (mean[mod(d + k)] > heat) return false;
     return true;
   };
   const warmOk = (d: number) => {
@@ -203,7 +217,9 @@ export function computeWindows(crop: Crop, grow: GrowClimate): ClimateWindows | 
     if (t.sow) mark(sow, t.sow, !!t.succession, warmSoil);
     // Only "once the soil warms" / "as soon as it thaws": look from six weeks before the last frost.
     else if (t.sowWarmC !== undefined) mark(sow, [-6, -4], !!t.succession, warmSoil);
-    if (t.plantOut) mark(plantOut, t.plantOut, !!t.succession && t.season === "warm");
+    if (t.plantOut) mark(plantOut, t.plantOut, !!t.succession && t.season === "warm", t.plantOutWarmC !== undefined ? (d) => mean[d] >= t.plantOutWarmC! : undefined);
+    // Only "as soon as the ground can be prepared": look from six weeks before the last frost, as for sowing.
+    else if (t.plantOutWarmC !== undefined) mark(plantOut, [-6, -4], false, (d) => mean[d] >= t.plantOutWarmC!);
     // Autumn: counted back from the first frost by the days to a first picking.
     if (t.autumn && t.season === "cool" && ff !== null && crop.daysToFirstPick) {
       for (let k = 0; k <= 42; k++) {
@@ -221,6 +237,24 @@ export function computeWindows(crop: Crop, grow: GrowClimate): ClimateWindows | 
       if (t.sow || t.sowWarmC !== undefined) sow[d] = true;
       if (t.plantOut) plantOut[d] = true;
       starts[d] = true;
+    }
+  }
+
+  // Before the ground freezes (garlic): counted back from the first autumn day whose normal night low is 0 °C
+  // or lower (read from the warmest day on, so it's the coming winter's). That matches Illinois's own example
+  // (central Illinois: late September to early October); the daily mean reaching 0 °C came weeks too late.
+  // A place where it never is: no date.
+  // Only where the ground really freezes: the coldest month's normal mean at 0 °C or below (Tokyo's nights
+  // touch 0 °C, its ground doesn't freeze; there, as in Madrid, no date is worked out).
+  if (t.beforeFreeze && Math.min(...grow.meanTemp) <= 0) {
+    const warmest = mean.indexOf(Math.max(...mean));
+    let freeze: number | null = null;
+    for (let k = 1; k < 365 && freeze === null; k++) if (low[mod(warmest + k)] <= 0) freeze = warmest + k;
+    if (freeze !== null) {
+      for (let d = freeze - t.beforeFreeze[0] * 7; d <= freeze - t.beforeFreeze[1] * 7; d++) {
+        sow[mod(d)] = true;
+        starts[mod(d)] = true;
+      }
     }
   }
 
