@@ -58,7 +58,7 @@ on your phone; nothing needs an account to work. We run no AI: the plant photo c
   what grows there and what it's good for now, spring and summer; rack tank and feeding, grow-light hours,
   greenhouse vents and the outside temperature. A pond or a tub of water for fish, too (below).
 - **Plants for where you live** — 47 crops, from kale and courgettes to shiso, daikon and komatsuna. In
-  mild maritime places (UK, Netherlands, Pacific Northwest) dates are the RHS's. In Japan, 27 crops follow Sakata
+  mild maritime places (UK, Netherlands, Pacific Northwest) dates are the RHS's. In Japan, 29 crops follow Sakata
   Seed's calendars for the place's seed-packet zone (cold, general or warm, from its mean yearly temperature,
   with Hokkaido's own rows where Sakata gives them). Everywhere else they're worked
   out from your own frost dates and 30-year temperatures (UNH, Purdue and Colorado State frost weeks,

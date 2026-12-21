@@ -221,10 +221,19 @@ const JAPAN: Record<string, JapanExtra> = {
     note: "Sakata's spring planting for warm-temperate places. An autumn planting needs autumn varieties (Dejima, Nishiyutaka); no dates given.",
     sources: [sakata(198, "potatoes")],
   },
-  basil: { difficulty: "easy", sources: [sakata(193, "basil")] },
+  basil: {
+    difficulty: "easy",
+    // Sakata: sow from late April to May, once temperatures are steady and late frost is past; at its best July–August.
+    japan: mild({ sow: [w("04-21", "05-31")], harvest: [w("07-01", "08-31")] }),
+    note: "Sakata's dates in words, no region named (read as the general and warm zones); the harvest is its peak season, July–August. Before Golden Week it may still be too cold: a tunnel helps.",
+    sources: [sakata(193, "basil")],
+  },
   strawberries: {
     difficulty: "some-care",
     pot: { depthCm: 20, widthCm: 18 },
+    // Sakata: plant March–April in spring or September–October in autumn; one-crop kinds are picked May–June.
+    japan: mild({ plantOut: [w("03-01", "04-30"), w("09-01", "10-31")], harvest: [w("05-01", "06-30")] }),
+    note: "Sakata's dates in words, no region named (read as the general and warm zones). The harvest is for one-crop kinds; everbearing kinds also crop in September–October.",
     sources: [sakata(200, "strawberries")],
   },
 
